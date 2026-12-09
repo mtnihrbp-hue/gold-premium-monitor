@@ -10756,7 +10756,7 @@ The merge the owner ordered on 11-10 was not done (112), and nothing else was co
 - 456 scheduled, 41 UPDATE, 2 DIRECTION, 1 /Analyze. Readers pulled on 23 of 29 days.
 - No scheduled hour from 06:00 to 21:00 was missed.
 - A scheduled run's median was 2.7 minutes, the longest 5.6 (Ea-8: met).
-- NIGHT was attempted on all 29 nights: a 3-day row was recorded each night, and the row is written after the send. Whether Telegram took every one is not recorded (F7).
+- NIGHT was attempted on all 29 nights: a 3-day row was recorded each night, and the row is written after the send. The 21:00 logs show every part read and no Telegram send error on any of the 29 nights; the code still keeps no record of a failed send (F7).
 
 ### 113.3 What was gathered (since 11-10 18:30 Tehran)
 
