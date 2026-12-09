@@ -96,6 +96,8 @@ SP-De  the quant fit, the room alert at 3 and its  section 35 on    branch sp-de
                                                                    109 nightly_forecasts applied; the nightly message wired on sp-de, not merged; the risk choice; the push replayed
                                                                    110 the nightly message merged (v1.48safe)
                                                                    111 the outside audit weighed: the funds' line on a partial week fails; the floor stands
+                                                                   112 the funds' line only once the week has closed; merged a month late (v1.49safe)
+                                                                   113 a month in production, reviewed
        member, the LLM member
 ```
 
@@ -10727,3 +10729,89 @@ Scores are clear / judgeable / useful, out of 10.
 - **Before the merge of the fixes:** the funds' line only once the week has ended; the flat 60%; the note that the chances are past rates.
 - **The fixes, without new words:** one funds row a week; retry and a true "sent"; late scoring marked; the scoring test; `permissions:`; the push's guard; README and memory lines; CI on `sp-*`; the 0.05 literals; `send_alerts` default false.
 - The `USD/IRR` label; lifting A1; the forward test's Brier mark (F14).
+
+## 112. The funds' line only once the week has closed (built 2026-11-10, merged 2026-12-09)
+
+**The owner, on 111:** "FIX THE ISSUE NOW." **NEON MIGRATION REQUIRED = NO.**
+
+- **The line and its record need a closed week:** Thursday or Friday, or Wednesday once Wednesday's own session is read (`funds_view`'s `closed`). Until then the block ends with the locked "Too early to call this week. Last week (...), ...", and no funds row is written. 105.4's "from the third session" is withdrawn on 111.1's measure: on the third session sellers lead closed lower 36%, not 46%.
+- **One row a fund week:** `save_nightly_forecast` keeps the first night the line is shown.
+- **The title** says "this week" once it has closed, "this week so far" before. **No new words:** the lines are locked ones.
+- **Not in this batch, waiting for the owner's word:** the flat 60% and the note on past rates (111.5).
+- **The merge came a month late.** Built, tested (KPI 32/32, unit 20/20) and committed as a7c8f26 on 11-10 at 19:04, with the owner's order to merge; the tests finished after the turn, and the turn that received their result did nothing. `main` stayed at 872d69f until 12-09 (113.1). On 12-09: KPI suite 32/32, unit tests 20/20, compileall on a7c8f26 again; `main` tagged `v1.49safe` (872d69f), then fast-forwarded with `SP-D` to `sp-de`.
+
+## 113. A month in production, reviewed (2026-11-10 to 12-09)
+
+**The owner:** "whats up ?? give me a review of the current situation on the project, the data gathered, errors faced, and what have been learnt ?" Read-only, apart from the merge of 112. **NEON MIGRATION REQUIRED = NO.**
+
+### 113.1 My error
+
+The merge the owner ordered on 11-10 was not done (112), and nothing else was committed for 29 days: the fixes of 111.6, Eb-1, E-9's daily label pushes and the health checks all stood still. **Cost:**
+- on four weeks' Monday and Tuesday nights the funds' line printed the whole week's rates, which do not hold on a partial week (111.1);
+- 20 `funds_week` rows over 5 weeks instead of 5. They stay; a score reads the last night of each week.
+
+### 113.2 Production
+
+**500 runs on `main` from 11-10 18:30 to 12-09 09:30, every one successful:**
+- 456 scheduled, 41 UPDATE, 2 DIRECTION, 1 /Analyze. Readers pulled on 23 of 29 days.
+- No scheduled hour from 06:00 to 21:00 was missed.
+- A scheduled run's median was 2.7 minutes, the longest 5.6 (Ea-8: met).
+- NIGHT was attempted on all 29 nights: a 3-day row was recorded each night, and the row is written after the send. Whether Telegram took every one is not recorded (F7).
+
+### 113.3 What was gathered (since 11-10 18:30 Tehran)
+
+- 455 scheduled readings, 3,516 platform prices, 5,381 observations, 1,365 outcome evaluations, 455 analysis snapshots, 57 Direction panels, 1,996 PAPER rows, 130 daily candles.
+- 11,904 news events, the largest growth: storage 95 MB, from 62 MB on 11-10.
+- **The phone:** 16,064 rows. 21 closed fund days, 19 in-session days. Daric 2,102 OK and 550 errors (21%), Goldika 9% errors, WallGold 8%. Two silences, both overnight: 11-15 23:00 to 11-16 09:49 and 11-29 17:45 to 11-30 08:38.
+- **Platforms, share of scheduled readings with a price:** WallGold 99.6% (Ea-2's 98%: met), Goldika 99.1%, Milli 98.9%, Ayyareh 98.5%, Invi 98.2%, HoorGold 88.6%, Daric 76.9% (from the phone only), Parasteh 50.1% (a gallery, often frozen and deferred).
+- **Neon's transfer:** 155.9 MB from 12-01 to 12-09 06:10 UTC, about 0.58 GB a month against E0-2's 1.5 GB: met.
+
+### 113.4 The market's month
+
+- **The dollar** (bonbast, the day's last reading): 257,700 toman on 11-10, 303,200 on 12-03 (+17.7%), 292,600 on 12-08.
+- **World gold:** $4,022 on 11-10, $3,499 on 11-25 (-13%), $3,775 on 12-08.
+- **18K** (tgju's close): 25.54M on 11-09, 22.95M on 11-21 (-10.1%), a high of 26.84M, 26.14M on 12-08.
+- **18K above world price, for the first time at length:** 129 of 455 readings, 11-18 to 12-02. Highest +5.56% (11-24 12:01); +3.89% at that day's last reading. On 11-24 bonbast's dollar at the reading was 274,000-274,500 toman against tgju's close of 283,890: part of the premium was the dollar arriving late in a fast rise. The rest was 18K moving ahead of it.
+- **The first SELL decisions on record:** 11-24 12:01 (+5.56%) and 11-25 13:01 (+3.43%). Parked: nothing sent. The sentence "on the record the sell gate never opens" (CLAUDE.md) is corrected.
+- **BUY 16, parked**, ten of them after 11-29 as the discount widened to -4.87% (12-06).
+- **The WallGold discount** at the day's last reading: typical -1.37%, from -4.81% to +3.89%.
+
+### 113.5 The forecast record, its first month
+
+**The 3-day line:** 29 recorded, one each night, 26 resolved.
+- **Closed higher:** 10 of 26 (38%), against the 58% printed.
+- **Above the floor:** 23 of 26 (88%), against 90%.
+- **The floor broke on three lines,** all in the fall: 11-11, 11-17 (-6.4% against a floor of -2.2%) and 11-18.
+- The 26 lines overlap. They hold about nine independent three-day spans, one falling month: no verdict, either way.
+- 12 lines spanned a Friday and so four nights, as designed (106.3).
+
+**The funds' line:** four weeks in a row sellers lead (rank under 40), then buyers lead on 12-05's third session. Of the three weeks resolved, by each week's last row:
+- closed lower in 1 (the line said 46%);
+- reached the drop level in 1 (it said 25%).
+
+### 113.6 PAPER and the forward test
+
+- **PAPER, latest values:** the room 131.92M (5 g, all gold since its buy of 2 g on 11-25), buy-and-hold 130.50M, analyst and quant 130.76M, the system 128.87M, cautious 126.77M. The room leads buy-and-hold by 1.1%.
+- **Five trades in the month:** cautious sold 5 g on 11-11; the system sold on 11-24; the room and cautious bought on 11-25; the system bought back on 11-30.
+- **The forward test:** 31 lines, 11-03 to 12-08, none late. R3 peaked at 0.146 (11-05) against the 0.30 that enters. Always in gold, never a trade. Its fixed-income input still ends on 10-13 (F14).
+
+### 113.7 What has been learnt
+
+1. **A promised production action must not wait on a notification.** The merge depended on a test run finishing after the turn; when it finished, nothing acted. LESSONS_LEARNED 33.
+2. **The 3-day floor behaved as stated** (88% against 90% in a 10% fall). **The 58% "higher" did not tell a reader anything about this month:** it is a long-run rate, and the month fell. The flat 60% with its note (111.5) is the honest form.
+3. **A premium can be real, and partly a late dollar.** In a fast dollar run bonbast at the reading lagged tgju's close by up to 3.5%. The sell side's confirmation let both SELLs through.
+4. **The funds' zone sat at sellers lead for four weeks.** That is a persistent state, not yet a constant: the next week read buyers lead.
+5. **The stack holds without attention:** runs, the phone and the platforms kept going for a month with nobody watching.
+
+### 113.8 Open
+
+- **For the owner:**
+  - the flat 60% and the note on past rates (111.5);
+  - the fee table, due 11-15 (Ea-6);
+  - the worst drop that can be sat through, due 12-13 (109.6);
+  - what the deep-discount push is for (109.7).
+- **Mine, no new words:**
+  - the fixes of 111.6: retry and a true "sent", late scoring, the scoring test, `permissions:`, the push's guard, README and memory lines, CI on `sp-*`, the 0.05 literals, `send_alerts` default false;
+  - the forward test's fixed income;
+  - E-9's labels.
+- Next safe tag `v1.50safe`.

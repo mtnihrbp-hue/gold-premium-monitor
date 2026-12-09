@@ -188,9 +188,11 @@ UNKNOWN     no rank — the matrix then abstains
 The direction gate is load-bearing. A percentile-EXPENSIVE reading means "less
 discounted than usual", **not** "above fair value", and the matrix turns
 `EXPENSIVE + WEAKENING` into `SELL` — on rank alone this engine would sell a market
-trading 1.6% *below* fair value. On the record the sell gate never opens, because the
-highest premium ever stored is +0.75% (2026-09-29 10:00, after the stale-quote
-correction of §45), against a +3.0% gate. That is correct, not a dead bound to tidy
+trading 1.6% *below* fair value. Until 2026-11-24 the sell gate never opened: the
+highest premium stored was +0.75% (2026-09-29 10:00, after the stale-quote
+correction of §45), against a +3.0% gate. It opened twice in the dollar's run of
+November (11-24 at +5.56%, 11-25 at +3.43%), partly on a dollar that arrived late;
+both SELLs were parked (`SP_D_HANDOFF.md` 113.4). The gate is not a dead bound to tidy
 away. All four positive readings on record sit between 10:00 and 12:01 (09-24, 09-28
 twice, 09-29) and are most likely a stale morning USD/IRR input rather than a real
 premium (`SP_C_HANDOFF.md` §34.3). Morning readings, before about 11:00 Tehran, can carry the

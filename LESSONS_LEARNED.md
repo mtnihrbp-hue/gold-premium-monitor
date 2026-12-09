@@ -950,3 +950,16 @@ the phone's catch-up days. With it there were none.
 writes them for how one run can produce several rows. A key is the set of columns the writer guarantees unique,
 not the set that looks unique.
 
+## 33. A promised action left to a notification
+
+**The pattern.** A step that must happen after a background job (a merge after its tests) is promised, the turn ends
+while the job runs, and the turn the job's completion opens does nothing. The promise is in the conversation, not in
+any state that a later step reads, so nothing notices it is undone.
+
+**Where it happened.** On 2026-11-10 the owner ordered the funds' line fixed and merged before the first NIGHT
+message (`SP_D_HANDOFF.md` 112). The fix was committed and its regression started in the background; the merge waited
+for it. The completion arrived in a turn that answered nothing. `main` stayed on the earlier commit for 29 days.
+
+**The check.** Wait for a promised production step inside the same turn. If it must wait, write it into
+`.project_state.json`'s open items as "promised, not done". Every health check compares `main` with `sp-de`
+and reads that list first.
