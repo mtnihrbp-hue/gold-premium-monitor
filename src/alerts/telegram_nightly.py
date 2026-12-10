@@ -19,6 +19,9 @@ MESSAGE_LIMIT = 4000                      # Telegram refuses a message over 4,09
 UNKNOWN = "<i>Unknown tonight.</i>"
 EARLY = "<i>Early look. Only the 21:00 report is recorded and scored.</i>"
 LATER = "<i>These numbers are from now. Only the 21:00 report is recorded and scored.</i>"
+# reviewed by the second AI (SP_D_HANDOFF.md 111.5), approved by the owner (115); after the funds, so the ceasefire's
+# real-money odds below it are not called past rates
+NOTE = "<i>The chances above are historical rates ({}), not tonight's forecast. We are tracking accuracy from 19 Aban.</i>"
 # who is selling, in a week and in the week before; "big holders among them": they are the same individuals (105.4)
 NOW_WORDS = {"SELLERS": "Big holders among them are selling this week.",
              "BUYERS": "Big holders among them are selling no more than usual this week.",
@@ -142,11 +145,17 @@ def _room(r):
     return [head, f"{_m(r['total'], 1)} toman, all in gold ({r['grams']} g){since}"]
 
 
+def _note(v):
+    if v.get("funds_line"):
+        return [NOTE.format("3 days since 2018, funds since 2017")]
+    return [NOTE.format("since 2018")] if v.get("three_day") else []
+
+
 def build_nightly_message(v):
     head = [f"{TITLE} · {persian_day(v['at'].date())}, {v['at']:%H:%M}"]
     if v.get("pull"):
         head.append(EARLY if v["at"].hour < 21 else LATER)
-    blocks = [head, _now(v), _next(v), _funds(v), _event(v), _room(v.get("room")), [FOOTER]]
+    blocks = [head, _now(v), _next(v), _funds(v), _note(v), _event(v), _room(v.get("room")), [FOOTER]]
     return "\n\n".join("\n".join(b) for b in blocks if b)
 
 

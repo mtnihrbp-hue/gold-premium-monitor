@@ -3,8 +3,9 @@ the LENS does not. alerts/telegram_nightly.py only formats it. No clock, no netw
 them and passes them in.
 
 - **The 3-day line.** The base is the 18K figure of the message's own NOW line. Its low edge is the 3-day range's
-  (98.3): -1.11 x the calm model's daily volatility x the root of 3. The chance of a higher close comes from the record by the
-  latest finished fund week's ticket-size zone (102.1), the way it was measured.
+  (98.3): -1.11 x the calm model's daily volatility x the root of 3. The chance of a higher close is the record's long-run
+  rate, one figure every night: the funds' zones barely moved it (102.1, 111.2), and a month of the zone's 58% saw 38%
+  (113.5). The message says it is a past rate (owner, 2026-12-10: "1-ok"; SP_D_HANDOFF.md 115).
 - **The funds' week,** Saturday to Wednesday: money, buyers and each side's ticket from TSETMC's individuals. The zone
   is the week's power (the buyers' ticket over the sellers') ranked in the 52 weeks before: registered in 89ae9f5 for
   the forward test (98.2). Once the week has closed the funds' line gives the record's rates by zone (100.3).
@@ -21,7 +22,7 @@ VERSION = "v1"
 HORIZON_NIGHTS = 3
 Q_LOW, Q_HIGH = -1.11, 1.89               # the 3-day range's edges, in units of the calm daily volatility x root 3
 CHANCE_ABOVE_FLOOR = 90                   # the low edge holds 9 days in 10 by construction (102.1)
-CHANCE_HIGHER = {"SELLERS": 58, "BUYERS": 61, "CROWDED": 57, None: 60}    # 3-day close higher, 2,341 days (102.1)
+CHANCE_HIGHER = 60                        # 3-day close higher, 2018-2026: 59.6% of 2,317 days (102.1, 111.2)
 # Ended the next week lower, and the record's chance of reaching the level the line names (100.3)
 WEEK_RECORD = {"SELLERS": (46, "drop", 25), "BUYERS": (29, "rise", 30), "CROWDED": (42, "drop", 23)}
 TYPICAL_LOWER = 38                        # every week (100.3)
@@ -50,7 +51,7 @@ def three_day_line(base, sigma, zone):
         return None
     root = math.sqrt(3)
     floor, high = base * math.exp(Q_LOW * sigma * root), base * math.exp(Q_HIGH * sigma * root)
-    return {"base": base, "sigma": sigma, "zone": zone, "chance_higher": CHANCE_HIGHER[zone],
+    return {"base": base, "sigma": sigma, "zone": zone, "chance_higher": CHANCE_HIGHER,
             "chance_above": CHANCE_ABOVE_FLOOR, "floor": floor, "floor_pct": (floor / base - 1) * 100,
             "high": high, "high_pct": (high / base - 1) * 100}
 

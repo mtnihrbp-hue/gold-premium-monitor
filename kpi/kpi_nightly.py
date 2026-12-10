@@ -83,9 +83,10 @@ class TheNumbers(unittest.TestCase):
         self.assertLess(t["floor_pct"], 0)
         self.assertGreater(t["high_pct"], 0)
 
-    def test_03_the_chance_is_the_record_by_zone(self):
-        for zone, chance in (("SELLERS", 58), ("BUYERS", 61), ("CROWDED", 57), (None, 60)):
-            self.assertEqual(nightly.three_day_line(1e8, SIGMA, zone)["chance_higher"], chance)
+    def test_03_the_chance_is_one_rate_every_night(self):
+        """The zones barely moved it, and a month of 58% saw 38% (SP_D_HANDOFF.md 111.2, 113.5, 115)."""
+        for zone in ("SELLERS", "BUYERS", "CROWDED", None):
+            self.assertEqual(nightly.three_day_line(1e8, SIGMA, zone)["chance_higher"], 60)
             self.assertEqual(nightly.three_day_line(1e8, SIGMA, zone)["chance_above"], 90)
 
     def test_04_no_base_or_volatility_no_line(self):
@@ -228,6 +229,18 @@ class TheWords(unittest.TestCase):
         self.assertTrue(all(len(p) <= tn.MESSAGE_LIMIT for p in pieces))
         self.assertEqual("\n\n".join(pieces), text)
         self.assertEqual(tn.parts("short"), ["short"])
+
+
+    def test_17c_the_note_says_the_chances_are_past_rates(self):
+        tuesday = tn.build_nightly_message(view(nightly.funds_view(flows_for(TUESDAY, (1000, 400, 4000, 100)), TUESDAY)))
+        self.assertIn("The chances above are historical rates (since 2018), not tonight's forecast.", tuesday)
+        self.assertIn("60% to close higher", tuesday)
+        self.assertLess(tuesday.index("Too early to call"), tuesday.index("The chances above"))
+        self.assertLess(tuesday.index("The chances above"), tuesday.index("<b>THE EVENT</b>"))
+        thursday = tn.build_nightly_message(view(nightly.funds_view(flows_for(THURSDAY, (1000, 400, 4000, 100)), THURSDAY)))
+        self.assertIn("(3 days since 2018, funds since 2017)", thursday)
+        none = view(three=False)
+        self.assertNotIn("The chances above", tn.build_nightly_message(none))
 
 
 class TheRecord(unittest.TestCase):
