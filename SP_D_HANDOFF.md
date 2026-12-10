@@ -98,6 +98,7 @@ SP-De  the quant fit, the room alert at 3 and its  section 35 on    branch sp-de
                                                                    111 the outside audit weighed: the funds' line on a partial week fails; the floor stands
                                                                    112 the funds' line only once the week has closed; merged a month late (v1.49safe)
                                                                    113 a month in production, reviewed
+                                                                   114 health check of 19 Azar; the decisions explained; the order-flow R&D to a second session
        member, the LLM member
 ```
 
@@ -10815,3 +10816,39 @@ The merge the owner ordered on 11-10 was not done (112), and nothing else was co
   - the forward test's fixed income;
   - E-9's labels.
 - Next safe tag `v1.50safe`.
+
+## 114. Health check of 19 Azar; the decisions explained; the order-flow R&D handed to a second session (2026-12-10)
+
+**The owner:** "first, check the system, then elaborate what does each mean ... so i can decide", and the R&D: a delta volume profile for the gold funds, AMD and session liquidity, the order-flow package (footprint, cumulative delta, Time and Sales, liquidity heat map), and the POC line beside the box. "i did open another claude window here, so you can take control of that and orchestrate". **NEON MIGRATION REQUIRED = NO.**
+
+### 114.1 The check (12-09 09:30 to 12-10 09:06 Tehran)
+
+- **18 runs on a7c8f26, all successful**, no scheduled hour missed, a median of 3.0 minutes.
+- **NIGHT of 12-09 went out.** Wednesday's closed fund day arrived at 22:00, after the 21:00 run, so the week had not closed and the funds' line waits for Thursday, as 112 intends.
+- **This week's funds record** is the old code's Tuesday row (12-08, three sessions, buyers lead). `save_nightly_forecast` keeps one row a week, so Thursday's adds none. A one-off of the merge's timing.
+- **The phone:** no gap over 45 minutes in 27 hours. The eight platforms in 16 of 16 readings.
+- **Decisions:** 1 BUY (parked), 5 BUY candidates held. WallGold 2.95% below world price at 09:00.
+- **The record:** 3-day lines resolved 27 of 30. Storage 96 MB.
+
+### 114.2 The deep-discount push, replayed to 12-10 (`research/rd_push_replay.py`)
+
+**19 would-be pushes in 122 days.**
+- Three days later the discount had narrowed in 14 of 19.
+- **The price, since 09-29 (12 pushes):** three days later higher in 5 (typically -0.64%); seven days later higher in 2 (typically -1.31%). Any day: higher about 58% of the time, +0.97% typical over seven days.
+- In 8 of the 19, the other platforms were not as deep.
+- **As a "buy now" signal, it did worse than any day.**
+
+### 114.3 The order-flow R&D
+
+- **Handed to the second session** `gold-premium-monitor-8c`, in its own worktree `C:/Users/homayoun.s/Documents/Projects/gpm-rd-orderflow`, branch `rd-orderflow` (from 432090c). Research only: read-only on Neon, nothing pushed, nothing in production.
+- **Phase 0, the data:**
+  - TSETMC trade-by-trade and order-book history for the 19 funds;
+  - the phone's tsetmc_live rows;
+  - a time-at-price profile for 18K, which has no volume;
+  - free intraday world gold with volume.
+- **Phase 1, registered before running:**
+  - H1, the box's POC by time-at-price, against shuffled levels;
+  - H2, the funds' inferred delta and volume POC, against the ticket-size zone, closed and partial weeks apart;
+  - H3, a London sweep of the Asian range on world gold, and 18K's next day;
+  - H4, footprint, Time and Sales and heat map, only if history exists.
+- **Phase 2:** verdicts of "separates", "describes only" or "not testable", with any message line kept back until the second AI has reviewed it.

@@ -685,6 +685,7 @@
     "For the owner: the fee table for Milli, Goldika and Invi, due 2026-11-15 (Ea-6)",
     "For the owner, by 2026-12-13: the worst drop that can be sat through (109.6); what the deep-discount push is for (109.7)",
     "Mine, no new words: the fixes of 111.6; the forward test's fixed income (ends 2026-10-13); E-9's labels",
+    "R&D in progress: order flow, volume profile, AMD and the POC, by the session gold-premium-monitor-8c in the worktree gpm-rd-orderflow (branch rd-orderflow, local); verdicts to come to the main session (SP_D_HANDOFF.md 114.3)",
     "Promised, not done: none (LESSONS_LEARNED 33: a promised production step is listed here until it is done)"
   ]
 }
