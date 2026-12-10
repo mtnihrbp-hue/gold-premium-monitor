@@ -804,7 +804,7 @@ def _chart_pulse(now, state):
     down, or out of a flag. Once a Tehran day, at the first scheduled run (06:00): yesterday's candle is complete
     by then, while the 21:00 run cannot see the day's own close. The candles come from tgju in one request, the
     route for readers of the recent chart (persistence/candle_cache.direct); a failed read is tried again at the
-    next run. Each event is sent once. Never raises."""
+    next run, and so is a message Telegram refused. Each event is sent once. Never raises."""
     try:
         import numpy as np
         from alerts.telegram_pulse import PUSHED, build_pulse_message, send_pulse
@@ -824,7 +824,7 @@ def _chart_pulse(now, state):
         h, l, c = (np.array([float(getattr(r, k)) for r in rows]) for k in ("high", "low", "close"))
         found = patterns.read(dates, h, l, c)
         sent = state.setdefault("pulses", [])
-        told = []
+        told, refused = [], []
         undone = {(d, k) for d, k, _back in found.get("back", [])}
         for day, kind, level, target, stop in found["events"]:
             key = f"{day.isoformat()}:{kind}"
@@ -834,11 +834,17 @@ def _chart_pulse(now, state):
                 continue          # back inside the box by the next close: not a break to push (section 60)
             box = max(((s, e) for s, e, _lo, _hi, _run in found["ranges"] if e < day), key=lambda x: x[1], default=None)
             flag = found["flag"] if kind != "FLAG" else None
-            send_pulse(build_pulse_message((day, kind, level, target, stop), c[dates.index(day)], now, box=box, flag=flag))
+            if not send_pulse(build_pulse_message((day, kind, level, target, stop), c[dates.index(day)], now,
+                                                  box=box, flag=flag)):
+                refused.append(key)
+                continue
             sent.append(key)
             told.append(key)
         state["pulses"] = sent[-PULSES_KEPT:]
-        state["pulse_checked"] = today
+        if refused:
+            print(f"::warning title=PULSE::Telegram did not accept {', '.join(refused)}; tried again at the next run")
+        else:
+            state["pulse_checked"] = today
         print(f"PULSE: candles to {dates[-1]}; " + (f"sent {', '.join(told)}" if told else "no break"))
     except Exception as e:  # noqa: BLE001 -- a pulse must not cost the run
         print(f"PULSE failed: {e}")

@@ -1146,7 +1146,7 @@ class KPIPaper(unittest.TestCase):
         sent, real = [], (cc.direct, tp.send_pulse)
         try:
             cc.direct = lambda instrument, today, rows_=None: rows
-            tp.send_pulse = sent.append
+            tp.send_pulse = lambda text: sent.append(text) or True
             now = datetime.combine(rows[-1].trade_date + timedelta(days=1), datetime.min.time()) + timedelta(hours=2, minutes=35)
             with redirect_stdout(io.StringIO()):
                 main._chart_pulse(now, {})
@@ -1165,7 +1165,7 @@ class KPIPaper(unittest.TestCase):
         sent, reads, real = [], [], (cc.direct, tp.send_pulse, tp.PUSHED)
         try:
             cc.direct = lambda instrument, today, rows_=None: reads.append(today) or rows
-            tp.send_pulse = sent.append
+            tp.send_pulse = lambda text: sent.append(text) or True
             tp.PUSHED = tp.KINDS         # the box break's own message; what is pushed is the flag only (test_48b)
             state = {}
             now = datetime.combine(last + timedelta(days=1), datetime.min.time()) + timedelta(hours=2, minutes=35)
@@ -1185,6 +1185,31 @@ class KPIPaper(unittest.TestCase):
             self.assertNotIn(word, text.replace("GOLDPremium", ""))
         self.assertIn("Decision support, not an instruction to trade.", text)
         self.assertIn("_chart_pulse(now, state)", inspect.getsource(main.main))
+
+    def test_48c_a_pulse_telegram_refused_is_not_marked_told(self):
+        """SP_D_HANDOFF.md 111, F4: the event stays untold and the day unread, so the next run sends it."""
+        import main
+        import alerts.telegram_pulse as tp
+        import persistence.candle_cache as cc
+        rows = self._breakdown_rows()
+        sent, accept, real = [], [False], (cc.direct, tp.send_pulse, tp.PUSHED)
+        try:
+            cc.direct = lambda instrument, today, rows_=None: rows
+            tp.send_pulse = lambda text: sent.append(text) or accept[0]
+            tp.PUSHED = tp.KINDS
+            state = {}
+            now = datetime.combine(rows[-1].trade_date + timedelta(days=1), datetime.min.time()) + timedelta(hours=2, minutes=35)
+            with redirect_stdout(io.StringIO()):
+                main._chart_pulse(now, state)
+                self.assertEqual((len(sent), state["pulses"], state.get("pulse_checked")), (1, [], None))
+                accept[0] = True
+                main._chart_pulse(now + timedelta(hours=1), state)
+                main._chart_pulse(now + timedelta(hours=2), state)
+        finally:
+            cc.direct, tp.send_pulse, tp.PUSHED = real
+        self.assertEqual((len(sent), len(state["pulses"])), (2, 1))
+        self.assertEqual(sent[0].split("\n")[1:], sent[1].split("\n")[1:], "the same break")
+        self.assertIn("pulse_checked", state)
 
     def test_49_a_break_back_inside_the_box_is_told_as_such_and_not_pushed(self):
         """The owner, 2026-10-28: "now it says the price broke the box, but in reality, it just broke and then
@@ -1219,7 +1244,7 @@ class KPIPaper(unittest.TestCase):
         sent, real = [], (cc.direct, tp.send_pulse)
         try:
             cc.direct = lambda instrument, today, rows_=None: rows
-            tp.send_pulse = sent.append
+            tp.send_pulse = lambda text: sent.append(text) or True
             state = {}
             now = datetime.combine(back_day + timedelta(days=1), datetime.min.time()) + timedelta(hours=2, minutes=35)
             with redirect_stdout(io.StringIO()):

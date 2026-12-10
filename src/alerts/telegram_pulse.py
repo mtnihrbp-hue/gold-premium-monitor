@@ -54,5 +54,6 @@ def build_pulse_message(event, close, now, box=None, flag=None):
 
 
 def send_pulse(text):
+    """True when Telegram accepted the message."""
     from alerts.telegram import _send
-    _send(text)
+    return _send(text)
