@@ -1,7 +1,7 @@
 {
   "schema_version": "1",
   "project": "Gold Premium Monitor",
-  "active_branch": "sp-de; main fast-forwarded to sp-de on 2026-12-09 at SP-D 112's fix, a7c8f26 (v1.49safe before); main is production",
+  "active_branch": "sp-de; main fast-forwarded to sp-de on 2026-12-10 at SP-D 115, 1044dbe (v1.50safe before); main is production",
   "current_phase": "SP-D (SP_D_HANDOFF.md): Direction live on main since 2026-10-03 (sections 1-8); the PAPER portfolio, the room as its front office, live on main since 2026-10-05 18:01 (sections 9-28); health check and record 2026-10-06 (section 29). Proposed next, for the owner's decision: Taline's frozen copies, the Iran-side node, the news leg with the LLM (section 29)",
   "current_phase_status": "SP-C CLOSED (merged 2026-09-28, 2b7c5f8; v1.3safe before). SP-D IN PROGRESS: Direction merged 2026-10-03 (v1.4safe before); PAPER merged 2026-10-05 15:57 (v1.6safe before); the go-live hotfix (scipy/pandas pins, venue label) fast-forwarded 17:07 (v1.7safe = 2957699 before). Production (cron-job.org and the Telegram worker) dispatches ref main. SP_D_HANDOFF.md sections 28-29.",
   "completed_phases": [
@@ -555,7 +555,7 @@
         "target": "all 6 gram platforms: buy, sell and withdrawal costs, dated",
         "measure": "the table, filled by the owner",
         "by": "2026-11-15",
-        "status": "in progress: 3 of 6 gram platforms (WallGold, Daric, Ayyareh); Taline no longer read (SP_D_HANDOFF.md 104.1)"
+        "status": "parked by the owner on 2026-12-10 (\"Not Necessary as of now\"): 3 of 6 known (WallGold, Daric, Ayyareh); UPDATE as WHERE waits with it (SP_D_HANDOFF.md 115.1)"
       },
       {
         "id": "Ea-7",
@@ -642,7 +642,7 @@
         "stage": "SP-Eb.RD",
         "what": "A policy kept",
         "baseline": "no rule beats holding gold (66.2)",
-        "target": "beats holding gold on wealth in 2 of 3 periods with no deeper drop, after the real platform's costs",
+        "target": "the owner's -35% (2026-12-10): worst drop no deeper than 35%, and more wealth than the plain gold and fixed-income mix that drops as far (70% gold: 128 from 1, 2015-2026), after the real platform's costs (SP_D_HANDOFF.md 109.6, 115.1)",
         "measure": "the harness",
         "by": "2026-12-13",
         "status": "open"
@@ -679,13 +679,11 @@
       }
     ]
   },
-  "latest_safe_tag": "v1.49safe (872d69f, main before the funds' line fix, merged 2026-12-09)",
-  "open_items_sp_d_113": [
-    "For the owner: the flat 60% for the 3-day chance and the note on past rates (SP_D_HANDOFF.md 111.5)",
-    "For the owner: the fee table for Milli, Goldika and Invi, due 2026-11-15 (Ea-6)",
-    "For the owner, by 2026-12-13: the worst drop that can be sat through (109.6); what the deep-discount push is for (109.7)",
-    "Mine, no new words: the fixes of 111.6; the forward test's fixed income (ends 2026-10-13); E-9's labels",
-    "R&D in progress: order flow, volume profile, AMD and the POC, by the session gold-premium-monitor-8c in the worktree gpm-rd-orderflow (branch rd-orderflow, local); verdicts to come to the main session (SP_D_HANDOFF.md 114.3)",
-    "Promised, not done: none (LESSONS_LEARNED 33: a promised production step is listed here until it is done)"
+  "latest_safe_tag": "v1.50safe (a7c8f26, main before the flat 60% and the note, 2026-12-10)",
+  "open_items_sp_d_115": [
+    "R&D in progress by the assistant (worktree gpm-rd-orderflow, branch rd-orderflow, local): Track A order flow, the POC and AMD; Track B a 3-day and weekly chance that varies and is calibrated, and the fall risk as a probability (SP_D_HANDOFF.md 115.3). The main session collects and reports",
+    "Mine, no new words: the fixes of 111.6 (retry and a true sent, late scoring, the scoring test, permissions, README and memory lines, CI on sp-*, the 0.05 literals, send_alerts default false); the forward test's fixed income (ends 2026-10-13); Eb-1's harness, then Eb-5 at the owner's -35%",
+    "Parked by the owner: the fee table and UPDATE as WHERE (Ea-6); the deep-discount push stays off (A); the BUY alert; A1/A2",
+    "Promised, not done: none"
   ]
 }

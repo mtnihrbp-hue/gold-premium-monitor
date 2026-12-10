@@ -99,6 +99,7 @@ SP-De  the quant fit, the room alert at 3 and its  section 35 on    branch sp-de
                                                                    112 the funds' line only once the week has closed; merged a month late (v1.49safe)
                                                                    113 a month in production, reviewed
                                                                    114 health check of 19 Azar; the decisions explained; the order-flow R&D to a second session
+                                                                   115 the owner's four answers; the flat 60% and its note merged (v1.50safe); the R&D as an assistant
        member, the LLM member
 ```
 
@@ -10852,3 +10853,46 @@ The merge the owner ordered on 11-10 was not done (112), and nothing else was co
   - H3, a London sweep of the Asian range on world gold, and 18K's next day;
   - H4, footprint, Time and Sales and heat map, only if history exists.
 - **Phase 2:** verdicts of "separates", "describes only" or "not testable", with any message line kept back until the second AI has reviewed it.
+
+## 115. The owner's four answers; the flat 60% and its note merged; the R&D as the main session's assistant (2026-12-10)
+
+**The owner, on 114:** "1-ok ... the 58% tends to be fixed thing and in reality the odds are different, so back in basics, what was the aim for, some sort of predication ... can we unravel the mystery ? 2-Not Necessary as of now 3-35% 4-A". And on the R&D window: "its your research assitant not mine ... i give you an R&D req, you pass it to that agent, collect result and share with me ... you will be the sole interface on the project." **NEON MIGRATION REQUIRED = NO.**
+
+### 115.1 The four answers
+
+1. **The 3-day chance, one rate every night, merged.**
+   - `nightly.CHANCE_HIGHER` = 60, the record's 59.6% of 2,317 days, for every zone.
+   - After the funds' block, the note reviewed in 111.5: "The chances above are historical rates (3 days since 2018, funds since 2017), not tonight's forecast. We are tracking accuracy from 19 Aban."
+   - On nights without the funds' line it says "(since 2018)". It sits above THE EVENT, so the ceasefire's real-money odds are not called past rates.
+   - Rendered from 19 Azar's numbers. KPI suite 32/32 (`kpi_nightly` 39), unit tests 20/20, compileall on 1044dbe. `main` tagged `v1.50safe` (a7c8f26), then fast-forwarded with `SP-D` to 1044dbe. First at the 21:00 run of 19 Azar.
+2. **The fee table: not needed now** (Ea-6 parked by the owner). UPDATE as WHERE waits with it.
+3. **The worst drop: -35%.**
+   - Eb-5's pass mark: a rule passes when its worst drop is no deeper than 35% and it ends with more wealth than the plain gold and fixed-income mix that drops as far. On the harness of 66 that mix is 70% gold: 128 from 1, 2015-2026 (109.6).
+   - Due 12-13 with Eb-1's harness, which is late (113.1).
+4. **The deep-discount push: A, off.** UPDATE and NIGHT carry the discount. 114.2's replay is its record. The guard of F3 matters only if it is ever brought back.
+
+### 115.2 "Unravel the mystery": what the record already says
+
+- **The aim was a forecast a reader can check in 3 days.**
+- **The direction over 3 to 7 days cannot be told better than the base rate:**
+  - 115 variants and five families of model, out of sample (78.3, 100.4);
+  - 18K over days is the dollar times world gold, both close to a random walk with jumps.
+  - The zone's 58% was the base rate under another name.
+- **What can be forecast:** the size of the move (the floor held 90.3% out of sample, 111.2), and the ranking of a 10% fall within 40 days (E-5's R3, AUC 0.71-0.76 from 2020, its probabilities not calibrated).
+- **The owner's earlier ideas were tested in October:**
+  - the funds' value POC as a support, inconsistent (11);
+  - the funds' close against their 20-day volume POC, a small lead (24);
+  - AMD rarer than chance and sweeps at chance on the funds' minutes (25).
+  Partly in-sample; the R&D re-tests them out of sample.
+
+### 115.3 The R&D, as the main session's assistant
+
+- **The arrangement:** the owner gives requests to the main session. The main session briefs its research assistant ("GOLD Premium Project - R&D Agent", worktree `gpm-rd-orderflow`, branch `rd-orderflow`, local), collects the results and reports. The main session is the project's sole interface.
+- **Track A, phase 0 reported:** TSETMC serves every gold fund's trades (to the second, no aggressor side) and its top five levels at every change, back to 2017. There is no intraday history of the individual/institution split, only the phone's 36 days. 18K has no volume anywhere. World gold: Yahoo's GC=F hourly with COMEX volume from 2024-07, Dukascopy's one-minute XAU/USD from 2016.
+- **Approved plan:**
+  - a tick-rule delta from the summarized trades of Ayyar and Tala (about 75% of individuals' money), 2017 on, about 2.5 GB, condensed daily;
+  - the quote rule on about 40 days a fund to check it;
+  - H1 on tgju's daily OHLC; H3 on Dukascopy;
+  - E-12's pass mark: Brier skill at least +2% in 2 of 3 periods, a nested test beyond the zone;
+  - the October measures re-tested.
+- **Track B, added:** a 3-day and weekly chance that varies and is calibrated out of sample (B1), R3's fall risk calibrated into a probability (B2), and a conditional table with only cells of 150 days or more (B3). Or, if none passes, the most useful honest figure a reader can check.
