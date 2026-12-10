@@ -104,6 +104,7 @@ SP-De  the quant fit, the room alert at 3 and its  section 35 on    branch sp-de
                                                                    117 the nightly messages kept: the table applied
                                                                    118 the engineering batch merged (v1.51safe); tgju's dailies a day early; Track C
                                                                    119 architecture review: on the path, the detours, the decisions
+                                                                   120 the record rechecked on aligned dates: the funds' line, the pulse, E-8's edge gone
        member, the LLM member
 ```
 
@@ -11069,3 +11070,43 @@ The merge the owner ordered on 11-10 was not done (112), and nothing else was co
 4. The RSS news: park until the news wing is rebuilt, or keep.
 5. The D: backup: add the research worktree's data.
 6. The forward test: register now a pass mark that can fail without trades, such as R3's Brier skill against the base rate (F14).
+
+## 120. The record rechecked on aligned dates: the funds' line, the pulse, the lead-lags, E-5 and E-8 (2026-12-11)
+
+**From the R&D assistant (`rd-orderflow`, RD_ORDERFLOW 6.6-6.9 and RD_DATA_MAP 2, pushed).**
+- **The method:** each script's own code, unchanged, with only its tgju input swapped. The old runs reproduce every printed figure exactly. The base for all research from here: production's own fetch of tgju (`tgju_history.json`), on true dates, with the Thursday fillers out (6.9). tgju's 291 revised closes are kept apart (`tgju_revisions.json`). **NEON MIGRATION REQUIRED = NO.**
+
+### 120.1 What production prints
+
+- **The 3-day line's 60% and 90% stand:** higher 60.1%; above the floor 89.5%, and 90.7% out of sample.
+- **The funds' line on a closed week moves:**
+  - sellers lead, closed lower 46 to 48%, reached the low edge 25 to 23%;
+  - buyers lead, closed lower 29 to 35%;
+  - crowded, closed lower 42 to 39%, reached the low edge 23 to 19%;
+  - every week, 38 to 41%.
+  The zone's weekly verdict falls from PASS to describes only (-19.7 / +1.7 / -0.8). The owner decides what NIGHT prints: A, drop the chances; B, the corrected figures; C, unchanged.
+- **The pulse:**
+  - the flag's 14 of 19 against 45 becomes 15 of 20 against 48, still rated;
+  - the rising wedge's lift goes from -2.6 to +0.6 on one case, which would mark it on the chart. Recommended: keep it unmarked.
+  Both are the owner's to decide.
+
+### 120.2 The research conclusions that change
+
+- **"The funds follow 18K by a day" (SP-D 15) was the shift.** 18K yesterday against the funds today: +0.42 to +0.08; the same day: +0.36 to +0.65. A new lead appears, not registered: the five-day inflow at 5 days after 18K's own moves, +0.12, luck 4%. To register before it is judged.
+- **"No daily lag" (SP-D 10) no longer holds firmly.** In 2024-26, after fair value ran 3% or more ahead, 18K's next day was +1.44% and higher 68% of the time, on 22 days. Track E's intraday data is to settle it.
+- **Tether's weekend (42.4):** from "a signal to watch" to not shown.
+- **The CBI's interventions and the keyword events:** unchanged.
+- **E-8, the forward test's frozen candidate, loses its edge.** At WallGold's fee against holding:
+  - P1/P2/P3 go from 0.0 / 0.0 / +11.4% to -6.2 / 0.0 / -2.0%;
+  - Eb-5's test goes from 1 of 3 to 0 of 3;
+  - it still makes P3's worst drop shallower (-21.0% against -24.9%).
+  **The +11.4% came from the date offset.**
+- **R3, the fall risk, is stronger:** +5.4 / +4.7 / +13.3, AUC .61 / .72 / .73. It now passes E-5's rule, P1 by 0.4 points. R10 still fails.
+- E-1 and E-1b still pass (E-1b 2 of 3).
+- **A property of the aligned series:** before 2023-10 there are no Saturday rows, as tgju had no Friday label. Saturday's move sits in Sunday's change; this is the residual uncertainty of the rule.
+
+### 120.3 For the owner
+
+- **The forward test v2 is frozen and untouched.** It still tests exactly what was frozen, but the research edge it was chosen on is gone.
+- **Recommended:** let it run as a record, since it costs nothing and sends nothing, and do not start a corrected v3 of a rule that fails on aligned dates.
+- **R3, as a ranked fall risk,** is the candidate worth carrying forward.
