@@ -134,6 +134,157 @@ scored before any message used it.
 **Twelve verdict tests in all.** At 5% luck, about one of them passes by chance; a single pass is read with that in
 mind.
 
-## 5. Results
+## 5. Results (`rd_pr_three_hour.py`, run 2026-12-10; output `research/data/rd_pr/three_hour.txt`)
 
-*(after the runs)*
+### 5.0 Deviations, disclosed
+- **A dry run with 5 day shifts was seen before the full run.** It was a check of the code, and it found the
+  lookback search defect fixed in the script. Its skills are the full run's; only the luck figures changed.
+- **The luck controls use every whole-day shift the days allow,** not 500: 101 shifts over the 102 days with windows
+  for C2a, and 89 over the 90 test days for C3.
+- **The readings were irregular until mid-September** (102 August origins and 51 in September have no reading 3 hours
+  later). The warm-up therefore gave 14 windows. The walk starts testing once 100 windows have closed, about 09-23, so
+  P1 is tested on 144 of its 285 windows.
+- **Tether cannot enter:** it is stored daily only (34 days, etfbaz).
+
+### 5.1 C1. How many 3-hour windows
+| Period | Windows (hourly origins 09-18) | Independent (09, 12, 15, 18) | Of them Fridays | Ties |
+|---|---|---|---|---|
+| warm-up, 08-04 to 08-31 | 14 | 5 | 0 | 0 |
+| P1, 09-01 to 10-15 | 285 | 111 | 14 | 0 |
+| P2, 10-16 to 11-15 | 309 | 123 | 20 | 1 |
+| P3, 11-16 to 12-10 | 250 | 100 | 12 | 0 |
+| **all** | **858** | **339, on 92 days** | | |
+
+18K rose in **40.4%** of the windows (ties: 1 in 858), over four months in which it rose 42% (18,261,000 to 26,007,500 tomans, the gram median). Its rises were
+fewer and larger than its falls.
+
+### 5.2 C2a. The direction: describes only, on every input
+Brier skill against the training base rate. Luck is from the whole-day shifts. "Days" is the number of test days at
+which a +2% pooled skill would sit 2 standard errors (day-block bootstrap) above zero.
+
+| Input | P1 | P2 | P3 | Pooled | Luck | Days for 2 SE | Verdict |
+|---|---|---|---|---|---|---|---|
+| a1 18K's last 3h | -2.2% | +0.1% | +0.1% | -0.4% | 53% | 16 | describes only |
+| a2 the dollar's last 3h | +1.2% | -1.6% | -0.3% | -0.5% | 68% | 32 | describes only |
+| a3 world gold's last 3h | -5.5% | +0.1% | +0.2% | -1.1% | 95% | 32 | describes only |
+| a4 catch-up, fair minus 18K | +3.0% | -2.1% | +0.6% | -0.0% | 21% | 41 | describes only |
+| a5 the discount's 30-day rank | -0.2% | -0.3% | +0.5% | +0.0% | 27% | 7 | describes only |
+| a6 all five | -2.5% | -4.1% | +0.8% | -2.0% | 68% | 90 | describes only |
+
+- **Against the hour-of-day base** every input is worse still pooled (-0.2% to -2.6%).
+- **The history is long enough to say this.** Pooled, the test holds 71 days. A +2% edge would show at 2 standard
+  errors within 7 to 41 days for each single input. Only the five together (90 days) need longer.
+- **The answer is not "collect more" but "no input here carries the direction".** A message giving a chance of 18K
+  rising in the next 3 hours could today say only the base rate: about 40%, with nothing that moves it.
+
+### 5.3 C2b. The 3-hour range: close to 80%, but not held in P3
+| Band | P1 | P2 | P3 | Top third of σ | Median width | Verdict |
+|---|---|---|---|---|---|---|
+| σ band, ±1.28 · σ1 · √3 (σ1 from 5 days of hourly moves) | 82% (232) | 82% (309) | **74%** (250) | 81% | 1.33% = 344,870 tomans | does not hold |
+| empirical, 10th-90th percentile of the past 20 days | 80% (232) | 81% (309) | **72%** (250) | 71% | 1.20% = 302,403 tomans | does not hold |
+
+- **Cross-check, not a verdict:** the same σ band from the phone's 15-minute WallGold, at every hour, 11-08 to 12-10,
+  held **82%** (2,369 overlapping windows).
+- **The σ band missed the rule by one point in P3.** That is the dollar's run of late November and December, when
+  recent volatility understated the next moves.
+- **A range line is the nearest of the three to feasible.** It would need either a band that widens faster (σ from
+  fewer days, or a heavier tail than the normal), registered and tested on fresh weeks, or the phone's 15-minute
+  series, which covers every hour and held 82%. Neither is shown to hold yet.
+
+### 5.4 C2c. What moves 18K over 3 hours (descriptive)
+Each leg's share of the variance of 18K's 3-hour move, on the independent windows:
+
+| | n | sd of the move | Dollar | World gold | Discount |
+|---|---|---|---|---|---|
+| all | 339 | 0.58% | 43% | 21% | 36% |
+| P1 | 111 | 0.53% | 66% | -4% | 38% |
+| P2 | 123 | 0.58% | 27% | 19% | 54% |
+| P3 | 100 | 0.65% | 41% | 41% | 18% |
+| origin 09:00 | 81 | 0.80% | 29% | 12% | 59% |
+| origin 12:00 | 85 | 0.53% | 87% | 20% | -7% |
+| origin 15:00 | 87 | 0.43% | 9% | 62% | 28% |
+| origin 18:00 | 86 | 0.46% | 46% | 7% | 47% |
+
+The residual is 0% in every row: fair value is exactly world gold times the dollar.
+
+**The day has a shape:**
+- The morning's move is the largest, and mostly the platforms' own repricing: the discount.
+- From noon it is the dollar's, as bonbast's rate updates.
+- From 15:00 it is world gold's, as London and New York trade.
+- A 3-hour message would need to say which leg it rests on, and the dollar's leg is the one with no live source
+  before 11:00.
+
+### 5.5 C3. The stored news: describes only, on all six tests
+- **Size of the next 3 hours' move:**
+  - against the number of HIGH or RELEVANT items in the 3 hours before, ρ lies between -0.006 and +0.028;
+  - the sign flips between periods;
+  - luck is 70-91%.
+- **Direction:**
+  - after a RISING label, 18K rose in 42% of windows (n 623), against 37% without one (n 235);
+  - the dollar rose in 41% after a label, against 43% without;
+  - the Brier skill is between -1.3% and +0.4% in every period;
+  - luck is 35-37%.
+- **Why, measured on the labels themselves:**
+  1. Every label is a keyword hit, and each event type carries one fixed direction and impact.
+     - MILITARY_ESCALATION is always RISING/RISING/HIGH (2,275 items).
+     - SANCTIONS is always RISING/-/HIGH.
+     - INFLATION is always RISING/RISING/MEDIUM.
+     - Every other type is UNKNOWN.
+     - The "direction" is the event type renamed: it reads no content.
+  2. Denials get the claim's label: 22 HIGH items deny an event ("no drone was launched from Iran") and all 22 read
+     RISING.
+  3. One event comes many times:
+     - 14% of RELEVANT items have a near-copy (half their words shared) in the 12 hours before, and this is a lower
+       bound;
+     - an outlet relaying another ("Tasnim: ...") counts as a new item.
+  4. The flow is constant: in 623 of 858 windows a RISING label stood in the 3 hours before, so its presence tells
+     almost nothing.
+
+## 6. What reading the news "like a human" would take (specification; nothing built)
+
+1. **Sources where the Tehran dollar is set, not only where it is reported:**
+   - Persian wires and outlets: IRNA, ISNA, Tasnim, Fars, Eghtesadonline, Donya-e-Eqtesad's currency desk.
+   - The public web view of the main currency-dealer and market-news Telegram channels (t.me/s/..., free, no
+     sign-up).
+   - CBI's own releases.
+   - For world gold, the economic calendar: US CPI, FOMC, payrolls.
+   - Each source's time zone and publication stamp stored apart from the ingestion time.
+2. **Events, not headlines:**
+   - headlines clustered into one event across sources and languages, within hours;
+   - each event keeps its first-seen time, its source count and its follow-ups.
+   - A relay ("Tasnim: ...") joins the event; it is not a new one.
+3. **A reading with stance, in a fixed schema:**
+   - *the record:* actor; event type; claim, denial or confirmation; official or unnamed source; new or follow-up;
+     whom it concerns (Iran directly, the region, the world);
+   - *the reading:* the expected effect on the Tehran dollar and on world gold, with a confidence;
+   - *the reader:* an LLM, read over the cluster's text. It is the free Groq tier the project already uses for
+     review.
+   - It never computes a price or a level (LLM ≠ MARKET CALCULATION) and has no signal authority.
+4. **Timing:**
+   - polled every 15 minutes, with the first-seen time stored (today the median lag is 0.7 h and 5% arrive 9 h or
+     more late);
+   - each event placed against the dollar's and 18K's moves before and after it, because often the price moves first
+     and the headline explains it afterwards.
+   - The phone's 15-minute readings give the price side at that resolution.
+5. **Scored before any message uses it:**
+   - every reading is written to a ledger before its outcome, as the forward test does;
+   - **a human check first:** 200 readings marked agree or disagree by the owner or the advisor;
+   - **then E-12's rule** on the next 3 hours and the next day of the dollar and 18K: +2% Brier skill in 2 of 3
+     periods, luck by whole-day shifts.
+   - At today's spread of outcomes that takes about **3 months** of ledger: three periods of about a month, each with
+     its standard error near 1 point.
+
+## 7. Verdicts
+
+| Question | Verdict | What it would take |
+|---|---|---|
+| C1, the data | 858 windows, 339 independent, on 92 days since 08-04; hourly regular since mid-September; the phone's 15-minute series since 11-08; Tether daily only | none |
+| C2a, the 3-hour direction | **describes only:** no input beats the base rate (about 40% higher), and the history is long enough to say so | a new input (for example Tether intraday, the platforms' order sides), not more weeks of the same |
+| C2b, a 3-hour 80% range | **does not hold as registered:** 82%, 82%, then 74% in P3 (the σ band) | a re-registered band (faster σ, heavier tails, or the 15-minute series) tested on fresh weeks, at least one period of today's length (about a month, 100 independent windows); the nearest to feasible |
+| C2c, which leg | the dollar 43%, world gold 21%, the discount 36%; by hour: discount in the morning, dollar at noon, world gold from 15:00 | descriptive |
+| C3, the stored news | **describes only** on all six tests; the labels are the event type renamed, denials read as claims, copies counted | the specification of section 6, then about 3 months of a ledger before any message line |
+
+**For a /prediction message today:**
+- a direction chance cannot be given beyond the base rate;
+- a range can be given only as "about 80%", which held 74% in the latest month;
+- the news cannot enter.
