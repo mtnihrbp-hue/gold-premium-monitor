@@ -672,6 +672,61 @@ corrected-date result so far (6.6, 6.7) rest, differs from production's fetch on
   splits (Tala 15 / 11, Ayyar 15 / 9 for tgju_more) with similar gaps. Not decided.
 - 27 of the 291 equal tgju_more's close on a neighbouring label.
 
+### 6.9 One 18K series for all research: production's fetch (2026-12-11; a change of base series, named)
+
+**The decision** (the main session, 2026-12-11, on 6.8's open question): research's 18K is production's own tgju
+fetch, on true dates with the fillers dropped. It is the series production reads, so research and production measure
+the same thing (CLAUDE.md's "one definition"). The dollar is read by production through the same collector and is
+taken the same way.
+- **Built by `rd_dm_prod_series.py`:** production's fetch of `geram18` and `price_dollar_rl` (37.4's construction),
+  corrected by `rd_dm_tgju_dates.corrected`. 18K: 3,578 rows → 3,397 (181 fillers out), to 2026-12-10. Dollar: 4,026 →
+  3,826 (200 out).
+- **`RD_TGJU_DATES=prod`** loads it (`rd_of_common`; `prod18` keeps tgju_more's dollar, to attribute a move);
+  `RD_TGJU_UNTIL` cuts the span. Every result from here on is on `prod`.
+- **tgju's revisions kept** (`research/data/rd_dm/tgju_revisions.json`, to RD_DATA_MAP): the labels where
+  `tgju_more.json`'s close differs from production's, 18K 291, the dollar 297.
+
+**Re-run on it, each on the original study's span, three bases side by side:** tgju's labels as printed / tgju_more
+corrected (6.6) / production corrected.
+
+**The funds' line** (`SP_D_HANDOFF.md` 100.3, 111.1; `rd_dm_recheck_funds.py`), closed lower and the low edge, in %:
+
+| Week, zone | n | Closed lower | Low edge |
+|---|---|---|---|
+| whole week, sellers lead | 135 / 135 / 135 | 45.9 / 47.4 / **48.1** | 25.2 / 23.7 / **23.0** |
+| whole week, buyers lead | 125 / 125 / 125 | 28.0 / 35.2 / **35.2** | 14.4 / 18.4 / **18.4** |
+| whole week, crowded | 60 / 62 / 62 | 41.7 / 38.7 / **38.7** | 23.3 / 21.0 / **19.4** |
+| whole week, every week | 320 / 322 / 322 | 38.1 / 41.0 / **41.3** | 20.6 / 21.1 / **20.5** |
+| third session, sellers lead | 131 | 35.9 / 36.6 / **38.2** | 15.3 / 21.4 / **20.6** |
+| third session, buyers lead | 109 | 36.7 / 30.3 / **30.3** | 18.3 / 15.6 / **16.5** |
+| third session, crowded | 61 | 37.7 / 39.3 / **39.3** | 18.0 / 26.2 / **26.2** |
+| third session, every week | 301 | 36.5 / 34.9 / **35.5** | 16.9 / 20.3 / **20.3** |
+
+- The base series moves these by 1.6 points at most; the large moves are the dates (6.6). The high edge: whole week
+  11.9 / 15.6 / 15.6 (sellers), 30.4 / 29.6 / 29.6 (buyers), 13.3 / 17.7 / 19.4 (crowded).
+
+**The 3-day line** (`SP_D_HANDOFF.md` 111.2; `rd_dm_recheck_three_day.py`). Its printed figures were already on
+production's fetch (`tgju_history.json`), so its production column is 6.6's:
+
+| Span | n | Higher | Above the floor |
+|---|---|---|---|
+| 2018-2020 | 787 / 744 / 744 | 63.3 / 65.1 / 64.5% | 88.9 / 88.6 / 88.4% |
+| 2021-2023 | 746 / 653 / 653 | 54.0 / 54.2 / 53.9% | 89.9 / 88.5 / 88.7% |
+| 2024-2026 | 784 / 785 / 785 | 61.1 / 61.1 / 61.1% | 91.1 / 91.0 / 91.1% |
+| all from 2018 | 2,317 / 2,182 / 2,182 | 59.6 / 60.4 / **60.1%** | 90.0 / 89.4 / **89.5%** |
+| out of sample, the floor held | 2,046 / 1,915 / 1,915 | | 90.3 / 90.6 / **90.7%** |
+
+- **The printed 60% and 90% stand.**
+
+**Track B** (`rd_of_b_three_day.py`, 2013-07-23 to 2026-10-29; `trackb_prod.txt`, `trackb_prod18.txt`):
+- **No verdict changes.** Every B1 input describes only, daily and weekly; **the week's zone stays failed**:
+  -19.7 / +1.7 / -0.8 on production (tgju_more corrected -19.7 / +1.2 / -0.8; as printed +7.9 / +3.4 / -2.1, PASS).
+- **B1's dollar acceleration, P1** is the one input sensitive to the base: -10.8% as printed, -0.6% on tgju_more
+  corrected, -11.3% on production (-12.4% with production's 18K and tgju_more's dollar). Describes only on all.
+- **B2, raw R3 identical on both corrected bases:** +14.1 / -7.3 / +10.7, PASS; Platt and isotonic still fail.
+- **B3, every day:** 59.6% / 89.6% on production (59.9% / 89.5% on tgju_more corrected; 59.6% / 90.3% as printed).
+  The walk-forward table describes only.
+
 ## 7. How to resume (kept current; the tracked copy of research/data/rd_of/RESUME.md)
 
 *Updated 2026-12-11: the raw download complete (DOWNLOADS_DONE), tgju's dates corrected, 6.6 registered. If the laptop is lost, this section and the scripts are what
@@ -720,7 +775,8 @@ fetcher after its current file.
 | Track C (3-hour /prediction) | done (`RD_PREDICTION.md` sections 5-7): direction and news describe only, the range not held in P3 | `rd_pr_neon.py` (Neon cache, `research/data/rd_pr/`), `rd_pr_three_hour.py` |
 
 ### 7.3 The next steps, in order
-1. Done: `DOWNLOADS_DONE` written 2026-12-11, counts in 6.6. Every outcome from here on with `RD_TGJU_DATES=corrected`.
+1. Done: `DOWNLOADS_DONE` written 2026-12-11, counts in 6.6. Every outcome from here on with `RD_TGJU_DATES=prod`
+   (production's fetch, corrected: 6.9; build it with `python research/rd_dm_prod_series.py`).
    H3 and H1 re-run on corrected dates: both describe only (6.7).
 2. `python research/rd_of_condense_raw.py` (only sessions whose trades and book both passed): each verified session condensed with the quote-rule delta (the book at the
    end of the last second before the trade's second; inside the spread, the tick rule), with the same-second share

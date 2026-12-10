@@ -26,7 +26,7 @@ d, o, h, lo, c = cm.g18()
 n = len(d)
 sig = cm.calm_sigma(d)
 higher, above, move = cm.three_day(c, sig)
-panel = {r["date"]: r for r in cm.load_json(os.path.join("rd_dm", "panel_corrected.json") if cm.CORRECTED
+panel = {r["date"]: r for r in cm.load_json(os.path.join("rd_dm", cm.PANEL_FILE) if cm.CORRECTED
                                             else "panel.json")["rows"]}
 P = [panel.get(x.isoformat(), {}) for x in d]
 usd = np.array([float(p["usd"]) if p.get("usd") else np.nan for p in P])

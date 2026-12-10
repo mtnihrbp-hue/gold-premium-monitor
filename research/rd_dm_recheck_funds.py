@@ -18,7 +18,8 @@ import rd_fund_week_classes as m  # noqa: E402
 
 flows = m.daily_flows()
 calm = json.load(open(os.path.join(HERE, "data", "calm_forecasts_b.json"), encoding="utf-8"))
-corr = json.load(open(os.path.join(HERE, "data", "rd_dm", "tgju_more_corrected.json"), encoding="utf-8"))["geram18"]
+BASES = {"corrected": "tgju_more_corrected.json", "prod": "tgju_prod_corrected.json"}   # rd_dm_prod_series.py
+corr = {k: json.load(open(os.path.join(HERE, "data", "rd_dm", f), encoding="utf-8"))["geram18"] for k, f in BASES.items()}
 week = lambda d: d - timedelta(days=(d.weekday() - 5) % 7)
 weeks = {}
 for d in sorted(flows):
@@ -38,8 +39,9 @@ def series(kind):
     if kind == "tgju":
         ds, vs = m.closes()
         sig = {d: calm[d.isoformat()]["X"] for d in ds if calm.get(d.isoformat(), {}).get("X") is not None}
-    else:
-        rows = [r for r in corr if r.get("close")]
+    else:                                   # the same span as tgju's own (panel.json's last 18K day)
+        last = m.closes()[0][-1].isoformat()
+        rows = [r for r in corr[kind] if r.get("close") and r["date"] <= last]
         ds = [date.fromisoformat(r["date"]) for r in rows]
         vs = [r["close"] for r in rows]
         sig = {date.fromisoformat(r["date"]): calm[r["date_tgju"]]["X"] for r in rows
@@ -80,15 +82,15 @@ def run(kind):
     return out
 
 
-old, new = run("tgju"), run("corrected")
-lines = []
+old, new, prod = run("tgju"), run("corrected"), run("prod")
+lines = ["The funds' line, three bases: tgju's labels (as printed) / tgju_more corrected / production's fetch corrected"]
 for key, label in (("end", "100.3 / 111.1 whole week, from the week's last close, 7 days"),
                    ("third", "111.1 third session, from that night's close, 7 days")):
-    lines.append(f"\n{label}\n   zone      n old/new   closed lower old -> new   low edge old -> new   high edge old -> new")
+    lines.append(f"\n{label}\n   zone      n            closed lower          low edge              high edge")
     for z in ("SELLERS", "BUYERS", "CROWDED", None):
-        a, b = old[(key, z)], new[(key, z)]
-        lines.append(f"   {z or 'every':8} {a[0]:3d}/{b[0]:3d}      {a[1]:4.1f}% -> {b[1]:4.1f}%          "
-                     f"{a[2]:4.1f}% -> {b[2]:4.1f}%        {a[3]:4.1f}% -> {b[3]:4.1f}%")
+        a, b, c = old[(key, z)], new[(key, z)], prod[(key, z)]
+        lines.append(f"   {z or 'every':8} {a[0]:3d}/{b[0]:3d}/{c[0]:3d}  " + "   ".join(
+            f"{a[i]:4.1f}/{b[i]:4.1f}/{c[i]:4.1f}%" for i in (1, 2, 3)))
 print("\n".join(lines))
 with open(os.path.join(HERE, "data", "rd_dm", "recheck_funds.txt"), "w", encoding="utf-8") as f:
     f.write("\n".join(lines) + "\n")

@@ -29,8 +29,15 @@ raw = json.load(open(os.path.join(HERE, "data", "tgju_history.json"), encoding="
 calm = json.load(open(os.path.join(HERE, "data", "calm_forecasts_b.json"), encoding="utf-8"))
 
 
+LAST = max(r["date"] for r in raw)          # every base on tgju_history's span, as the printed figures
+
+
 def series(kind):
     rows = [r for r in raw if r.get("close")]
+    if kind in ("more", "prod"):                # tgju_more's fetch, or production's (rd_dm_prod_series.py), corrected
+        f = {"more": "tgju_more_corrected.json", "prod": "tgju_prod_corrected.json"}[kind]
+        rows = json.load(open(os.path.join(HERE, "data", "rd_dm", f), encoding="utf-8"))["geram18"]
+        return [r for r in rows if r.get("close") and r["date"] <= LAST]
     if kind == "old":
         rows = [dict(r, date_tgju=r["date"]) for r in sorted(rows, key=lambda r: r["date"])]
     else:
@@ -65,20 +72,20 @@ def walk(res):
     return 100 * hits / total, total
 
 
-a, b = outcomes(series("old")), outcomes(series("corrected"))
-out("The 3-day line's rates, tgju's dates -> corrected dates (fillers dropped, rows re-dated)")
-out("   span             n old/new      higher old -> new      above the floor (-1.11) old -> new")
+a, b, c = outcomes(series("old")), outcomes(series("more")), outcomes(series("prod"))
+assert outcomes(series("corrected")) == c, "tgju_history corrected must equal production's fetch corrected"
+out("The 3-day line's rates, three bases: tgju's labels (as printed, tgju_history = production's fetch) / tgju_more "
+    "corrected / production's fetch corrected (fillers dropped, true dates)")
+out("   span             n                 higher                  above the floor (-1.11)")
 spans = [("2018-2020", 2018, 2020), ("2021-2023", 2021, 2023), ("2024-2026", 2024, 2026), ("2026 only", 2026, 2026),
          ("all 2018-", 2018, 2100)] + [(str(y), y, y) for y in range(2018, 2027)]
 for name, y0, y1 in spans:
-    va = [(z, r) for d, z, r in a if y0 <= d.year <= y1]
-    vb = [(z, r) for d, z, r in b if y0 <= d.year <= y1]
-    out(f"   {name:14s} {len(va):5d}/{len(vb):5d}     {100 * sum(r > 0 for _, r in va) / len(va):5.1f}% -> "
-        f"{100 * sum(r > 0 for _, r in vb) / len(vb):5.1f}%        {100 * sum(z > -1.11 for z, _ in va) / len(va):5.1f}% -> "
-        f"{100 * sum(z > -1.11 for z, _ in vb) / len(vb):5.1f}%")
-wa, na = walk(a)
-wb, nb = walk(b)
-out(f"   out of sample, the 10% quantile learned on earlier years: held {wa:.1f}% of {na} -> {wb:.1f}% of {nb}")
+    v = [[(z, r) for d, z, r in x if y0 <= d.year <= y1] for x in (a, b, c)]
+    out(f"   {name:14s} {'/'.join(f'{len(x):4d}' for x in v)}   "
+        + "/".join(f"{100 * sum(r > 0 for _, r in x) / len(x):4.1f}" for x in v) + "%   "
+        + "/".join(f"{100 * sum(z > -1.11 for z, _ in x) / len(x):4.1f}" for x in v) + "%")
+w = [walk(x) for x in (a, b, c)]
+out("   out of sample, the 10% quantile learned on earlier years, held: " + " / ".join(f"{p:.1f}% of {n}" for p, n in w))
 
 # the two tgju fetches on disk
 more = {r["date"]: r for r in json.load(open(os.path.join(HERE, "data", "tgju_more.json"), encoding="utf-8"))["geram18"]}

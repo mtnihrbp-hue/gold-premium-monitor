@@ -25,19 +25,28 @@ def load_json(name):
         return json.load(f)
 
 
-# RD_TGJU_DATES=corrected: tgju's rows on their true dates (research/rd_dm_tgju_dates.py, RD_DATA_MAP.md section 1).
-CORRECTED = os.environ.get("RD_TGJU_DATES") == "corrected"
+# RD_TGJU_DATES: tgju's rows on their true dates, fillers dropped (research/rd_dm_tgju_dates.py, RD_DATA_MAP.md).
+#   corrected  tgju_more.json's fetch (the first corrected runs, 6.6-6.7)
+#   prod       production's own fetch of 18K and the dollar, research's one series from 2026-12-11 (rd_dm_prod_series.py)
+#   prod18     production's 18K with tgju_more's dollar (to attribute a move)
+# RD_TGJU_UNTIL=YYYY-MM-DD cuts the 18K series there, so two bases compare on one span.
+MODE = os.environ.get("RD_TGJU_DATES", "")
+CORRECTED = MODE in ("corrected", "prod", "prod18")
+TGJU_FILE = {"corrected": "tgju_more_corrected.json", "prod": "tgju_prod_corrected.json",
+             "prod18": "tgju_prod18_corrected.json"}.get(MODE)
+PANEL_FILE = {"corrected": "panel_corrected.json", "prod": "panel_prod.json", "prod18": "panel_prod18.json"}.get(MODE)
+UNTIL = os.environ.get("RD_TGJU_UNTIL")
 LABEL = {}     # true date -> tgju's own label, for series keyed by the label (the calm forecasts)
 
 
 def g18():
     """tgju's geram18 rows: dates, open, high, low, close (numpy), the panel's rows on the same dates."""
     if CORRECTED:
-        rows = load_json(os.path.join("rd_dm", "tgju_more_corrected.json"))["geram18"]
+        rows = load_json(os.path.join("rd_dm", TGJU_FILE))["geram18"]
         LABEL.update({date.fromisoformat(r["date"]): r["date_tgju"] for r in rows})
     else:
         rows = load_json("tgju_more.json")["geram18"]
-    rows = sorted((r for r in rows if r.get("close")), key=lambda r: r["date"])
+    rows = sorted((r for r in rows if r.get("close") and (not UNTIL or r["date"] <= UNTIL)), key=lambda r: r["date"])
     d = [date.fromisoformat(r["date"]) for r in rows]
     c = np.array([float(r["close"]) for r in rows])
     h = np.array([max(float(r.get("high") or r["close"]), float(r["close"])) for r in rows])
