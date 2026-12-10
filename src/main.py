@@ -2239,7 +2239,7 @@ def main():
         save_state(state)
         _refresh_mirror(now)
 
-    should_send_alert = bool(signal and signal["signal"] in ("BUY", "SELL") and email_cfg.get("send_alerts", True))
+    should_send_alert = bool(signal and signal["signal"] in ("BUY", "SELL") and email_cfg.get("send_alerts", False))
     if signal and signal["signal"] in ("BUY", "SELL") and not should_send_alert:
         # parked by the owner on 2026-10-18 (config email.send_alerts): computed and stored, not sent
         print(f"SIGNAL {signal['signal']} parked, not sent (premium {premium:.2f}%): {signal['reason']}")

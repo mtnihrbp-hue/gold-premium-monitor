@@ -6,6 +6,7 @@ Channel-agnostic text formatting used by both Email and Telegram.
 from datetime import datetime, timedelta
 
 from timeutil import local_now, to_tehran
+from tolerances import UNCHANGED_DEADBAND_PP
 
 
 def format_platform_bullets(markets, previous_markets=None):
@@ -101,8 +102,7 @@ def canonical_premium_direction(current_premium, diff):
     if diff is None or current_premium is None:
         return "→", "STABLE"
 
-    threshold = 0.05
-    if abs(diff) < threshold:
+    if abs(diff) < UNCHANGED_DEADBAND_PP:
         return "→", "DISCOUNT STABLE" if current_premium < 0 else "PREMIUM STABLE"
 
     if current_premium < 0:
@@ -226,8 +226,7 @@ def classify_candle(momentum: dict) -> str:
     if open_p is None or close_p is None:
         return "N/A"
     diff = close_p - open_p
-    threshold = 0.05  # Same dead-band as bubble movement convention
-    if abs(diff) < threshold:
+    if abs(diff) < UNCHANGED_DEADBAND_PP:
         return "NEUTRAL"
     return "BULLISH" if diff > 0 else "BEARISH"
 

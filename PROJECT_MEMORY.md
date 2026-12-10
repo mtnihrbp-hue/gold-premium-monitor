@@ -112,9 +112,10 @@ C.14A candles and the C.14B forecasts. Nothing a reader sees reads them. The who
 run (4m46s of 5m50s on 10-12, SP-D 36.2). The snapshot's core and the outcome evaluations still run,
 and the outcome backfill is now the longest stage (37.2). `true` brings a part back.
 
-**Not in production:** the LLM member of the room, GDELT, broadcast to other readers (parked), the
-Telegram-channel news reader (`collector/news/telegram_channels.py`, research only), the room alert at
-3 of 8 (agreed, not built).
+**Not in production:** the LLM member of the room, GDELT, broadcast to other readers (parked), the room
+alert at 3 of 8 (agreed, not built). The Telegram-channel news reader
+(`collector/news/telegram_channels.py`) is in production: it gives the nightly message its headlines
+(`intelligence/news_lens.day_headlines`).
 
 ## 4. The scheduled run
 

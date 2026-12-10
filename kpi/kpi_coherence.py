@@ -150,8 +150,8 @@ ACCEPTED = {
         "doc": ("SP_C_HANDOFF.md", "27.5"),
     },
     "displayed_gap_vs_stored_premium": {
-        "what": "the discount shown to a reader (mean of the 3 cheapest) against "
-                "market_snapshots.premium_percent (single cheapest)",
+        "what": "the discount shown to a reader (WallGold's price alone) against "
+                "market_snapshots.premium_percent (the single cheapest of every platform)",
         "why": "Deliberate and long-standing. Changing the stored column "
                "invalidates 177 analysis snapshots and 525 outcome evaluations, "
                "so it is its own phase with its own backfill.",
@@ -1778,7 +1778,7 @@ class KPICoherence(unittest.TestCase):
         self.assertIn("signal_alerts_parked_2026_10_18", cfg["email"])
         body = _inspect.getsource(main.main)
         gate = body.index('should_send_alert = bool(signal and signal["signal"] in ("BUY", "SELL") and '
-                          'email_cfg.get("send_alerts", True))')
+                          'email_cfg.get("send_alerts", False))')
         self.assertLess(body.index('state["alert_history"].append'), gate, "the signal is recorded before the gate")
         self.assertIn("parked, not sent", body[gate:gate + 600])
         self.assertIn("_send_buy_signal(markets", body[gate:], "the alert's code is kept, behind the switch")
@@ -2348,7 +2348,7 @@ class KPICoherence(unittest.TestCase):
         self.assertIs(email["send_alerts"], False, "the old BUY/SELL alert stays parked until the owner says")
         self.assertIs(email["send_daily_recap"], False)
         main_src = (SRC / "main.py").read_text(encoding="utf-8")
-        self.assertIn('email_cfg.get("send_alerts", True)', main_src)
+        self.assertIn('email_cfg.get("send_alerts", False)', main_src)
         self.assertIn('email_cfg.get("send_daily_recap", True)', main_src)
 
     def test_71_the_platforms_read_are_the_eight_the_owner_kept(self):

@@ -11,6 +11,8 @@ PRESERVED:
 
 from typing import Optional
 
+from tolerances import UNCHANGED_DEADBAND_PP
+
 
 # ---------------------------------------------------------------------------
 # SP-A: get_premium_direction
@@ -33,9 +35,7 @@ def get_premium_direction(current_premium: float, previous_premium: Optional[flo
         return "DISCOUNT_STABLE" if current_premium < 0 else "PREMIUM_STABLE"
 
     diff = current_premium - previous_premium
-    threshold = 0.05
-
-    if abs(diff) < threshold:
+    if abs(diff) < UNCHANGED_DEADBAND_PP:
         return "DISCOUNT_STABLE" if current_premium < 0 else "PREMIUM_STABLE"
 
     if current_premium < 0:
