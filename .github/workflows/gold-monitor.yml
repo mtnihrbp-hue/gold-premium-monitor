@@ -52,6 +52,11 @@ on:
 # Removed from main in c1799fe and mirrored here so the merge does not reintroduce it.
 # See PROJECT_OPERATIONS.md, "Branch ref control plane".
 
+# The run's GitHub token only reads the code (SP_D_HANDOFF.md 111, F8): no step writes to the repository. The cache
+# steps do not use this token.
+permissions:
+  contents: read
+
 # Scheduled runs one at a time (the external audit's A3, SP_D_HANDOFF.md section 52): two runs that restored the
 # same state and saved in turn lost the first one's changes, the outage's held writes among them. A second
 # scheduled run waits for the first; /Update, /Direction and /Analyze each get a group of their own and are

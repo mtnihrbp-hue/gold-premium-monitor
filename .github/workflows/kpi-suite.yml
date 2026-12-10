@@ -11,6 +11,7 @@ on:
       - main
       - SP-C
       - SP-D
+      - "sp-*"
   pull_request:
 
 jobs:
