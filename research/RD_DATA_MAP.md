@@ -210,7 +210,7 @@ chain writes (`calm_forecasts*.json`, `fall_risk.json`) stays in `research/data/
 | R3, Brier skill P1 / P2 / P3 | +3.1% / +1.6% / +10.7% | **+5.4% / +4.7% / +13.3%** |
 | R3, AUC | 0.59 / 0.71 / 0.76 | 0.61 / 0.72 / 0.73 |
 | R10, Brier skill | -7.5% / -38.9% / +16.1% | -5.2% / +2.0% / +14.4% |
-| Passed (E-5's rule) | none | **R3** |
+| Passed (E-5's rule: +5% in 2 of 3) | none | **R3** (P1 clears it by 0.4 points; P3 by 8.3) |
 | Base rates | 15% / 16% / 13% (505 / 1,124 / 770 days) | 15% / 19% / 13% (501 / 977 / 771) |
 | Latest, 2026-10-29 | R3 25%, R10 68% | R3 28%, R10 74% |
 
