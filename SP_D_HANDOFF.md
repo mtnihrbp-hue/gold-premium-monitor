@@ -102,6 +102,7 @@ SP-De  the quant fit, the room alert at 3 and its  section 35 on    branch sp-de
                                                                    115 the owner's four answers; the flat 60% and its note merged (v1.50safe); the R&D as an assistant
                                                                    116 the engineering wing; a 3-hour prediction to explore; the nightly messages to keep; the path recorded
                                                                    117 the nightly messages kept: the table applied
+                                                                   118 the engineering batch merged (v1.51safe); tgju's dailies a day early; Track C
        member, the LLM member
 ```
 
@@ -10954,3 +10955,47 @@ The merge the owner ordered on 11-10 was not done (112), and nothing else was co
   - applied to production at 21:36 Tehran on the owner's word, and verified: 17 tables, 8 columns, 0 rows.
 - `sql/neon_schema.sql`, CLAUDE.md and PROJECT_MEMORY.md carry it.
 - **The writer** (the model, the 21:00 run's write, a refused send kept with accepted false, the spool when Neon is out of reach, tests): the engineering assistant's item 8 on `sp-de-eng`. It merges with the batch after the owner's review.
+
+## 118. The engineering batch merged; tgju's Iranian dailies dated a day early; Track C's verdicts (2026-12-10 to 12-11)
+
+**The owner:** "B,Merge." **NEON MIGRATION REQUIRED = NO** (the table of 117 was already applied).
+
+### 118.1 The merge
+
+- **The batch** (sp-de-eng, a08b3fd) after the owner's review: the items of 116.1, plus:
+  - `2fb3815`: the forward test's missing calm forecasts filled from the ledger's own lines, a data repair under the frozen rule, with the 12-09 line rebuilt identical;
+  - `9cfd92b`: every NIGHT and its chart kept in `nightly_messages`, a refused send kept with accepted false, and the pull writes nothing;
+  - `a08b3fd`: Eb-1's harness, lag, transit days and cost required, held to 66.2 by a test.
+- **CI** green on a08b3fd. `main` tagged `v1.51safe` (1044dbe), then `main`, `SP-D` and `sp-de` fast-forwarded to a08b3fd at 23:19.
+- **The owner's B:** `tests/fixtures/eb1_inputs.csv`, tgju's 18K closes 2014-10 to 2026-10 (97 KB), stays in the public repository as a deliberate exception to "data never", so CI can reproduce Eb-1.
+- **To check:**
+  - the first scheduled run under `permissions: contents: read` (06:00 on 12-11);
+  - the forward test's next line with the calm repair;
+  - the first archived NIGHT (21:00 on 12-11): one row, its text and its PNG's length.
+- CLAUDE.md's passages on the push ("fails open", "without its cheapest platform") and its unit-test count (18, now 22) are given to the engineering assistant, facts only.
+
+### 118.2 Track C, the 3-hour prediction (`research/RD_PREDICTION.md`, on `rd-orderflow`)
+
+- **The data:** 339 independent 3-hour windows on 92 days.
+- **Direction:** 18K rose in 40% of the windows, and no input beat that rate out of sample. That covers 18K's own last 3 hours, the dollar, world gold, the catch-up of fair value against 18K, the discount's rank, and all five together. The catch-up passed in one period of three.
+- **The 80% band:** it held 82%, 82% and 74%.
+- **What moves 18K over 3 hours:** the dollar 43%, the discount 36%, world gold 21%.
+- **The stored news:** describes only on all six tests. Its labels are constant by event type, the degenerate-classifier pattern (CLAUDE.md).
+- **The owner's reading, accepted:** the data was thin, so the result is "not found with this data", not "impossible". Track D (the data for an intraday prediction: the funds' tape as an 18K proxy since 2017, the exchanges' minute Tether, world factors, the Telegram channels' history, scheduled events) comes before Track E (the intraday prediction: lead-lag at one minute, order-flow imbalance, volatility regimes, boosted trees, distribution forecasts).
+
+### 118.3 tgju's Iranian dailies dated one day early
+
+- **Found by the R&D assistant in Track D:** tgju's 18K, dollar and Tether daily rows are dated one day early from at least mid-2018 to late July 2025. tgju's world gold is dated correctly.
+- **The evidence:**
+  - three exchanges' Tether: 0.64-0.85 at d+1 against -0.14 to +0.23 at d;
+  - the war day of 2025-06-13;
+  - the funds' price and NAV.
+- **Untouched:** studies on tgju's Iranian series alone (the 3-day line's 60% and floor, the calm forecasts), and production's own candles since 2026.
+- **Touched:** any join of those dailies to a correctly dated series before 2025-08. That includes the funds' line rates NIGHT prints (100.3), 111.1, B1's weekly zone and H3.
+- **Being rechecked first:** what reaches a reader, old against corrected side by side. If the funds' line rates change, the owner decides what NIGHT prints.
+
+### 118.4 The state at the usage reset (00:57)
+
+- The raw download in round 3 (round 2's verification found gaps).
+- Both assistants resumed: R&D on the offset recheck, then H3, Track D and the order-flow analysis; engineering on CLAUDE.md's facts and the morning's checks.
+- Production idle until 06:00.

@@ -1,7 +1,7 @@
 {
   "schema_version": "1",
   "project": "Gold Premium Monitor",
-  "active_branch": "sp-de; main fast-forwarded to sp-de on 2026-12-10 at SP-D 115, 1044dbe (v1.50safe before); main is production",
+  "active_branch": "sp-de; main, SP-D and sp-de fast-forwarded to sp-de-eng's batch at a08b3fd on 2026-12-10 23:19 (v1.51safe before); main is production",
   "current_phase": "SP-D (SP_D_HANDOFF.md): Direction live on main since 2026-10-03 (sections 1-8); the PAPER portfolio, the room as its front office, live on main since 2026-10-05 18:01 (sections 9-28); health check and record 2026-10-06 (section 29). Proposed next, for the owner's decision: Taline's frozen copies, the Iran-side node, the news leg with the LLM (section 29)",
   "current_phase_status": "SP-C CLOSED (merged 2026-09-28, 2b7c5f8; v1.3safe before). SP-D IN PROGRESS: Direction merged 2026-10-03 (v1.4safe before); PAPER merged 2026-10-05 15:57 (v1.6safe before); the go-live hotfix (scipy/pandas pins, venue label) fast-forwarded 17:07 (v1.7safe = 2957699 before). Production (cron-job.org and the Telegram worker) dispatches ref main. SP_D_HANDOFF.md sections 28-29.",
   "completed_phases": [
@@ -679,9 +679,10 @@
       }
     ]
   },
-  "latest_safe_tag": "v1.50safe (a7c8f26, main before the flat 60% and the note, 2026-12-10)",
+  "latest_safe_tag": "v1.51safe (1044dbe, main before the engineering batch, 2026-12-10)",
   "open_items_sp_d_115": [
-    "For the owner: the engineering batch's review before its merge (SP_D_HANDOFF.md 116.1), with item 8, the nightly_messages writer (117; the table applied 2026-12-10)",
+    "To check: the 06:00 run of 2026-12-11 under the read-only token; the forward test's next line with the calm repair; the first archived NIGHT at 21:00 (SP_D_HANDOFF.md 118.1)",
+    "R&D: tgju's Iranian dailies dated a day early 2018-2025-07; recheck of the funds' line rates first, then H3, Track D, the order-flow analysis (118.3)",
     "R&D in progress by the assistant (worktree gpm-rd-orderflow, branch rd-orderflow, local): Track A order flow, the POC and AMD; Track B a 3-day and weekly chance that varies and is calibrated, and the fall risk as a probability (SP_D_HANDOFF.md 115.3). The main session collects and reports",
     "R&D Track C: a 3-hour prediction and the news wing, explored and reported (116.2)",
     "Mine, no new words: the fixes of 111.6 (retry and a true sent, late scoring, the scoring test, permissions, README and memory lines, CI on sp-*, the 0.05 literals, send_alerts default false); the forward test's fixed income (ends 2026-10-13); Eb-1's harness, then Eb-5 at the owner's -35%",
