@@ -46,7 +46,7 @@ python kpi/run_all.py
 
 It runs each suite in an isolated subprocess against an in-memory database and forces UTF-8 for child output. That last part matters on Windows: the KPI scripts print status emoji which raise `UnicodeEncodeError` under the console codepage *after* assertions pass, making a passing suite report as failed. Prefer the runner over invoking files individually.
 
-Run the unit tests (18 files in `tests/`, one folder since 2026-10-16; `src/tests/` was merged into it):
+Run the unit tests (22 files in `tests/`, one folder since 2026-10-16; `src/tests/` was merged into it):
 ```
 python tests/run_all.py
 ```
@@ -262,8 +262,9 @@ if it has moved since the open; live from 13:00) and **world gold to be live**. 
 candidate stays recorded as the candidate, `final_decision` becomes WAIT, and the stored
 reason says why.
 
-It **fails closed**: a check that cannot run holds the signal. That is deliberate and
-the opposite of the push, which fails open. A BUY is a recommendation and must be able
+It **fails closed**: a check that cannot run holds the signal. That is deliberate. (The
+push failed open until 2026-12-10; parked since 2026-11-08, it now fails closed too,
+because the index is one platform: `SP_D_HANDOFF.md` 116.1.) A BUY is a recommendation and must be able
 to show its evidence. Do not make it fail open to "unblock" signals. A BUY that reaches
 the reader goes through `alerts/telegram_signal.py`, which reuses UPDATE's helpers and
 prints "heavily discounted", never "cheap".
@@ -294,8 +295,9 @@ where you stand: check a platform from the runner's side (Psiphon), not from Ira
 Staleness is not distance. A fresh price far from the others is information, and
 platforms have natural offsets (Goldika about +1.1%, Milli about -0.9%). Do not turn
 this into an outlier filter. The history read fails open; the signal confirmation
-fails closed. **The push needs the deep discount without its cheapest platform too**
-(`push_trigger.corroborate`): both false pushes on record rested on one stale quote.
+fails closed. **The push needs the deep discount on the other gram platforms too, without
+the index** (`push_trigger.gap_without_index`, `corroborate`; it holds when they cannot be
+read): both false pushes on record rested on one stale quote.
 
 LLM/intelligence layers may summarize, interpret, and express uncertainty over already-validated evidence; they must never calculate fair price/premium/indicators, invent levels or stats, or acquire independent BUY/SELL authority.
 
