@@ -727,6 +727,13 @@ production's fetch (`tgju_history.json`), so its production column is 6.6's:
 - **B3, every day:** 59.6% / 89.6% on production (59.9% / 89.5% on tgju_more corrected; 59.6% / 90.3% as printed).
   The walk-forward table describes only.
 
+**H1 and H3 on production's series** (not asked; run for one base throughout; `h1_prod.txt`, `h3_prod.txt`):
+- **H1:** describes only. The primary return edge falls again: POC 44% against permuted 43%, **+1 point, luck 49.5%**
+  (+6 / 1.3% as first recorded, +3 / 19.8% on tgju_more corrected). Hold -1, luck 55.2%. The closes-only variant:
+  return +1 (luck 50.2%), hold +6 (luck 19.2%, halves +15 / +1). H1's first edge does not survive the clean series.
+- **H3b:** describes only; every skill within ±0.2% (next row -0.1 / -0.1 / +0.1; 3 days higher +0.1 / -0.1 / +0.2;
+  above the floor -0.0 / -0.1 / -0.1). H3a reads world gold only and is unchanged.
+
 ## 7. How to resume (kept current; the tracked copy of research/data/rd_of/RESUME.md)
 
 *Updated 2026-12-11: the raw download complete (DOWNLOADS_DONE), tgju's dates corrected, 6.6 registered. If the laptop is lost, this section and the scripts are what
@@ -764,10 +771,10 @@ fetcher after its current file.
 ### 7.2 State of each study
 | Study | State | Script |
 |---|---|---|
-| H1 | done: describes only (6.1); on corrected dates the same, the return edge +3 (6.7) | `rd_of_h1_box_poc.py` |
+| H1 | done: describes only (6.1); on production's corrected series the return edge +1, luck 49.5% (6.7, 6.9) | `rd_of_h1_box_poc.py` |
 | R11 | done: not testable (6.2) | `rd_of_r11_value_area.py` |
 | Track B: B1, B2, B3 | done, first run (6.3); b3 waits on a passing daily measure | `rd_of_b_three_day.py` |
-| H3 | done: describes only (6.4); on corrected dates the same (6.7) | `rd_of_h3_sessions.py` |
+| H3 | done: describes only (6.4); the same on both corrected bases (6.7, 6.9) | `rd_of_h3_sessions.py` |
 | tgju's dates | found and corrected (6.6); 3-day line and Track B rechecked | `rd_dm_tgju_dates.py`, `rd_dm_recheck_*.py` |
 | Q0 | to redo on the verified files | `rd_of_q0_quote_rule.py` |
 | H2, H4, R24 | to run on the quote-rule delta | `rd_of_h2_h4.py` |
