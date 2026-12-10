@@ -605,6 +605,34 @@ are otherwise unchanged.
 - **The analysis uses a session only when both its trades and its book passed** (`verified.json`), about 99% of the
   expected sessions. `rd_of_condense_raw.py` is restricted to those before it runs.
 
+### 6.7 H3 and H1 on corrected tgju dates (2026-12-11): both still describe only
+
+Run with `RD_TGJU_DATES=corrected`, the rules unchanged. Outputs: `research/data/rd_dm/h3_corrected.txt`,
+`h1_corrected.txt` (the first runs stay in `research/data/rd_of/`).
+
+**H3 (6.4).**
+- H3a reads world gold only, so it is unchanged, line for line.
+- **H3b joins more rows:** 2,328 tgju rows with a session reading (was 2,059), 949 with a sweep (was 872). tgju's
+  re-dated rows now fall on world gold's trading days.
+
+| H3b, skill against M0 | P1 | P2 | P3 | Verdict |
+|---|---|---|---|---|
+| next row up | +0.0% (589) | -0.1% (530) | +0.1% (535) | describes only |
+| 3 days higher | +0.0% (589) | -0.1% (530) | +0.2% (533) | describes only |
+| 3 days above the floor | +0.0% (589) | +0.0% (466) | -0.3% (533) | describes only |
+
+- After a sweep of the low / of the high / every row: next row 52% / 55% / 55%; 3 days higher 56% / 61% / 58%; above
+  the floor 87% / 91% / 89%.
+
+**H1 (6.1).**
+- H1 uses 18K alone, so re-dating cannot move it. The change comes from the 181 filler rows dropped (high = low = close
+  on Thursday labels before 2023-10-21), which entered the boxes and the time at price.
+- 85 boxes broken (was 83); the primary measure 84 breaks (was 82).
+- **The primary return edge shrinks:** POC 46% against permuted 44%, **+3 points, luck 19.8%** (was +6, luck 1.3%);
+  halves +2 / +3. Hold: -1 point, luck 56.8% (was +4, 30.3%).
+- The closes-only variant: return +3, luck 13.0%; hold +4, luck 30.0%.
+- **Verdict unchanged:** describes only. The weak return edge first recorded rested partly on the filler rows.
+
 ## 7. How to resume (kept current; the tracked copy of research/data/rd_of/RESUME.md)
 
 *Updated 2026-12-11: the raw download complete (DOWNLOADS_DONE), tgju's dates corrected, 6.6 registered. If the laptop is lost, this section and the scripts are what
@@ -642,10 +670,10 @@ fetcher after its current file.
 ### 7.2 State of each study
 | Study | State | Script |
 |---|---|---|
-| H1 | done: describes only (6.1) | `rd_of_h1_box_poc.py` |
+| H1 | done: describes only (6.1); on corrected dates the same, the return edge +3 (6.7) | `rd_of_h1_box_poc.py` |
 | R11 | done: not testable (6.2) | `rd_of_r11_value_area.py` |
 | Track B: B1, B2, B3 | done, first run (6.3); b3 waits on a passing daily measure | `rd_of_b_three_day.py` |
-| H3 | done: describes only (6.4) | `rd_of_h3_sessions.py` |
+| H3 | done: describes only (6.4); on corrected dates the same (6.7) | `rd_of_h3_sessions.py` |
 | tgju's dates | found and corrected (6.6); 3-day line and Track B rechecked | `rd_dm_tgju_dates.py`, `rd_dm_recheck_*.py` |
 | Q0 | to redo on the verified files | `rd_of_q0_quote_rule.py` |
 | H2, H4, R24 | to run on the quote-rule delta | `rd_of_h2_h4.py` |
@@ -654,7 +682,7 @@ fetcher after its current file.
 
 ### 7.3 The next steps, in order
 1. Done: `DOWNLOADS_DONE` written 2026-12-11, counts in 6.6. Every outcome from here on with `RD_TGJU_DATES=corrected`.
-   H3 re-run on corrected dates (6.7), then H1.
+   H3 and H1 re-run on corrected dates: both describe only (6.7).
 2. `python research/rd_of_condense_raw.py` (only sessions whose trades and book both passed): each verified session condensed with the quote-rule delta (the book at the
    end of the last second before the trade's second; inside the spread, the tick rule), with the same-second share
    measured; writes `quote_{ins}.json`.
