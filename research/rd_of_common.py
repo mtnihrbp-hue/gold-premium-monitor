@@ -25,9 +25,18 @@ def load_json(name):
         return json.load(f)
 
 
+# RD_TGJU_DATES=corrected: tgju's rows on their true dates (research/rd_dm_tgju_dates.py, RD_DATA_MAP.md section 1).
+CORRECTED = os.environ.get("RD_TGJU_DATES") == "corrected"
+LABEL = {}     # true date -> tgju's own label, for series keyed by the label (the calm forecasts)
+
+
 def g18():
     """tgju's geram18 rows: dates, open, high, low, close (numpy), the panel's rows on the same dates."""
-    rows = load_json("tgju_more.json")["geram18"]
+    if CORRECTED:
+        rows = load_json(os.path.join("rd_dm", "tgju_more_corrected.json"))["geram18"]
+        LABEL.update({date.fromisoformat(r["date"]): r["date_tgju"] for r in rows})
+    else:
+        rows = load_json("tgju_more.json")["geram18"]
     rows = sorted((r for r in rows if r.get("close")), key=lambda r: r["date"])
     d = [date.fromisoformat(r["date"]) for r in rows]
     c = np.array([float(r["close"]) for r in rows])
@@ -41,7 +50,8 @@ def calm_sigma(dates):
     calm = load_json("calm_forecasts_b.json")
     out = np.full(len(dates), np.nan)
     for i, x in enumerate(dates):
-        v = (calm.get(x.isoformat()) or {}).get("X")
+        key = LABEL.get(x, x.isoformat()) if CORRECTED else x.isoformat()
+        v = (calm.get(key) or {}).get("X")
         if v is not None:
             out[i] = math.exp(v)
     return out
