@@ -25,8 +25,11 @@ ASIA, LONDON, NY = (0, 420), (420, 780), (780, 1200)
 SPLIT = date(2020, 1, 1)
 
 
-def sessions():
-    X = cm.load_json(os.path.join("rd_of", "xau_15m.json"))
+def sessions(source="xau_15m_hd.json"):
+    """HistData's feed for the whole span (the data deviation of RD_ORDERFLOW.md 6.0: Dukascopy refused Psiphon's exit
+    after 700 days); Dukascopy's days only for the overlap check."""
+    X = cm.load_json(os.path.join("rd_of", source))
+    X.pop("_done", None)
     rows = []
     for k in sorted(X):
         bars = X[k]
@@ -45,8 +48,50 @@ def sessions():
         # the same on closes only, and on closes shuffled inside the day (occurrence against chance)
         closes = np.array([x[4] for x in bars if x[0] < NY[0]])
         rows.append({"date": date.fromisoformat(k), "signal": sig, "ny": np.log(nc / lc), "both": up and dn,
-                     "closes": closes, "nA": sum(1 for x in bars if x[0] < ASIA[1])})
+                     "closes": closes, "nA": sum(1 for x in bars if x[0] < ASIA[1]), "levels": (ah, al, lh, ll, lc, nc)})
     return rows
+
+
+def cross_check(rows):
+    """HistData against Dukascopy's saved days: the sessions' levels in dollars, and the signal."""
+    if not os.path.exists(os.path.join(cm.OF, "xau_15m.json")):
+        return
+    duk = {r["date"]: r for r in sessions("xau_15m.json")}
+    both = [(r, duk[r["date"]]) for r in rows if r["date"] in duk]
+    if not both:
+        return
+    diff = np.array([[abs(a - b) for a, b in zip(h["levels"], k["levels"])] for h, k in both])
+    names = ("Asia high", "Asia low", "London high", "London low", "London last", "New York last")
+    cm.out(f"CROSS-CHECK, HistData against Dukascopy on {len(both)} common days (2014-07 to 2016-09): median absolute gap "
+           + ", ".join(f"{nm} ${np.median(diff[:, j]):.2f}" for j, nm in enumerate(names))
+           + f"; the same signal on {np.mean([h['signal'] == k['signal'] for h, k in both]):.0%} of days; New York's move "
+           f"correlates {np.corrcoef([h['ny'] for h, _ in both], [k['ny'] for _, k in both])[0, 1]:+.3f}")
+    # the clock: each common day's median gap between the two feeds' 15-minute closes, 07:00-20:00 UTC, by New York's
+    # daylight saving (summer: EDT days; winter: EST days)
+    import sys as _s
+    _s.path.insert(0, HERE)
+    from datetime import datetime
+    from rd_of_fetch_histdata import ny_to_utc
+    H_ = cm.load_json(os.path.join("rd_of", "xau_15m_hd.json"))
+    D_ = cm.load_json(os.path.join("rd_of", "xau_15m.json"))
+    gaps = {"summer (EDT)": [], "winter (EST)": []}
+    for day in D_:
+        if not D_[day] or day not in H_:
+            continue
+        dk, hk = {b[0]: b[4] for b in D_[day]}, {b[0]: b[4] for b in H_[day]}
+        common = [k for k in dk if k in hk and 420 <= k < 1200]
+        if len(common) < 20:
+            continue
+        noon = datetime.fromisoformat(day + "T12:00")
+        season = "summer (EDT)" if (ny_to_utc(noon) - noon).seconds // 3600 == 4 else "winter (EST)"
+        gaps[season].append(np.median([abs(dk[k] - hk[k]) for k in common]))
+    sig_agree = {s: [] for s in gaps}
+    for h_, k_ in both:
+        noon = datetime.combine(h_["date"], datetime.min.time()).replace(hour=12)
+        season = "summer (EDT)" if (ny_to_utc(noon) - noon).seconds // 3600 == 4 else "winter (EST)"
+        sig_agree[season].append(h_["signal"] == k_["signal"])
+    cm.out("CLOCK: median gap of the two feeds' 15-minute closes, " + "; ".join(
+        f"{s} ${np.median(v):.2f} on {len(v)} days, the same sweep signal on {np.mean(sig_agree[s]):.0%}" for s, v in gaps.items() if v))
 
 
 def occurrence(rows, rng, shuffles=20):
@@ -109,6 +154,32 @@ def h3a(rows, rng):
     cm.out("   by year, the hit rate against the same-direction share: " + "  ".join(
         f"{y}: {np.mean([np.sign(r['ny']) == r['signal'] for r in v if r['signal'] and r['ny']]) * 100:.0f}"
         for y, v in sorted(by_year.items()) if any(r["signal"] and r["ny"] for r in v)))
+    # 2017 on, on its own: no figure from it was seen before the switch of source (the dry run printed 2014-07 to
+    # 2016-09 on Dukascopy). Reported, not deciding; the same rules, its own baseline, halves and circular shifts.
+    sub = [i for i, x in enumerate(dates) if x >= date(2017, 1, 1)]
+    if sub:
+        s7, n7, h7 = sig[sub], ny[sub], half[sub]
+
+        def edge7(s):
+            hits, exp_ = [], []
+            for hv in (False, True):
+                m = h7 == hv
+                if not (m & (n7 != 0)).any():
+                    continue
+                up_share = np.mean(n7[m & (n7 != 0)] > 0)
+                k = m & (s != 0) & (n7 != 0)
+                hits += list(np.sign(n7[k]) == s[k])
+                exp_ += [up_share if v > 0 else 1 - up_share for v in s[k]]
+            return (np.mean(hits) - np.mean(exp_)) if hits else np.nan, len(hits), np.mean(hits) if hits else np.nan, np.mean(exp_) if exp_ else np.nan
+
+        e7, k7, hit7, b7 = edge7(s7)
+        null7 = np.array([edge7(np.roll(s7, rng.integers(20, len(s7) - 20)))[0] for _ in range(2000)])
+        parts = []
+        for lab, hv in (("2017-2019", False), ("2020 on", True)):
+            e_, k_, h_, b_ = edge7(np.where(h7 == hv, s7, 0))
+            parts.append(f"{lab} {h_:.1%} of {k_} against {b_:.1%}: {e_ * 100:+.1f} pts")
+        cm.out(f"   2017 ON, UNSEEN BEFORE THE RUN (reported): {hit7:.1%} of {k7} against {b7:.1%}: edge {e7 * 100:+.1f} pts, "
+               f"luck {np.mean(null7 >= e7):.1%}; " + "; ".join(parts))
     return sig, dates
 
 
@@ -121,7 +192,8 @@ def h3b(sig, dates):
     by = dict(zip(dates, sig))
     X = np.array([by.get(x, np.nan) for x in d], float)
     cm.out(f"\nH3b: 18K from the tgju close of the signal's day; {int(np.isfinite(X).sum())} tgju rows with a session "
-           f"reading, {int(np.sum(X != 0) - np.sum(~np.isfinite(X)))} with a sweep")
+           f"reading, {int(np.sum(X != 0) - np.sum(~np.isfinite(X)))} with a sweep. The scored periods begin in 2018, so "
+           f"none of their figures was seen before the run")
     for yname, y, hh in (("next row up", nxt, 1), ("3 days higher", higher, 3), ("3 days above the floor", above, 3)):
         ends = [d[i + hh] if i + hh < n else None for i in range(n)]
         pm, p0 = cm.walk(d, ends, X, y)
@@ -133,7 +205,8 @@ def h3b(sig, dates):
 
 def main():
     rng = np.random.default_rng(23)
-    rows = sessions()
+    rows = [r for r in sessions() if r["date"] >= date(2014, 7, 1)]
+    cross_check(rows)
     r_, s_ = occurrence(rows, rng)
     cm.out(f"London sweeps of Asia's range, on 15-minute closes: {r_:.1f}% of days, against {s_:.1f}% with the day's "
            f"moves shuffled (20 shuffles)")

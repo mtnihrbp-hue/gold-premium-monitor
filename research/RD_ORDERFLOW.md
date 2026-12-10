@@ -352,8 +352,26 @@ of the move, the fall risk) with its record.
 
 ## 6. Results (after the runs; in progress)
 
-**One deviation, named:** the brief quoted the periods 2017-19 / 2020-23 / 2024-26 for E-12's rule. E-12 registered
-P1 2018-2020, P2 2021-2023, P3 2024-2026 (rd_forecast_e12.py), and those are used. The main session agreed.
+**Deviations, named:**
+- **The periods.** The brief quoted 2017-19 / 2020-23 / 2024-26 for E-12's rule. E-12 registered P1 2018-2020,
+  P2 2021-2023, P3 2024-2026 (rd_forecast_e12.py), and those are used. The main session agreed.
+- **H3's data source, changed before any H3 result was recorded.**
+  - Dukascopy rate-limited Psiphon's exit (HTTP 429), then timed out on every request, after 700 days (2014-07 to
+    2016-09).
+  - H3 therefore takes its whole span from one feed: HistData.com's free XAU/USD one-minute bid bars
+    (`rd_of_fetch_histdata.py`). HistData's times are EST without daylight saving, moved to UTC. It carries no volume;
+    H3 needs prices only.
+  - Dukascopy's 700 days are kept only to check the overlap.
+  - **Disclosed:** a code dry run on those 700 Dukascopy days, made to catch errors, printed H3a's figures for 2014-07
+    to 2016-09. The source changed because the feed failed, not because of those figures. The registered rules are
+    unchanged.
+  - **A clock defect, found by the registered cross-check and fixed before the verdict.**
+    - The first HistData fetch took its times as fixed EST, as its documentation says. In fact they follow New York's
+      daylight saving.
+    - Against Dukascopy (UTC), every summer bar was an hour off: a $1.07 median gap in the 15-minute closes, $0.03 after
+      the hour. Winter bars matched to $0.03.
+    - The H3 run on that data (all describes only) was seen. Its file is kept as `h3_wrongclock.txt`.
+    - The fetch was redone with New York's rule (`ny_to_utc`), and H3 re-run with the rules unchanged.
 
 **The shared parts reproduce the record:**
 - 2,341 days from 2018: 59.7% higher in 3 days, 90.0% above the floor;
@@ -438,4 +456,79 @@ P1 2018-2020, P2 2021-2023, P3 2024-2026 (rd_forecast_e12.py), and those are use
   - above the floor: -0.8% / -0.9% / -0.5%.
   - Describes only.
 
-*H2, H4, R24, R25, Q0 and H3 wait on the downloads (research/data/rd_of/RESUME.md).*
+### 6.4 H3, AMD and session liquidity on world gold: describes only (`rd_of_h3_sessions.py`)
+
+**The clock first** (the two feeds on their 578 common days, 2014-07 to 2016-09, after the fix of 6.0):
+- the median gap of their 15-minute closes is $0.03 on summer days (EDT, 397) and $0.03 on winter days (EST, 181);
+- the sessions' highs, lows and last prices are $0.03-0.05 apart;
+- the same sweep signal on 99% of days, summer and winter;
+- New York's move correlates +1.000.
+
+**How often London sweeps Asia's range:** 35.9% of days, against 35.1% in the same days with their 15-minute moves
+shuffled. At chance, as section 25 found for the funds' sessions.
+
+**H3a, New York's direction after a sweep** (3,127 days, 2014-07 to 2026-11-13; 639 sweeps of Asia's high, 624 of its
+low, 205 of both left out):
+
+| | AMD's direction came | Any day the same way | Edge | Luck |
+|---|---|---|---|---|
+| every year | 48.1% of 1,263 | 50.0% | -1.9 pts | 91% |
+| 2014-07 to 2019 | 48.8% of 555 | 50.0% | -1.2 pts | |
+| 2020 on | 47.6% of 708 | 50.0% | -2.4 pts | |
+| **2017 on, unseen before the run** (reported) | 47.9% of 1,011 | 50.0% | -2.1 pts | 91% |
+
+- **By year** (hit rate, any day 50%): 57, 44, 51, 48, 48, 50, 39, 54, 48, 41, 53, 55, 39 from 2014 to 2026.
+- **AMD's reading is, if anything, backwards:** after a sweep of Asia's high, New York rose 52.6% of the time
+  (any day 50.3%).
+- **Verdict: describes only.**
+
+**H3b, 18K after the sweep** (2,059 tgju rows with a session reading, 872 with a sweep; skill against M0):
+
+| | P1 | P2 | P3 | After a sweep of the low / of the high / every row |
+|---|---|---|---|---|
+| next row up | +0.1% | -0.2% | +0.4% | 50% / 55% / 51% |
+| 3 days higher | -0.4% | -0.1% | +0.1% | 55% / 59% / 57% |
+| 3 days above the floor | +0.0% | +0.1% | -0.2% | 88% / 91% / 89% |
+
+- **Verdict: describes only.** The scored periods begin in 2018: none of their figures was seen before the run.
+
+**What it means for a reader:** London's sweep of the Asian range, and AMD's reading of it, tell nothing about New
+York's direction, and nothing about 18K's next day or 3 days. World gold's sessions belong in no line of the message.
+
+### 6.5 The trade record: defects found, and the analysis on hold (2026-12-10)
+
+**The owner:** "we want accuracy. the whole system stands on accuracy ... accuracy accuracy accuracy."
+- The analysis waits.
+- Every session of Ayyar and Tala is fetched in full, the trade list and the book, raw (gzip), and verified against
+  TSETMC's own daily figures (`rd_of_fetch_raw.py`, `rd_of_verify_raw.py`).
+
+**What the checks found:**
+1. **TSETMC sometimes serves another instrument's list under a fund's address.**
+   - On the 159-session sample, 10 trade lists held trades from 09:00-12:30, outside the funds' 12:00-18:00 session,
+     with volumes far from the fund's.
+   - The same foreign list came back for different requests: Tala 2025-01-26 and Ayyar 2026-10-24 both held
+     34,434,978 units in 10,714 trades.
+   - A repeat request returned the right list, matching TSETMC's daily volume and trade count exactly.
+2. **Rows duplicated, occasionally a few missing.**
+   - 2020-05-27: every row twice.
+   - 2026-05-25: 18 of 112,436 trades missing.
+   - De-duplicated by trade number, the volume matches exactly.
+3. **The summarized form (`/true`) is not a complete record.** Its volume is 40-70% short of TSETMC's daily volume on
+   nearly every session.
+   - Everything computed from it is withdrawn: Q0's "summarized tick" column and the H2 / H4 / R24 / R25 dry runs.
+   - Q0's comparison of the tick and quote rules is redone on verified files.
+
+**The rule now:** a file is kept only if it passes.
+- **Trades:** cancelled trades out, de-duplicated by trade number, exactly TSETMC's daily volume and trade count.
+- **Book:** 90% or more of the verified trades' volume at its best bid or ask then standing. Verified sample days:
+  96.3-99.9%.
+- Failing files are kept as `.badN` evidence and fetched again.
+
+**Not affected:**
+- **H1, R11, H3 and Track B** used tgju, the seed, the calm forecasts and world gold, not the trade files.
+- **Production's closed-day flow rows** (source `tsetmc`, the nightly funds block) carry the answer's own `insCode`.
+  The main session checked them: 953 of 953 match the fund requested.
+- **The phone's `tsetmc_live` rows** (15,025) carry no `insCode` and cannot be checked that way. Before they are
+  analysed, each day's last live volume is to be checked against that day's closed figures.
+
+*H2, H4, R24, R25 and Q0 run later, on the verified record (research/data/rd_of/RESUME.md).*
