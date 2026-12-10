@@ -532,3 +532,68 @@ York's direction, and nothing about 18K's next day or 3 days. World gold's sessi
   analysed, each day's last live volume is to be checked against that day's closed figures.
 
 *H2, H4, R24, R25 and Q0 run later, on the verified record (research/data/rd_of/RESUME.md).*
+
+## 7. How to resume (kept current; the tracked copy of research/data/rd_of/RESUME.md)
+
+*Updated 2026-12-10, round 1 of the raw download running. If the laptop is lost, this section and the scripts are what
+survive: the data is git-ignored and is rebuilt from the sources below.*
+
+**Where:** branch `rd-orderflow` (cut from `sp-de` at 432090c, pushed to origin), worktree `gpm-rd-orderflow`. Only
+`research/` is written: scripts `research/rd_of_*.py`, this note, `research/RD_PREDICTION.md`. Data in `research/data/`,
+never tracked.
+
+**Rules that hold throughout:** nothing in production (no `src/main.py`, no workflow dispatch, no Telegram); Neon read
+only (`conn.set_session(readonly=True)`, URL from `~/.gpm_neon_url`, never printed), small, cached, under 100 MB in all;
+free sources; TSETMC at about 2 requests a second; atomic saves; the STOP flag `research/data/rd_of/STOP` stops every
+fetcher after its current file.
+
+**Network (workstation in Iran):** TSETMC and tgju direct; foreign sites through Psiphon's HTTP proxy (port from
+`Get-NetTCPConnection -State Listen` on the psiphon process); GitHub and Neon with `HTTPS_PROXY` unset.
+
+### 7.1 Rebuilding the data on a new machine
+1. **Inputs copied from the main repo's `research/data/`** (backed up daily to the D: drive). If lost,
+   rebuild them there: `tgju_more.json`, `tgju_history.json` (`fetch_tgju_more.py`, `fetch_tgju_history.py`);
+   `tsetmc_gold_funds.json` (`fetch_tsetmc_gold_funds.py`); `tsetmc_intraday/` (`fetch_tsetmc_intraday.py`,
+   `fetch_tsetmc_book.py`); `panel.json` (`build_panel.py`); `calm_forecasts_b.json` (`rd_engine_calm.py`);
+   `fall_risk.json` (`rd_fall_risk.py`); `hourly.json` (an export of production's hourly readings,
+   `rd_swing_hourly.py`'s header). The funds' seed is tracked: `src/seed/gold_fund_daily.json`.
+2. **World gold:** `python research/rd_of_fetch_histdata.py` (HistData XAU/USD M1, 2014 on, New York's clock with its
+   daylight saving converted to UTC) writes `research/data/rd_of/xau_15m_hd.json`.
+3. **The funds' raw trades and books:** `python research/rd_of_finish_raw.py` (detached; it runs the seven parts of
+   `rd_of_fetch_raw.py`, verifies with `rd_of_verify_raw.py --quarantine`, up to 3 rounds, then writes
+   `DOWNLOADS_DONE`). About 24 GB downloaded, 1.2 GB on disk gzipped, roughly a day at the polite rate. A file is kept
+   only if it passes: trades de-duplicated on trade number equal TSETMC's daily volume and count exactly; the book
+   holds 90%+ of that volume at its best bid or ask (40%+ on thin days with its median best quotes inside the day's
+   range ±10%). Failing files are kept as `.badN` and fetched again.
+4. **The summarized trades** (`rd_of_fetch_trades.py`) are not needed: incomplete (6.5).
+
+### 7.2 State of each study
+| Study | State | Script |
+|---|---|---|
+| H1 | done: describes only (6.1) | `rd_of_h1_box_poc.py` |
+| R11 | done: not testable (6.2) | `rd_of_r11_value_area.py` |
+| Track B: B1, B2, B3 | done, first run (6.3); b3 waits on a passing daily measure | `rd_of_b_three_day.py` |
+| H3 | done: describes only (6.4) | `rd_of_h3_sessions.py` |
+| Q0 | to redo on the verified files | `rd_of_q0_quote_rule.py` |
+| H2, H4, R24 | to run on the quote-rule delta | `rd_of_h2_h4.py` |
+| R25 | to run on the full trades' minute bars | `rd_of_r25_amd.py` |
+| Track C (3-hour /prediction) | feasibility, registered in `RD_PREDICTION.md` | `rd_pr_*.py` |
+
+### 7.3 The next steps, in order
+1. Wait for `research/data/rd_of/DOWNLOADS_DONE`; report its counts (per fund and kind: expected, saved, missing with
+   TSETMC's answer, bytes; the thin-branch books).
+2. `python research/rd_of_condense_raw.py`: each verified session condensed with the quote-rule delta (the book at the
+   end of the last second before the trade's second; inside the spread, the tick rule), with the same-second share
+   measured; writes `quote_{ins}.json`.
+3. Q0 on the full record: tick rule against quote rule by session.
+4. H2, H4, R24 (pointing `rd_of_trades` at `quote_{ins}.json`) and R25, as registered; the switch from the tick rule
+   to the quote rule is a method change made before any of their results (6.6).
+5. b3 if a daily measure passes: `python research/rd_of_b_three_day.py research/data/rd_of/b3_measure.json`.
+6. Sections 6.6 onward, commit, push; then finish Track C.
+
+### 7.4 STOP and CONTINUE
+- **STOP:** create `research/data/rd_of/STOP`; the parts exit after their current file and the finisher logs "stopped
+  in round N"; confirm no rd_of python process is left (`Get-CimInstance Win32_Process -Filter "Name='python.exe'"`).
+- **CONTINUE:** delete STOP; start one finisher, never two:
+  `Start-Process python -ArgumentList "research\rd_of_finish_raw.py" -WorkingDirectory <worktree> -WindowStyle Hidden`.
+  It skips verified files. Check that one finisher and its seven parts run.
