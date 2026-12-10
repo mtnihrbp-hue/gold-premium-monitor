@@ -64,6 +64,7 @@ from analysis.bubble_position import (
     deep_discount_threshold,
     signed_gap,
 )
+from platforms import gram_markets, is_index
 
 # Rank at which the discount is deep enough to interrupt someone. Measured: this is
 # also median + 1 standard deviation to within 0.02 pp, the distribution having become
@@ -207,34 +208,31 @@ def evaluate_push(
     return decision
 
 
-def gap_without_cheapest(prices, fair_price) -> Optional[float]:
-    """The push's gap with the single cheapest platform removed, or None.
+def gap_without_index(markets, fair_price) -> Optional[float]:
+    """The push's gap on the other gram platforms, the index left out, or None when none of them was read.
 
-    One platform cannot carry the push. Both false pushes on record rested on one stale
-    quote: Taline on 2026-09-29 (3.53% shown, 2.82% without it) and Goldika on 10-01
-    (4.63%, 2.74% without it). A deep discount that disappears without its cheapest
-    platform is one platform's price, not the market's (SP_C_HANDOFF.md section 44).
+    One platform cannot carry the push. Both false pushes on record rested on one stale quote: Taline on 2026-09-29
+    and Goldika on 10-01 (SP_C_HANDOFF.md section 44). The discount rests on the index alone since 11-08, so the
+    market that must agree is every other gram platform (SP_D_HANDOFF.md 111, F3).
     """
-    values = sorted(p for p in prices if p is not None)
-    if len(values) < 2:
-        return None
-    return signed_gap(cheap_basis_price(values[1:]), fair_price)
+    return signed_gap(cheap_basis_price(
+        float(info["price"]) for name, info in gram_markets(markets).items()
+        if not is_index(name) and info.get("status") == "OK" and info.get("price") is not None), fair_price)
 
 
 def corroborate(decision: PushDecision, gap_without: Optional[float],
                 thresholds: PushThresholds, armed: Optional[bool]) -> PushDecision:
-    """Hold a firing decision the market without its cheapest platform does not reach.
+    """Hold a firing decision the market without the index platform does not reach.
 
-    Judged by evaluate_push itself, so the level and the sign rule are the same ones.
-    A held push sends nothing, so the trigger stays as it was: armed, and able to fire
-    once the discount is broad. A gap that cannot be computed does not hold the push;
-    the push fails open, as it does everywhere else.
+    Judged by evaluate_push itself, so the level and the sign rule are the same ones. A held push sends nothing, so
+    the trigger stays as it was: armed, and able to fire once the discount is broad. A gap that cannot be computed
+    holds the push too: with the index one platform, firing then would be firing on that platform alone.
     """
-    if not decision.should_fire or gap_without is None:
+    if not decision.should_fire:
         return decision
-    if evaluate_push(gap_without, thresholds, True).should_fire:
+    if gap_without is not None and evaluate_push(gap_without, thresholds, True).should_fire:
         return decision
     decision.should_fire = False
     decision.armed_after = True if armed is None else bool(armed)
-    decision.reason = "HELD_ONE_PLATFORM"
+    decision.reason = "HELD_NOT_CHECKED" if gap_without is None else "HELD_ONE_PLATFORM"
     return decision

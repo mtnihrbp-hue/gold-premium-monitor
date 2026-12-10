@@ -692,35 +692,39 @@ class KPISignalConfirmation(unittest.TestCase):
         """10-01 10:01, as stored: the deep-discount push fired at 4.63% on Goldika's
         19-day-old copy. Without it the gap was 2.74%, below the 3.50% level."""
         from analysis.push_trigger import (PushThresholds, corroborate, evaluate_push,
-                                           gap_without_cheapest)
+                                           gap_without_index)
         from analysis.bubble_position import cheap_basis_price, signed_gap
-        prices = [238094862, 250620000, 251960000, 252795490, 253100000, 253170000,
-                  253730000, 253730000, 253950000, 254450000, 254500000]
+        names = ("Goldika", "WallGold", "Milli", "Ayyareh", "Daric", "Invi")
+        prices = [238094862, 250620000, 251960000, 252795490, 253100000, 253170000]
         fair = 258885466.09
         thresholds = PushThresholds(fire_at=3.4995, rearm_at=2.6083, status="OK")
-        gap = signed_gap(cheap_basis_price(prices), fair)
-        self.assertAlmostEqual(gap, -4.63, places=2)
-        without = gap_without_cheapest(prices, fair)
-        self.assertAlmostEqual(without, -2.74, places=2)
-        decision = corroborate(evaluate_push(gap, thresholds, True), without, thresholds, True)
-        self.assertFalse(decision.should_fire)
-        self.assertTrue(decision.armed_after, "nothing was sent, so the trigger stays armed")
-        self.assertEqual(decision.reason, "HELD_ONE_PLATFORM")
 
-        broad = [p * 0.985 for p in prices[1:]] + [prices[1] * 0.985]
-        gap = signed_gap(cheap_basis_price(broad), fair)
-        decision = corroborate(evaluate_push(gap, thresholds, True),
-                               gap_without_cheapest(broad, fair), thresholds, True)
-        self.assertTrue(decision.should_fire, "a broad deep discount still fires")
+        def judged(markets):
+            gap = signed_gap(cheap_basis_price([markets["WallGold"]["price"]]), fair)
+            return corroborate(evaluate_push(gap, thresholds, True),
+                               gap_without_index(markets, fair), thresholds, True)
 
-        decision = corroborate(evaluate_push(-4.0, thresholds, True), None, thresholds, True)
-        self.assertTrue(decision.should_fire, "an uncomputable check fails open, as the push does")
+        def read(values):
+            return {n: {"status": "OK", "price": p} for n, p in zip(names, values)}
+
+        self.assertFalse(judged(read(prices)).should_fire, "one stale quote, and not the index's")
+
+        alone = judged(read([253000000, 238000000] + prices[2:]))          # the index alone is deep
+        self.assertFalse(alone.should_fire)
+        self.assertTrue(alone.armed_after, "nothing was sent, so the trigger stays armed")
+        self.assertEqual(alone.reason, "HELD_ONE_PLATFORM")
+
+        self.assertTrue(judged(read([p * 0.98 for p in prices])).should_fire, "a broad deep discount still fires")
+
+        unread = judged({"WallGold": {"status": "OK", "price": 238000000}})
+        self.assertFalse(unread.should_fire, "a check that cannot run holds the push")
+        self.assertEqual(unread.reason, "HELD_NOT_CHECKED")
 
     def test_46_the_push_is_corroborated_in_production(self):
         import main
         source = inspect.getsource(main._evaluate_deep_discount_push)
         self.assertIn("corroborate(evaluate_push(", source)
-        self.assertIn("gap_without_cheapest(prices, fair)", source)
+        self.assertIn("gap_without_index(markets, fair)", source)
 
     # -- 10. a sanity range the market can reach is a stop, not a guard ----------------
 

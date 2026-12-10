@@ -2552,6 +2552,47 @@ class KPICoherence(unittest.TestCase):
         body = body[body.index("def _evaluate_deep_discount_push("):]
         self.assertLess(body.index("PUSH parked"), body.index("send_push("), "parked before anything is sent")
 
+    def test_77_one_platform_alone_cannot_fire_the_push(self):
+        """SP_D_HANDOFF.md 111, F3. The discount rests on one platform, so the push needs the other gram platforms to
+        be as deep, even switched on; a gallery does not count. Every would-be push is kept, the last 30."""
+        import main
+        from alerts import telegram_analyze
+        from analysis import analyze_report
+        sent = []
+        saved = (main._history_session, main.load_config, pt.resolve_push_thresholds, telegram_analyze.send_push,
+                 analyze_report.resolve_deep_zone)
+
+        def run(state, **platforms):
+            markets = {name: {"status": "OK", "price": price} for name, price in platforms.items()}
+            main._evaluate_deep_discount_push(markets, 100.0, state)
+            return state
+
+        try:
+            main._history_session = lambda fallback: type("S", (), {"close": lambda self: None})()
+            main.load_config = lambda: {"push": {"deep_discount": True}}
+            pt.resolve_push_thresholds = lambda session: pt.PushThresholds(fire_at=3.0, rearm_at=2.0, status="OK")
+            telegram_analyze.send_push = lambda *a, **k: sent.append(a)
+            analyze_report.resolve_deep_zone = lambda session, current_gap=None: None
+            for platforms in ({"WallGold": 90.0},                                        # nothing to check it against
+                              {"WallGold": 90.0, "Milli": 99.0, "Goldika": 99.0},        # the index alone is deep
+                              {"WallGold": 99.0, "Milli": 90.0},                         # another alone is deep
+                              {"WallGold": 90.0, "HoorGold": 90.0, "Parasteh": 90.0}):   # galleries are not the check
+                state = run({}, **platforms)
+                self.assertEqual((sent, state.get("push_log")), ([], None), platforms)
+                self.assertTrue(state["deep_discount_armed"])
+            state = run({}, WallGold=90.0, Milli=95.0, Goldika=96.0)
+            self.assertEqual((len(sent), len(state["push_log"])), (1, 1))
+            self.assertAlmostEqual(state["push_log"][0]["gap"], -10.0)
+            self.assertAlmostEqual(state["push_log"][0]["without_index"], -4.5)
+            main.load_config = lambda: {"push": {"deep_discount": False}}                 # parked: still logged
+            for _ in range(40):
+                state["deep_discount_armed"] = True
+                run(state, WallGold=90.0, Milli=95.0)
+            self.assertEqual((len(sent), len(state["push_log"])), (1, 30))
+        finally:
+            (main._history_session, main.load_config, pt.resolve_push_thresholds, telegram_analyze.send_push,
+             analyze_report.resolve_deep_zone) = saved
+
 if __name__ == "__main__":
     print("=" * 55)
     print("CROSS-CUTTING COHERENCE")

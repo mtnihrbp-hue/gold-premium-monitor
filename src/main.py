@@ -1803,6 +1803,9 @@ def _direction_live(now):
         return DirectionPanel()
 
 
+PUSH_LOG_KEPT = 30      # the would-be pushes kept in state.json
+
+
 def _evaluate_deep_discount_push(markets, fair, state):
     """Fire the deep-discount push if the level is reached and the trigger is armed.
 
@@ -1812,7 +1815,7 @@ def _evaluate_deep_discount_push(markets, fair, state):
     """
     from analysis.analyze_report import resolve_deep_zone
     from analysis.push_trigger import (
-        resolve_push_thresholds, evaluate_push, gap_without_cheapest, corroborate)
+        resolve_push_thresholds, evaluate_push, gap_without_index, corroborate)
     from alerts.telegram_analyze import send_push
     from caluclator.gold import find_lowest_market_price
 
@@ -1831,11 +1834,11 @@ def _evaluate_deep_discount_push(markets, fair, state):
         # None, not False: an absent key means the state was never written or the
         # cache was lost, and the gate treats unknown as armed.
         armed = state.get("deep_discount_armed") if state else None
-        without = gap_without_cheapest(prices, fair)
-        # One platform cannot carry the push (SP_C_HANDOFF.md section 44).
+        without = gap_without_index(markets, fair)
+        # One platform cannot carry the push (SP_C_HANDOFF.md section 44; SP_D_HANDOFF.md 111, F3).
         decision = corroborate(evaluate_push(gap, thresholds, armed), without, thresholds, armed)
         print(f"PUSH: gap={gap if gap is None else round(gap, 2)} "
-              f"without_cheapest={without if without is None else round(without, 2)} "
+              f"without_index={without if without is None else round(without, 2)} "
               f"fire_at={thresholds.fire_at} rearm_at={thresholds.rearm_at} "
               f"armed={armed} -> {decision.reason}")
 
@@ -1844,6 +1847,11 @@ def _evaluate_deep_discount_push(markets, fair, state):
 
         if not decision.should_fire:
             return
+        if state is not None:
+            log = state.setdefault("push_log", [])
+            log.append({"at": datetime.utcnow().isoformat(), "gap": gap, "without_index": without,
+                        "fire_at": thresholds.fire_at})
+            del log[:-PUSH_LOG_KEPT]
         if not (load_config().get("push") or {}).get("deep_discount", False):
             print(f"PUSH parked: would have fired at gap={round(gap, 2)} (SP_D_HANDOFF.md 104.5, 106)")
             return
