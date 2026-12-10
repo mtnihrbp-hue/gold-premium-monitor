@@ -121,3 +121,111 @@ rows changed the flag's printed record.
   only the filler rows enter its "longer than" and "larger than" ranks.
 - `caluclator/patterns.RECORD`: 6.8.
 - `seed/cases.json` (`build_cases.py`) and the forward line (`engine_today.py`): listed above.
+
+### 2.1 The lead-lag four, re-run on research's one series (2026-12-11)
+
+Run by `rd_dm_rerun.py`: each script's own code (SP-D 15's smart money from its commit, 0721fd2), with its tgju input
+swapped: **old** = tgju's labels (production's fetch), **corrected** = production's fetch on true dates, fillers
+dropped. Both cut at the same day; outputs `research/data/rd_dm/leadlag/`. The old runs reproduce the printed figures
+where the data has not changed since.
+
+**SP-D 15, "the funds follow 18K by a day" (`rd_smart_money.py` at 0721fd2): the lead was the shift.**
+
+| Correlation | Old | Corrected |
+|---|---|---|
+| 18K and the funds, the same day | +0.36 | **+0.65** |
+| 18K yesterday, the funds today | **+0.42** | **+0.08** |
+| the funds today, 18K tomorrow | -0.01 | +0.00 |
+
+- 1,663 fund days matched on old, 1,467 corrected (Saturday sessions have no 18K row before 2023-10; below).
+- The funds move with 18K on the same day. Neither leads the other by a day.
+- **The flow measures, after 18K's own moves** (luck from circular shifts):
+  - buyer power: 5 days +0.05 → +0.05 (luck 22% → 24%); 20 days +0.07 → +0.10 (27% → 7%);
+  - five-day inflow: 5 days +0.09 → +0.12 (11% → **4%**); 20 days +0.00 → +0.03.
+  - Still small. The five-day inflow at 5 days now passes a 5% luck bar it failed before. It was not a registered
+    test, so it is a lead to register.
+
+**SP-D 10, "daily, no lag at all" (`rd_fair_lag_daily.py`).**
+- Today's fair-vs-18K gap against tomorrow's 18K move: **+0.01 → +0.05** (2014-2023), **+0.04 → +0.08** (2024-2026).
+- After fair ran ahead of 18K by 3% or more, 18K's next day: 2014-2023 +0.62% → +0.54% (57 days); 2024-2026 +0.48% →
+  **+1.44%, higher 68%** (22 days).
+- Still small at the daily close. A one-day lag of 18K behind fair value is no longer ruled out in 2024-2026; too few
+  days to claim. Track E's intraday lead-lag is where it can be measured.
+
+**SP-D 42.4, Tether over the weekend (`rd_tether_lead.py`): A SIGNAL TO WATCH → NOT SHOWN.**
+- Old: 187 weekends from 2020-11; r with Saturday's dollar +0.53 (to 2023-06) and +0.61 (after); the dollar the same
+  way 66% / 78% after 1% weekends.
+- Corrected: **144 weekends, all from 2022-03**; r +0.38 with the dollar, +0.45 with 18K; 76% the same way on 45
+  weekends of 1%+. The first half has no weekends (below), so the registered verdict needs both halves and fails.
+- **Saturday's dollar after Tether up 1%+:** +3.74% (old, to 2023-06), +1.75% (corrected, 15 weekends).
+- tgju's Tether is itself suspect: in 2020-11 to 2021 it matches no exchange. The question is best re-asked on exchange
+  Tether's hourly bars (D2), which carry their own time.
+
+**SP-D 41.3 / 42.8, the central bank's interventions (`rd_cbi_horizons.py`): unchanged, not shown at any horizon.**
+- Definition B, 44 episodes on today's channel history (the printed table had 19; the channels were extended to
+  2023-07 after 82.3): the dollar +2.08% → +1.93% at 5 days, +3.85% → +3.81% at 10, +7.02% → +6.78% at 20, against a
+  control of about +1.05% / +1.89% / +3.67%. 18K: +1.95% → +1.78% at 5 days.
+- Definition A (9 episodes, from 2025-10) is after 2025-08 and unchanged.
+
+**SP-D 35.9, keyword events (`rd_news_events.py`): unchanged, describes only.** The dollar's median 3-day move after
+an intervention keyword, +1.03% → +1.53% (32 days, against +0.36% → +0.40% on all days); every other type within
+0.05 points of the base rate.
+
+**A property of the corrected series, found here: no Saturday before 2023-10.**
+- Before 2023-10, tgju's labels run Saturday to Wednesday (Thursday mostly filler) with no Friday label. On true dates,
+  a Saturday label holds Sunday and a Wednesday label holds Thursday. **Saturday's session has no row:** 0-11 a year,
+  2013-2023.
+- From 2023-10, tgju labelled Fridays, which hold Saturday, and the corrected week is Saturday to Thursday.
+- So before 2023-10 a Saturday move is inside Sunday's change. A study that needs Saturday (the weekend, fund sessions
+  on Saturday) has no 18K pair for it then.
+- It is the 24% residual uncertainty of section 1 in another form: if the Wednesday rows were Saturday's, the week
+  would be Saturday to Wednesday. The rule chosen in 6.6 (+1 day) scored better against the funds in 2021-2023.
+
+### 2.2 E-1, E-5 and E-8, the forward test's candidate, re-run on aligned dates (2026-12-11)
+
+**Research only.** The forward test, `engine_today.py` and the branch `forward-ledger` are untouched; whether a
+corrected version starts is the owner's decision.
+
+**How.** The chain E-1 (`rd_engine_calm.py`, `CALM_COMPLETE=1`) → E-1b (the same, 0.75) → E-5 (`rd_fall_risk.py`) →
+E-8 (`rd_fall_policy_e8.py`), each script unchanged, run by `rd_dm_rerun.py` with `RD_OVERLAY`, so every file the
+chain writes (`calm_forecasts*.json`, `fall_risk.json`) stays in `research/data/rd_dm/e8_{old,prod}/`.
+- **Old:** `panel.json` as built on 10-30 (tgju's labels). **Reproduces 74.5, 77.3 and 77.8 exactly.**
+- **Aligned:** the panel rebuilt by `build_panel`'s own rules on production's fetch, true dates, fillers dropped
+  (`panel_prod.json`), cut at 2026-10-29 like the old one. Every other column (fixed income, CBOE, flows, news)
+  unchanged. A panel rebuilt from the old inputs equals `panel.json` on all 3,542 rows.
+
+**E-1 and E-1b, the calm model: both still pass.**
+
+| | Old: H vs P, X vs H | Aligned: H vs P, X vs H |
+|---|---|---|
+| E-1 P1 / P2 / P3 | -2.0% / +24.9% / +20.2%; -12.5% / +16.2% / +9.7% | **+17.6%** / +19.0% / +21.1%; -11.1% / +24.9% / **+18.0%** |
+| E-1b P1 / P2 / P3 | -14.7% / +26.5% / +18.1%; +8.1% / +30.3% / +11.5% | -4.5% / +24.3% / +19.7%; **-4.7%** / +28.0% / **+20.7%** |
+
+- E-1b's X over H passes in 2 of 3 periods (was 3 of 3); P1 turns negative, P3 is stronger.
+
+**E-5, the risk of a 10% fall within 40 days: R3 now passes its registered test.**
+
+| | Old | Aligned |
+|---|---|---|
+| R3, Brier skill P1 / P2 / P3 | +3.1% / +1.6% / +10.7% | **+5.4% / +4.7% / +13.3%** |
+| R3, AUC | 0.59 / 0.71 / 0.76 | 0.61 / 0.72 / 0.73 |
+| R10, Brier skill | -7.5% / -38.9% / +16.1% | -5.2% / +2.0% / +14.4% |
+| Passed (E-5's rule) | none | **R3** |
+| Base rates | 15% / 16% / 13% (505 / 1,124 / 770 days) | 15% / 19% / 13% (501 / 977 / 771) |
+| Latest, 2026-10-29 | R3 25%, R10 68% | R3 28%, R10 74% |
+
+**E-8, the faster way back (R3 >= 0.30, half into fixed income): its P3 edge does not survive.**
+
+| Fee | Old P1 / P2 / P3 against holding | Aligned P1 / P2 / P3 |
+|---|---|---|
+| WallGold 0.50% (the test) | 0.0% / 0.0% / **+11.4%** (6 entries, worst drop -21.7% against -24.9%) | **-6.2%** / 0.0% / **-2.0%** (P3 5 entries, worst drop -21.0% against -24.9%) |
+| Daric 0.15% | 0.0% / 0.0% / +13.3% | -5.9% / 0.0% / -0.5% |
+| Ayyareh 2% | 0.0% / 0.0% / +3.6% | -7.5% / 0.0% / -8.4% |
+| Eb-5's test | 1 of 3: no | 0 of 3: no |
+
+- On aligned dates the rule still cuts P3's worst drop (-21.0% against -24.9%) but ends 2.0% behind holding. It also
+  enters once in 2018 (P1, -6.2%).
+- E-8 never passed its own test (1 of 3 before). The +11.4% in P3 that the forward test's candidate rested on was a
+  product of the date offset.
+- **B2 (Track B)** still scored the old R3 (`fall_risk.json` from the old panel, re-dated). E-5's aligned run above
+  replaces it.
