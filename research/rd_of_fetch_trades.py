@@ -26,6 +26,8 @@ import requests
 
 sys.stdout.reconfigure(encoding="utf-8")
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import rd_of_stop as stop  # noqa: E402
 OUT = os.path.join(HERE, "data", "rd_of")
 os.makedirs(OUT, exist_ok=True)
 B = "https://cdn.tsetmc.com/api"
@@ -38,7 +40,7 @@ LN_STEP = math.log(1.001)
 RECENT = int((date.today() - timedelta(days=21)).strftime("%Y%m%d"))   # an empty day after this is not archived yet
 
 
-def get(path, timeout=240):
+def get(path, timeout=120):
     for attempt in range(6):
         try:
             r = S.get(f"{B}/{path}", timeout=(8, timeout))
@@ -48,7 +50,8 @@ def get(path, timeout=240):
                 return None
         except Exception:  # noqa: BLE001
             pass
-        time.sleep((1, 1, 3, 6, 15, 30)[attempt])     # TSETMC's 502s are instant and pass a second later
+        if stop.nap((1, 1, 2, 3, 5, 0)[attempt]):     # TSETMC's 502s are instant and pass a second later
+            return False                               # the stop flag: this day is not recorded
     return False                        # failed: not recorded, asked again on the next run
 
 
@@ -107,39 +110,61 @@ def condense(rows, last_price):
     return rec, c
 
 
-def main(codes):
+def main(codes, first=0, last=99999999, part=""):
     t0 = time.time()
     for ins in codes:
-        path = os.path.join(OUT, f"trades_{ins}.json")
+        if stop.requested():
+            stop.stopped(f"{FUNDS.get(ins, ins)} before its first session")
+        path = os.path.join(OUT, f"trades_{ins}{part}.json")
         data = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {"fund": FUNDS.get(ins, ins), "days": {}}
-        days = session_days(ins)
+        days = [x for x in session_days(ins) if first <= x <= last]
         print(f"{FUNDS.get(ins, ins)}: {len(days)} sessions, {len(data['days'])} already", flush=True)
-        last_price, fetched, mb = None, 0, 0.0
-        for day in days:
-            key = str(day)
-            if key in data["days"]:
-                rec = data["days"][key]
-                if rec:
-                    last_price = rec["day"][3]
-                continue
-            j = get(f"Trade/GetTradeHistory/{ins}/{day}/true")
-            if j is False:
-                print(f"  {day}: failed, left for the next run", flush=True)
-                continue
-            rows = (j or {}).get("tradeHistory") or []
-            rec, last_price = condense(rows, last_price)
-            if rec is None and day >= RECENT:
-                continue                # a recent day not archived yet: asked again next run
-            data["days"][key] = rec
-            fetched += 1
-            if fetched % 25 == 0:
-                save(data, path)
-                print(f"  {FUNDS.get(ins, ins)} {day}: {len(data['days'])}/{len(days)}  {time.time() - t0:.0f}s", flush=True)
-            time.sleep(0.4)
-        save(data, path)
-        print(f"{FUNDS.get(ins, ins)}: done, {len(data['days'])} sessions", flush=True)
+        fetched = 0
+        for sweep in range(3):                         # days that failed are asked again, up to two more passes
+            last_price, failed = None, 0
+            for day in days:
+                key = str(day)
+                if key in data["days"]:
+                    rec = data["days"][key]
+                    if rec:
+                        last_price = rec["day"][3]
+                    continue
+                if stop.requested():
+                    save(data, path)
+                    stop.stopped(f"{FUNDS.get(ins, ins)} {day}")
+                j = get(f"Trade/GetTradeHistory/{ins}/{day}/true")
+                if stop.requested():                   # the unit in hand is kept only if it was read whole
+                    if j not in (False, None):
+                        rec, _ = condense((j or {}).get("tradeHistory") or [], last_price)
+                        if rec is not None:
+                            data["days"][key] = rec
+                    save(data, path)
+                    stop.stopped(f"{FUNDS.get(ins, ins)} {day}")
+                if j is False:
+                    failed += 1
+                    last_price = None              # the tick rule's first reference is lost across the gap
+                    continue
+                rows = (j or {}).get("tradeHistory") or []
+                rec, last_price = condense(rows, last_price)
+                if rec is None and day >= RECENT:
+                    continue                # a recent day not archived yet: asked again next run
+                data["days"][key] = rec
+                fetched += 1
+                if fetched % 25 == 0:
+                    save(data, path)
+                    print(f"  {FUNDS.get(ins, ins)} {day}: {len(data['days'])}/{len(days)}  {time.time() - t0:.0f}s", flush=True)
+                stop.nap(0.4)
+            save(data, path)
+            print(f"{FUNDS.get(ins, ins)}: pass {sweep + 1} done, {len(data['days'])} sessions, {failed} failed", flush=True)
+            if not failed:
+                break
     print(f"all done in {time.time() - t0:.0f}s", flush=True)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or list(FUNDS))
+    # python rd_of_fetch_trades.py [ins] [--from YYYYMMDD] [--to YYYYMMDD] [--part _b]: a range in its own file, so two
+    # processes can share a fund; a range's first session is signed from its first tick (no earlier price).
+    a = sys.argv[1:]
+    opt = {k: a[a.index(k) + 1] for k in ("--from", "--to", "--part") if k in a}
+    codes = [x for x in a if x.isdigit() and x not in opt.values()] or list(FUNDS)
+    main(codes, int(opt.get("--from", 0)), int(opt.get("--to", 99999999)), opt.get("--part", ""))

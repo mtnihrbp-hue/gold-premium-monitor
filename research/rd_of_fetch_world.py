@@ -21,6 +21,9 @@ import requests
 
 sys.stdout.reconfigure(encoding="utf-8")
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import rd_of_stop as stop  # noqa: E402
+
 OUT = os.path.join(HERE, "data", "rd_of")
 os.makedirs(OUT, exist_ok=True)
 FIRST = date(2014, 7, 1)
@@ -35,16 +38,22 @@ def session(port):
 
 
 def get(s, url):
-    for attempt in range(5):
+    for attempt in range(6):
         try:
             r = s.get(url, timeout=(10, 60))
             if r.status_code == 200:
                 return r.content
             if r.status_code == 404:
                 return b""
+            if r.status_code == 429:                   # Dukascopy's rate limit (met at 4 workers): wait it out
+                print(f"  429, waiting {60 * (attempt + 1)}s", flush=True)
+                if stop.nap(60 * (attempt + 1)):
+                    return None
+                continue
         except Exception:  # noqa: BLE001
             pass
-        time.sleep(2 + 4 * attempt)
+        if stop.nap(2 + 4 * attempt):
+            return None
     return None
 
 
@@ -63,31 +72,40 @@ def bars15(raw):
     return [out[k] for k in sorted(out)]
 
 
+def save(data, path):
+    with open(path + ".tmp", "w") as f:
+        json.dump(data, f)
+    os.replace(path + ".tmp", path)
+
+
 def main(port):
     s = session(port)
     path = os.path.join(OUT, "xau_15m.json")
     data = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
-    d, end, t0, n = FIRST, date.today() - timedelta(days=1), time.time(), 0
-    while d <= end:
-        key = d.isoformat()
-        if key not in data and d.weekday() != 5:          # Saturday: no trading
-            b = get(s, f"https://datafeed.dukascopy.com/datafeed/XAUUSD/{d.year}/{d.month - 1:02d}/{d.day:02d}/BID_candles_min_1.bi5")
-            if b is not None:
-                data[key] = bars15(lzma.decompress(b)) if b else []
-                n += 1
-                if n % 100 == 0:
-                    json.dump(data, open(path, "w"))
-                    print(f"  {key}: {n} days  {time.time() - t0:.0f}s", flush=True)
-            time.sleep(0.15)
-        d += timedelta(days=1)
-    json.dump(data, open(path, "w"))
+    end, t0 = date.today() - timedelta(days=1), time.time()
+    todo = [FIRST + timedelta(days=k) for k in range((end - FIRST).days + 1)]
+    todo = [x for x in todo if x.isoformat() not in data and x.weekday() != 5]      # Saturday: no trading
+    for n, x in enumerate(todo, 1):                    # one request at a time: 4 in flight met a 429 after 400 days
+        if stop.requested():
+            save(data, path)
+            stop.stopped(f"dukascopy {x}")
+        b = get(s, f"https://datafeed.dukascopy.com/datafeed/XAUUSD/{x.year}/{x.month - 1:02d}/{x.day:02d}/BID_candles_min_1.bi5")
+        if b is not None:
+            data[x.isoformat()] = bars15(lzma.decompress(b)) if b else []
+        if n % 50 == 0:
+            save(data, path)
+            print(f"  {x}: {n}/{len(todo)}  {time.time() - t0:.0f}s", flush=True)
+        stop.nap(0.5)
+    save(data, path)
     print(f"dukascopy: {sum(1 for v in data.values() if v)} days with ticks", flush=True)
+    if stop.requested():
+        stop.stopped("dukascopy done, before Yahoo")
     b = get(s, "https://query1.finance.yahoo.com/v8/finance/chart/GC=F?interval=1h&range=730d")
     if b:
         j = json.loads(b)["chart"]["result"][0]
         q = j["indicators"]["quote"][0]
         rows = [[t, q["open"][i], q["high"][i], q["low"][i], q["close"][i], q["volume"][i]] for i, t in enumerate(j["timestamp"])]
-        json.dump(rows, open(os.path.join(OUT, "gcf_1h.json"), "w"))
+        save(rows, os.path.join(OUT, "gcf_1h.json"))
         print(f"yahoo GC=F: {len(rows)} hourly bars", flush=True)
 
 

@@ -349,3 +349,93 @@ If none does, say so plainly, and name the most useful honest figure a reader ca
 of the move, the fall risk) with its record.
 
 **The count, Track B:** at most 16 deciding rules (B1 12, B2 2, B3 2). With Track A's 38, that is 54 in this study.
+
+## 6. Results (after the runs; in progress)
+
+**One deviation, named:** the brief quoted the periods 2017-19 / 2020-23 / 2024-26 for E-12's rule. E-12 registered
+P1 2018-2020, P2 2021-2023, P3 2024-2026 (rd_forecast_e12.py), and those are used. The main session agreed.
+
+**The shared parts reproduce the record:**
+- 2,341 days from 2018: 59.7% higher in 3 days, 90.0% above the floor;
+- the zones' closed weeks: 135 / 125 / 60, at 46% / 28% / 42% closed lower and 25% / 14% / 23% to the low edge;
+- every week (320): 38% / 21%.
+
+### 6.1 H1, the box's POC: describes only (`rd_of_h1_box_poc.py`)
+
+82 breaks, 2014-04 to 2026-09 (59 up, 23 down). The POC sits at a median 0.43 of the box from the broken edge.
+
+| Within 20 rows of the break | POC | Another break's POC depth (permuted) | Luck | Uniform in the box |
+|---|---|---|---|---|
+| returned to the level | 50% | 44% | 1.3% | 43% |
+| held there 5 rows (of the returns) | 54% (41) | 50% | 30% | 65% |
+
+- **Halves:** return +8 / +5 points, hold +4 / +6.
+- **Against the bar:** the return edge is +6 points against the +10 registered. Its luck is small, but it is under the
+  bar. The POC does not hold the price better than other levels: uniform levels in the box held 65%.
+- **The closes-only variant:** +3 / -1 points.
+- **A POC line beside the box** would show where the price spent its time. It would not show where it will stop.
+
+### 6.2 R11, section 11's value-area edges: not testable out of sample (`rd_of_r11_value_area.py`)
+
+- **The unseen span** (2017-12 to 2019-05, 388 days) holds no day with 18K within 2% of the value-area low: 18K rose
+  without pause. So no out-of-sample test exists.
+- **The same code on October's first span** reproduces it: value-area low +5 / +5 pp against October's +6 / +7. The
+  funds' file was refreshed on 10-18.
+- **October's "modest edge" rests on in-sample data only.**
+
+### 6.3 Track B (`rd_of_b_three_day.py`, first run; b3 waits on Track A)
+
+**B1, 3 days higher, Brier skill against M0 by period:**
+
+| Input | P1 | P2 | P3 | Verdict |
+|---|---|---|---|---|
+| b1 the dollar's acceleration | -10.8% | -0.2% | +0.1% | describes only |
+| b2 the closed week's zone | -1.2% | +0.3% | -0.6% | describes only |
+| b4 Tether's premium (in D1) | - | +0.1% | +0.0% | describes only |
+| b5 the discount depth, gap (in D1) | -6.8% | +0.4% | -0.1% | describes only |
+| b6 all together | -19.5% | -0.9% | -0.8% | describes only |
+
+- **The deciles do not order.** The dollar's acceleration's lowest decile stated 33% and saw 63%. b6's stated 19% and
+  saw 57%.
+
+**B1, the next fund week higher (339 closed weeks, base 62%):**
+- **The week's zone passes the rule:** P1 +7.9% (43 weeks), P2 +3.4% (95), but P3 -2.1% (136, the latest and largest).
+  It separated in 2019-2023 and not since.
+- The other inputs describe only.
+
+**B2, R3** (the risk of a 10% fall within 40 days; test years 2019-2026; base rates 15% / 16% / 13%, as E-5):
+
+| | P1 | P2 | P3 | E-5's test |
+|---|---|---|---|---|
+| raw R3 | +13.3%, AUC 0.76 | -5.3%, 0.66 | +10.7%, 0.76 | passes (2 of 3) |
+| Platt | +5.1%, 0.24 | +0.4%, 0.50 | -2.6%, 0.46 | fails |
+| isotonic | +16.4%, 0.71 | +3.8%, 0.55 | -19.2%, 0.63 | fails |
+
+- **Separate fall episodes behind the periods:** 5, 15, 10.
+- **Calibrating on the earlier years fails.** Platt inverts the ranking, because in 2018-2019 R3's relation ran the other
+  way. Isotonic overstates the top band.
+- **Raw R3 understates every band** in 2021-2026. Stated / seen, with days and separate episodes:
+
+| Band | Stated / seen | Days | Separate episodes |
+|---|---|---|---|
+| 0-5% | 3% / 9% | 897 | 13 |
+| 5-10% | 7% / 16% | 425 | 11 |
+| 10-20% | 13% / 16% | 189 | 8 |
+| 20-30% | 25% / 36% | 61 | 3 |
+| 30-50% | 36% / 48% | 29 | 2 |
+
+- **The reader's bar is not met by any form.** "Chance of a 10% fall within 40 days: X%" cannot be printed as a
+  calibrated figure.
+- **The ranking is real.** Its size rests on a handful of separate falls.
+- **The forward record** (forward-ledger since 11-03) has no resolved outcome before about 2027-01.
+
+**B3, the calm tercile x the dollar's last 5 rows** (2,272 days from 2018; 95% intervals on days / 3):
+- **Every cell's interval contains 60% and 90%.**
+  - Higher: 52.3% (volatile, dollar not up; 302 days) to 63.9% (middle, dollar up; 465).
+  - Above the floor: 86.4% to 92.5%.
+- **The walk-forward table:**
+  - higher: -1.5% / +0.1% / -0.1%;
+  - above the floor: -0.8% / -0.9% / -0.5%.
+  - Describes only.
+
+*H2, H4, R24, R25, Q0 and H3 wait on the downloads (research/data/rd_of/RESUME.md).*
