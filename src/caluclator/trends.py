@@ -4,6 +4,7 @@ Computes directional trends and moving averages from state history.
 """
 
 from datetime import datetime
+from tolerances import UNCHANGED_DEADBAND_PP
 
 
 def _extract_premiums(history, days):
@@ -167,7 +168,7 @@ def get_trend_summary(history):
         window = min(5, len(premiums))
         recent_premiums = premiums[-window:]
         p_diff = recent_premiums[-1] - recent_premiums[0]
-        if abs(p_diff) >= 0.05:
+        if abs(p_diff) >= UNCHANGED_DEADBAND_PP:
             direction = "rising" if p_diff > 0 else "falling"
             premium_direction = (
                 f"Premium {direction} by {abs(p_diff):.2f}% "

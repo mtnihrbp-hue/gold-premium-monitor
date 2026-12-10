@@ -18,6 +18,7 @@ from database.models import (
     MarketState,
     IranNodeReading,
 )
+from tolerances import UNCHANGED_DEADBAND_PP
 
 
 def save_market_snapshot(
@@ -198,7 +199,7 @@ def _label_premium_diff(diff):
 
 def _verbal_direction(premium, diff):
     """Return verbal momentum direction."""
-    if abs(diff) < 0.05:
+    if abs(diff) < UNCHANGED_DEADBAND_PP:
         return "Neutral"
     if diff < 0:
         return "Toward Buy"
