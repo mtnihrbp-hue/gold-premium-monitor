@@ -243,4 +243,109 @@ Each on data the October runs did not see.
 
 ## 5. Track B: the 3-day line's chance (registered after Track A, before any outcome)
 
-*Registered in the next commit.*
+**The question (the owner, through the main session).**
+- The nightly 3-day line printed "58% to close higher" by the funds' zone. A month of it saw 38% (113.5).
+- From 12-10 it prints the record's flat 60%, with a note that the chances are past rates.
+- Can a chance that really varies, and is right, be found?
+
+**What the record already says:**
+- Five families of model did not beat the base rate for a rise at 3 and 6 days (E-12, 100.4).
+- Volatility can be forecast: the floor held 90.3% out of sample (111.2).
+- The ranking of a 10% fall within 40 days can be forecast: R3's AUC is 0.71-0.76 from 2020, its probabilities
+  uncalibrated (E-5, 77.3).
+
+The rules of section 2 apply: outcomes, walk-forward by year 2018-2026, E-12's periods, M0, Brier skill.
+
+### B1. The chance of a higher close, from new inputs
+
+**The horizons:**
+- 3 tgju rows: *higher*.
+- The next fund week: from a closed week's last close, 7 days, *higher* (the last close on or before day + 7 above c_0).
+
+**The inputs, each known at t:**
+- *New to the record's direction models* (E-12's D1 used 14 others):
+  - b1, the dollar's acceleration: E-4's anchor 3 (the dollar's last 250 days against its 750-day pace,
+    rd_engine_drift.py);
+  - b2, the latest closed fund week's zone, as two dummies. For the weekly horizon it is the week's own zone;
+  - b3, any Track A daily measure that passes section 2's rule, in its daily form.
+- *Already inside D1, re-tested alone, and named so:*
+  - b4, Tether's premium over the dollar, ln(Tether / dollar), tgju;
+  - b5, the depth of the discount: tgju's 18K against the world price, the panel's `gap`, from 2013. WallGold's discount
+    since 08-04 is too short for a walk-forward test, so this is the longer series that exists.
+- b6: all of b1, b2, b4, b5 and any b3 together.
+
+**The model:** a logistic regression (L2, C = 1) on each input alone, and on b6. Inputs are standardised on the training
+days; a missing input is 0.
+
+**The test:** E-12's rule, a Brier skill of +2% or more against M0 in 2 of 3 periods, at each horizon apart.
+- A figure for the 3-day line needs the 3-day pass.
+- A figure for the funds' line needs the weekly pass.
+
+**Reliability:** the stated chance in deciles over every test day, 2018-2026. For each decile: the mean stated, the
+share seen, the days.
+
+**Rules:** 5 or 6 models x 2 horizons, at most 12.
+
+### B2. R3 calibrated: the chance of a 10% fall within 40 days
+
+**R3:** E-5's walk-forward probability (rd_fall_risk.py, research/data/fall_risk.json, 2018-01 to 2026-10-29).
+
+**The target:** E-5's own: 18K's lowest close in the 40 tgju rows after t + 1 is 10% or more below t + 1's close. It is
+recomputed from tgju closes and checked against E-5's base rates (15%, 16%, 13%).
+
+**Calibration:** fitted each test year on the earlier years' (R3, outcome) pairs, whose outcome closed before the year
+(purged by 41 rows):
+- Platt: a logistic regression of the outcome on logit(R3);
+- isotonic: a monotone fit, clipped to 0.5%-99.5%.
+
+The test years are 2019-2026: 2018 has no earlier out-of-sample pairs. So P1 is 2019-2020.
+
+**Scored by period:** raw, Platt and isotonic R3, each with:
+- the Brier skill against M0;
+- the AUC;
+- the reliability in bands 0-5%, 5-10%, 10-20%, 20-30%, 30-50% and 50% and up: the mean stated, the share seen and
+  the days.
+
+**Independent cases behind each band:**
+- the separate fall episodes (a run of consecutive days with a fall ahead counts once);
+- days / 40.
+
+**The test:**
+- E-5's: a Brier skill of +5% or more in 2 of 3 periods.
+- **For a reader's line:** in P2 and P3 together, every band with 100 days or more within 5 points of what was seen.
+
+**The forward record:** R3's daily line has been on `forward-ledger` since 11-03. Its first outcomes resolve 40 trading
+days later, about 2027-01, so none has resolved. Stated as such.
+
+**Rules:** 2 (Platt, isotonic); raw R3 is reported.
+
+### B3. A conditional table with enough cases
+
+**The cells:**
+- the calm forecast's tercile (sigma_t);
+- whether the dollar rose over its last 5 tgju rows;
+- each alone, and the 6 cells crossed.
+
+**Descriptive** (2018 to 2026-10, terciles cut on the whole span), for each cell:
+- 3-day higher;
+- above the floor;
+- the days, and a Wilson 95% interval on an effective n of days / 3, since 3-day windows overlap.
+
+Only cells with 150 days or more are shown.
+
+**Walk-forward:** the terciles' cut points and the 6 cells' rates fitted each year on earlier years, scored by
+section 2's rule.
+
+**Rules:** 2 (higher, above the floor).
+
+### The deliverable
+
+A figure replaces the flat 60% only if three things hold:
+1. It passes B1's 3-day rule, or B3's walk-forward.
+2. Every decile (cell) with 100 days or more is within 5 points of what was seen, 2018-2026.
+3. Its stated chances span 10 points or more, so it actually varies.
+
+If none does, say so plainly, and name the most useful honest figure a reader can check in 3 days (the floor, the size
+of the move, the fall risk) with its record.
+
+**The count, Track B:** at most 16 deciding rules (B1 12, B2 2, B3 2). With Track A's 38, that is 54 in this study.
