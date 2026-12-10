@@ -101,6 +101,7 @@ SP-De  the quant fit, the room alert at 3 and its  section 35 on    branch sp-de
                                                                    114 health check of 19 Azar; the decisions explained; the order-flow R&D to a second session
                                                                    115 the owner's four answers; the flat 60% and its note merged (v1.50safe); the R&D as an assistant
                                                                    116 the engineering wing; a 3-hour prediction to explore; the nightly messages to keep; the path recorded
+                                                                   117 the nightly messages kept: the table applied
        member, the LLM member
 ```
 
@@ -10940,3 +10941,16 @@ The merge the owner ordered on 11-10 was not done (112), and nothing else was co
 
 - PROJECT_OPERATIONS.md 20: the organisation, the STOP/CONTINUE protocol, what survives the loss of this computer, and how a new workstation is set up.
 - `rd-orderflow` is pushed from now on, code and notes only. Its resume steps move into the tracked note.
+
+## 117. The nightly messages kept: the table applied (2026-12-10)
+
+**The owner:** "yes, approve the new table". **NEON MIGRATION REQUIRED = YES, applied.**
+
+- **`sql/neon_migration_nightly_messages.sql`:** one row per Tehran day for the 21:00 NIGHT message. It holds the time sent, whether Telegram accepted the first part, its message id, the text as sent and the chart's PNG with its own acceptance. A pull writes nothing (104.5).
+- **Measured:** a chart of 108,318 bytes, built as production builds it from tgju's 1,000 candles. About 110 KB a night, 3.3 MB a month, against 96 MB used.
+- **By the policy:**
+  - production inspected: 16 tables, no such one;
+  - tested on `temp-nightly-messages`, copied from production: 8 columns, a second row for the same day refused by the unique key, a PNG of 108,318 bytes written and read back identical, the table 196,608 bytes with one night, the rollback tested; the branch then deleted;
+  - applied to production at 21:36 Tehran on the owner's word, and verified: 17 tables, 8 columns, 0 rows.
+- `sql/neon_schema.sql`, CLAUDE.md and PROJECT_MEMORY.md carry it.
+- **The writer** (the model, the 21:00 run's write, a refused send kept with accepted false, the spool when Neon is out of reach, tests): the engineering assistant's item 8 on `sp-de-eng`. It merges with the batch after the owner's review.

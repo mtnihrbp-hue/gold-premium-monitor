@@ -486,6 +486,24 @@ CREATE TABLE IF NOT EXISTS nightly_forecasts (
 );
 
 -- ============================================================
+-- 16. THE NIGHTLY MESSAGES, AS SENT (SP-D, 2026-12-10)
+-- ============================================================
+-- The 21:00 NIGHT message and its chart, one row per Tehran day, written by the run that sent
+-- them; a pull writes nothing. Migration: sql/neon_migration_nightly_messages.sql (SP_D_HANDOFF.md 117).
+
+CREATE TABLE IF NOT EXISTS nightly_messages (
+    id SERIAL PRIMARY KEY,
+    local_date DATE NOT NULL,
+    sent_at TIMESTAMP NOT NULL,
+    accepted BOOLEAN NOT NULL,
+    telegram_message_id BIGINT,
+    text TEXT NOT NULL,
+    chart_png BYTEA,
+    chart_accepted BOOLEAN,
+    CONSTRAINT uq_nightly_messages_day UNIQUE (local_date)
+);
+
+-- ============================================================
 -- 9. VERIFICATION
 -- ============================================================
 
@@ -509,7 +527,8 @@ WHERE table_schema = 'public'
       'paper_accounts',
       'paper_activity',
       'iran_node_readings',
-      'nightly_forecasts'
+      'nightly_forecasts',
+      'nightly_messages'
   )
 ORDER BY table_name;
 
