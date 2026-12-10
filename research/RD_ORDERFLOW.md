@@ -633,6 +633,45 @@ Run with `RD_TGJU_DATES=corrected`, the rules unchanged. Outputs: `research/data
 - The closes-only variant: return +3, luck 13.0%; hold +4, luck 30.0%.
 - **Verdict unchanged:** describes only. The weak return edge first recorded rested partly on the filler rows.
 
+### 6.8 The pulse's pattern record on the cleaned series (2026-12-11; `rd_dm_pattern_record.py`)
+
+Production prints `caluclator/patterns.RECORD` (SP-D 37.4): the flag's "14 of 19 past flags got there within 2 months;
+from any day 45 in 100" in the pulse and the 21:00 report, and `shown` (rate above control) / `rated` (+15 points)
+decide what is marked and captioned.
+
+**The input.** 37.4 built its series with production's own collector (`collector.tgju.fetch_daily_candles("geram18")`
+from the start, INVALID out, first copy of a date, days before 2026-10-16). Fetched again the same way:
+- **production's fetch equals `tgju_history.json` on all 3,518 common labels**, and differs from `tgju_more.json` on
+  the same 291 closes (median 0.29%). 37.4 was already on the fetch that matches production.
+- **OLD** = that series, cut before 2026-10-16: **every printed count is reproduced exactly** (two controls differ by
+  one point in rounding: falling wedge 40 against 39, rising wedge 7 against 8).
+- **CLEANED** = the same fetch, the 181 filler rows out and the true dates (`rd_dm_tgju_dates.corrected`), the same cut.
+  Rules unchanged.
+
+| Pattern (printed in production) | Printed | OLD | CLEANED | Lift old → cleaned | Gate change |
+|---|---|---|---|---|---|
+| **flag** | 14 / 19, 45 | 14 / 19, 45 | **15 / 20, 48** | +28.2 → +26.9 | none: still rated |
+| range breakout | 30 / 39, 70 | 30 / 39, 70 | 29 / 39, 71 | +7.3 → +3.3 | none |
+| range breakdown | 12 / 22, 44 | 12 / 22, 44 | 13 / 24, 44 | +10.9 → +9.8 | none |
+| double bottom | 19 / 24, 69 | 19 / 24, 69 | 19 / 24, 69 | +10.3 → +9.7 | none |
+| double top | 3 / 12, 33 | 3 / 12, 33 | 2 / 11, 33 | -8.1 → -15.3 | none |
+| falling wedge | 4 / 17, 39 | 4 / 17, 40 | 4 / 16, 39 | -16.3 → -14.0 | none |
+| **rising wedge** | 2 / 41, 8 | 2 / 41, 7 | **3 / 37, 7** | -2.6 → **+0.6** | **`shown` flips to marked** |
+
+- The flag by era: 6 / 7 against 35 → 6 / 8 against 35 (2014-2020); 8 / 12 against 51 → 9 / 12 against 57 (2021-2026).
+- **The flag's printed line would read "15 of 20 ... from any day 48 in 100".** Its lift stays far over the +15 bar.
+- **The rising wedge crosses zero** on one more reach in 37 (+0.6 points): on the cleaned record it would be marked on
+  the chart, against the owner's note of 2026-10-17 that the wedges did worse. One case either way; the owner decides.
+- The unprinted patterns (triangles, head and shoulders, triple tops and bottoms) move by one case at most.
+
+**The two tgju fetches, an open accuracy question.** `tgju_more.json`, on which `tgju_more_corrected.json` and every
+corrected-date result so far (6.6, 6.7) rest, differs from production's fetch on 291 18K closes (2013-2025).
+- Against the mesghal and the coin, tgju_more is closer on 225 and 200 of 291, but both come from tgju_more's own
+  fetch, so that is not independent.
+- Against TSETMC's fund closes, independent: 265 of the 291 fall on days with no fund session; on the rest the vote
+  splits (Tala 15 / 11, Ayyar 15 / 9 for tgju_more) with similar gaps. Not decided.
+- 27 of the 291 equal tgju_more's close on a neighbouring label.
+
 ## 7. How to resume (kept current; the tracked copy of research/data/rd_of/RESUME.md)
 
 *Updated 2026-12-11: the raw download complete (DOWNLOADS_DONE), tgju's dates corrected, 6.6 registered. If the laptop is lost, this section and the scripts are what
