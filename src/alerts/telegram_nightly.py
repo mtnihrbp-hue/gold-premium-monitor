@@ -173,5 +173,11 @@ def parts(text):
 
 
 def send_nightly(text):
-    for part in parts(text):
+    """True when Telegram accepted the first part. When it did not, the rest is not sent: the whole message is sent
+    again by whatever tries next, and a lone second part would then arrive twice."""
+    pieces = parts(text)
+    if not pieces or not _send(pieces[0]):
+        return False
+    for part in pieces[1:]:
         _send(part)
+    return True

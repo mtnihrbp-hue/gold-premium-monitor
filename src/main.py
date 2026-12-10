@@ -1681,7 +1681,10 @@ def _nightly_run(markets, world, usd, now, state, config=None):
         if kept.get("date") == day:
             return
         view = _nightly_view(markets, world, usd, now, previous_odds=kept.get("odds"))
-        send_nightly(build_nightly_message(view))
+        if not send_nightly(build_nightly_message(view)):
+            # unmarked and unrecorded: the day's next scheduled run, if there is one, sends it
+            print(f"::warning title=NIGHTLY::the message of {day} was not accepted by Telegram; the day is not marked sent")
+            return
         if state is not None:
             state["lens"] = {"date": day, "odds": view["odds_state"]}
         _record_nightly(view, now)
@@ -1729,7 +1732,9 @@ def _send_nightly_pull(state):
     try:
         world, usd, markets = _collect_read_only(now, state)
         view = _nightly_view(markets, world, usd, now, previous_odds=(state.get("lens") or {}).get("odds"), pull=True)
-        send_nightly(tagged(build_nightly_message(view), "analyze"))
+        if not send_nightly(tagged(build_nightly_message(view), "analyze")):
+            print("::warning title=PULL::the message was not accepted by Telegram")
+            return
         print(f"PULL sent: 3-day line {'yes' if view['three_day'] else 'unknown'}, funds {'yes' if view['funds'] else 'unknown'}")
     except Exception as e:  # noqa: BLE001
         print(f"PULL failed: {e}")

@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
+from alerts import telegram
 from alerts.telegram import send_alert as send_telegram_alert
 
 
@@ -67,6 +68,42 @@ class TestAlertRouting(unittest.TestCase):
         message = mock_send.call_args.args[0]
         self.assertIn("BUY SIGNAL", message)
         self.assertNotIn("SELL SIGNAL", message)
+
+
+class TestTelegramRetry(unittest.TestCase):
+    """_send tries again on 429, 5xx and a failed connection, and says True only on 2xx (SP_D_HANDOFF.md 111, F7)."""
+
+    def send(self, answers):
+        calls, waits = [], []
+
+        def post(url, **kwargs):
+            answer = answers[len(calls)]
+            calls.append(url)
+            if isinstance(answer, Exception):
+                raise answer
+            code, body = answer
+            return SimpleNamespace(status_code=code, text=str(body), json=lambda: body)
+
+        with patch.object(telegram, "TELEGRAM_BOT_TOKEN", "t"), patch.object(telegram, "TELEGRAM_CHAT_ID", "c"), \
+                patch.object(telegram.requests, "post", post), patch.object(telegram.time, "sleep", waits.append):
+            return telegram._send("x"), len(calls), waits
+
+    def test_accepted_at_once(self):
+        self.assertEqual(self.send([(200, {})]), (True, 1, []))
+
+    def test_429_waits_what_telegram_asks(self):
+        self.assertEqual(self.send([(429, {"parameters": {"retry_after": 7}}), (200, {})]), (True, 2, [7]))
+
+    def test_5xx_and_a_failed_connection_are_tried_twice_more(self):
+        down = telegram.requests.exceptions.ConnectionError("refused")
+        self.assertEqual(self.send([(502, {}), down, (200, {})]), (True, 3, [2, 5]))
+        self.assertEqual(self.send([(500, {}), (500, {}), (500, {})]), (False, 3, [2, 5]))
+
+    def test_what_is_not_tried_again(self):
+        slow = telegram.requests.exceptions.ReadTimeout("no answer")        # may have arrived
+        self.assertEqual(self.send([(400, {})]), (False, 1, []))
+        self.assertEqual(self.send([slow]), (False, 1, []))
+        self.assertEqual(self.send([(429, {"parameters": {"retry_after": 600}})]), (False, 1, []))
 
 
 if __name__ == "__main__":

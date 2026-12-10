@@ -2,6 +2,7 @@
 
 import os
 import sys
+import time
 
 import requests
 
@@ -18,6 +19,8 @@ from alerts.helpers import (
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 APP_HEADER = "GOLDPremium:"
+RETRY_PAUSES = (2, 5)       # seconds before the second and third try (SP_D_HANDOFF.md 111, F7)
+MAX_RETRY_AFTER = 60        # a longer wait asked by Telegram is not waited out: the run has a 20-minute limit
 
 
 def tagged(text: str, command: str) -> str:
@@ -26,44 +29,61 @@ def tagged(text: str, command: str) -> str:
     return f"{text}\n\n#{command}"
 
 
-def _send(text: str):
+def _retry_after(response):
+    try:
+        return int(response.json()["parameters"]["retry_after"])
+    except Exception:
+        return None
+
+
+def _post(method: str, what: str, **kwargs) -> bool:
+    """One Telegram request, tried twice more on 429 (after its retry_after), 5xx and a failed connection. True only
+    on 2xx. A read timeout is not tried again: Telegram may already have the message. An exception is printed by its
+    type alone, because its text carries the URL and the URL carries the token."""
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/{method}"
+    for attempt in range(len(RETRY_PAUSES) + 1):
+        wait = None
+        try:
+            response = requests.post(url, **kwargs)
+        except requests.exceptions.ConnectionError as e:
+            error, again = type(e).__name__, True
+        except Exception as e:
+            print(f"TELEGRAM {what} ERROR: {type(e).__name__}", file=sys.stderr)
+            return False
+        else:
+            status = response.status_code
+            if 200 <= status < 300:
+                print(f"TELEGRAM OK: {what.lower()} sent to chat {TELEGRAM_CHAT_ID}")
+                return True
+            error, again = f"HTTP {status}: {response.text}", status == 429 or status >= 500
+            if status == 429:
+                wait = _retry_after(response)
+        print(f"TELEGRAM {what} ERROR: {error}", file=sys.stderr)
+        if not again or attempt == len(RETRY_PAUSES) or (wait or 0) > MAX_RETRY_AFTER:
+            return False
+        time.sleep(wait if wait is not None else RETRY_PAUSES[attempt])
+    return False
+
+
+def _send(text: str) -> bool:
+    """True when Telegram accepted the message."""
     if not TELEGRAM_BOT_TOKEN:
         print("TELEGRAM SKIP: TELEGRAM_BOT_TOKEN not set", file=sys.stderr)
-        return
+        return False
     if not TELEGRAM_CHAT_ID:
         print("TELEGRAM SKIP: TELEGRAM_CHAT_ID not set", file=sys.stderr)
-        return
-
-    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+        return False
     payload = {"chat_id": TELEGRAM_CHAT_ID, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True}
-
-    try:
-        response = requests.post(url, json=payload, timeout=15)
-        response.raise_for_status()
-        print(f"TELEGRAM OK: message sent to chat {TELEGRAM_CHAT_ID}")
-    except requests.exceptions.HTTPError as e:
-        status = e.response.status_code if e.response is not None else "UNKNOWN"
-        body = e.response.text if e.response is not None else str(e)
-        print(f"TELEGRAM ERROR HTTP {status}: {body}", file=sys.stderr)
-    except Exception as e:
-        print(f"TELEGRAM ERROR: {e}", file=sys.stderr)
+    return _post("sendMessage", "MESSAGE", json=payload, timeout=15)
 
 
-def _send_photo(png: bytes, caption: str = ""):
+def _send_photo(png: bytes, caption: str = "") -> bool:
     """A PNG with an HTML caption (Telegram allows 1,024 characters of caption)."""
     if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
         print("TELEGRAM SKIP: token or chat not set", file=sys.stderr)
         return False
-    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendPhoto"
-    try:
-        response = requests.post(url, data={"chat_id": TELEGRAM_CHAT_ID, "caption": caption, "parse_mode": "HTML"},
-                                 files={"photo": ("chart.png", png, "image/png")}, timeout=30)
-        response.raise_for_status()
-        print(f"TELEGRAM OK: photo sent to chat {TELEGRAM_CHAT_ID}")
-        return True
-    except Exception as e:
-        print(f"TELEGRAM PHOTO ERROR: {e}", file=sys.stderr)
-        return False
+    return _post("sendPhoto", "PHOTO", data={"chat_id": TELEGRAM_CHAT_ID, "caption": caption, "parse_mode": "HTML"},
+                 files={"photo": ("chart.png", png, "image/png")}, timeout=30)
 
 
 def _money(value):

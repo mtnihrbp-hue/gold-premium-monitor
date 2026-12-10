@@ -352,6 +352,26 @@ class TheSwitch(unittest.TestCase):
         for name in ("save_", "_record_nightly", "spool.hold", "state["):
             self.assertNotIn(name, body, name)
 
+    def test_27b_the_day_is_marked_only_when_telegram_took_the_message(self):
+        import main
+        saved = (main._nightly_view, main._record_nightly, tn.build_nightly_message, tn._send)
+        sent, recorded, accept = [], [], [False]
+        try:
+            main._nightly_view = lambda *a, **k: {"odds_state": {"x": 1}, "three_day": None, "funds": None, "room": None}
+            main._record_nightly = lambda view_, now_: recorded.append(view_)
+            tn.build_nightly_message = lambda v: "a" * tn.MESSAGE_LIMIT + "\n\nb"
+            tn._send = lambda text: sent.append(text) or accept[0]
+            at_2100 = datetime(2026, 11, 10, 17, 35)                 # UTC: 21:05 Tehran
+            state, on = {}, {"nightly": {"send": True}}
+            main._nightly_run({}, None, None, at_2100, state, on)
+            self.assertEqual((state, recorded, len(sent)), ({}, [], 1))     # and the second part is not sent alone
+            accept[0] = True
+            main._nightly_run({}, None, None, at_2100, state, on)
+            self.assertEqual(state["lens"], {"date": "2026-11-10", "odds": {"x": 1}})
+            self.assertEqual((len(recorded), len(sent)), (1, 3))
+        finally:
+            main._nightly_view, main._record_nightly, tn.build_nightly_message, tn._send = saved
+
     def test_28_the_breakout_push_is_the_flag_only(self):
         self.assertEqual(telegram_pulse.PUSHED, ("FLAG",))
         self.assertIn("kind not in PUSHED", self.source())
