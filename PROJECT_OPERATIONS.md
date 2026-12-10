@@ -723,3 +723,37 @@ moved by script):
   environment protection rules."
 
 A secret production needs is added to the environment, never to the repository.
+
+## 20. The agents, and what survives if this computer is lost (2026-12-10)
+
+**The organisation (owner, 2026-12-10).** The main session is in charge of the whole project and is the owner's only interface. It works in `C:/Users/homayoun.s/Documents/Projects/gold-premium-monitor`, branch `sp-de`. Two assistant sessions work under it. Each has its own worktree and branch, reports only to the main session, and never merges or touches production:
+
+| Assistant | Worktree | Branch (pushed) | Scope |
+|---|---|---|---|
+| R&D | `C:/Users/homayoun.s/Documents/Projects/gpm-rd-orderflow` | `rd-orderflow` | research only, read-only on Neon; notes in `research/RD_ORDERFLOW.md` and `research/RD_PREDICTION.md` |
+| Engineering (Sonnet 5.5) | `C:/Users/homayoun.s/Documents/Projects/gpm-eng` | `sp-de-eng` | the backlog of `SP_D_HANDOFF.md` 111.6, one commit an item, full tests, reviewed by the main session |
+
+- The main session reviews every item and brings the owner what needs approval.
+- Merges to `main` are the main session's, after the owner's review, with a safe tag first.
+- **STOP and CONTINUE** (owner's standing protocol): "stop" raises `research/data/rd_of/STOP` in the R&D worktree, waits until no research process is left, then gives a time it is safe to disconnect. "continue" deletes it and restarts from `research/RD_ORDERFLOW.md`'s "How to resume".
+- **A usage-limit stop** pauses the sessions, not the downloads: those run as detached python processes. The main session sets a one-shot wake-up after the reset.
+
+**If this computer is lost.**
+- **Production does not need it.** GitHub Actions on `main`, cron-job.org, the Cloudflare worker, the owner's phone (`iran_node`) and Neon all run without it.
+- **On GitHub** (`mtnihrbp-hue/gold-premium-monitor`, public):
+  - all code, documents and research notes: `main`, `SP-D`, `sp-de`, `sp-de-eng`, `rd-orderflow`, `forward-ledger`, the probe branches;
+  - the safe tags `vN.NNsafe`.
+- **Not on GitHub, re-creatable:**
+  - `research/data/` (git-ignored: tgju's histories, the TSETMC trades and books, HistData's world gold). The research scripts fetch it again; `research/RD_ORDERFLOW.md` says how.
+  - The chat transcripts backed up to D: are on this computer.
+- **Secrets, never in the repository:**
+  - `DATABASE_URL`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are in the `production` environment, and `GROQ_API_KEY` is a repository secret;
+  - the workstation's Neon URL lives in `~/.gpm_neon_url` and is re-issued from Neon's console by the owner;
+  - the phone's `iran_node` password is on the phone.
+- **A new workstation:**
+  1. Clone, then `pip install -r requirements.txt`.
+  2. Put the Neon URL in `~/.gpm_neon_url`.
+  3. `gh auth login`.
+  4. `neonctl auth`, through Psiphon (section 15).
+  5. `git worktree add ../gpm-eng sp-de-eng` and `git worktree add ../gpm-rd-orderflow rd-orderflow`.
+  6. Read `CLAUDE.md`'s reading order.

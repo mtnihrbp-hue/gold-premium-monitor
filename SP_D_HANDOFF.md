@@ -100,6 +100,8 @@ SP-De  the quant fit, the room alert at 3 and its  section 35 on    branch sp-de
                                                                    113 a month in production, reviewed
                                                                    114 health check of 19 Azar; the decisions explained; the order-flow R&D to a second session
                                                                    115 the owner's four answers; the flat 60% and its note merged (v1.50safe); the R&D as an assistant
+                                                                   116 the engineering wing; a 3-hour prediction to explore; the nightly messages to keep; the path recorded
+                                                                   117 the nightly messages kept: the table applied
        member, the LLM member
 ```
 
@@ -10896,3 +10898,59 @@ The merge the owner ordered on 11-10 was not done (112), and nothing else was co
   - E-12's pass mark: Brier skill at least +2% in 2 of 3 periods, a nested test beyond the zone;
   - the October measures re-tested.
 - **Track B, added:** a 3-day and weekly chance that varies and is calibrated out of sample (B1), R3's fall risk calibrated into a probability (B2), and a conditional table with only cells of 150 days or more (B3). Or, if none passes, the most useful honest figure a reader can check.
+
+## 116. The engineering wing; a 3-hour prediction to explore; the nightly messages to keep; the path recorded (2026-12-10)
+
+**The owner:** "the possibility of adding a predication wing or msg, i.e. the user runs a /prediction and receive a msg that tells with a robust chance ... what might happen in next 3hrs ... the news wing now is BS ... is it possible to record the night msgs in the db, both the content and the chart ... ensure if this laptop is lost, at least the path ... is recorded." **NEON MIGRATION REQUIRED = NO** for this section. The archive of 116.3 would need one, on the owner's word.
+
+### 116.1 The engineering wing
+
+- **Opened by the owner:** a session on Sonnet 5.5 High, worktree `gpm-eng`, branch `sp-de-eng` (PROJECT_OPERATIONS.md 20).
+- **Done by 21:00 and reviewed by the main session, each with KPI 32/32, unit 20/20 and compileall:**
+
+| Commit | Item |
+|---|---|
+| d91b66a | Telegram's sends retried on 429, 5xx and connection errors; NIGHT marked sent only when Telegram accepted it |
+| 2615f26 | `late_nights` on every resolved forecast; the scoring test the audit found missing; a behavioural test that a pull writes nothing |
+| f16575b | The push's guard on the other gram platforms, failing closed; `state["push_log"]` (the push stays off) |
+| a096113 | `permissions: contents: read` on gold-monitor.yml; CI on `sp-*` |
+| 15ecade | README and memory lines; three 0.05s to the shared tolerance; `send_alerts` default false |
+| 13a4c9b | A refused pulse is retried at the next run |
+| da67601 | Two more 0.05s; PROJECT_MEMORY's LENS row |
+
+- **Next:** the last 0.05, PROJECT_MEMORY's surfaces table, F14's fixed income (proposed before any commit), and Eb-1's harness.
+- **The batch waits for the owner's review before its merge.** After it, CLAUDE.md's two passages on the push are corrected: "fails open" and "without its cheapest platform".
+
+### 116.2 A 3-hour prediction: to the R&D assistant as Track C
+
+- **A feasibility study, registered before any test:**
+  - the data at 3 hours;
+  - the direction and an 80% band against the base rates, out of sample;
+  - which leg moves 18K over 3 hours;
+  - whether the stored headlines precede the moves, and what reading the news "like a human" would take and how it would be scored.
+- **Report:** `research/RD_PREDICTION.md`.
+- **The record's prior:** five families of model told nothing of direction at 3 to 7 days (100.4), while the size of the move is forecastable (111.2).
+
+### 116.3 Keeping each nightly message: proposed
+
+- **Possible: one Neon table, `nightly_messages`.** The Tehran day, the time sent, the text as sent, the chart's PNG, whether Telegram accepted it and its message id. Optionally the pulls, marked as such.
+- **Before any apply:** its storage per night is measured, and it is tested on a temporary branch.
+- **Waits for the owner's approval of the migration.**
+
+### 116.4 The path recorded
+
+- PROJECT_OPERATIONS.md 20: the organisation, the STOP/CONTINUE protocol, what survives the loss of this computer, and how a new workstation is set up.
+- `rd-orderflow` is pushed from now on, code and notes only. Its resume steps move into the tracked note.
+
+## 117. The nightly messages kept: the table applied (2026-12-10)
+
+**The owner:** "yes, approve the new table". **NEON MIGRATION REQUIRED = YES, applied.**
+
+- **`sql/neon_migration_nightly_messages.sql`:** one row per Tehran day for the 21:00 NIGHT message. It holds the time sent, whether Telegram accepted the first part, its message id, the text as sent and the chart's PNG with its own acceptance. A pull writes nothing (104.5).
+- **Measured:** a chart of 108,318 bytes, built as production builds it from tgju's 1,000 candles. About 110 KB a night, 3.3 MB a month, against 96 MB used.
+- **By the policy:**
+  - production inspected: 16 tables, no such one;
+  - tested on `temp-nightly-messages`, copied from production: 8 columns, a second row for the same day refused by the unique key, a PNG of 108,318 bytes written and read back identical, the table 196,608 bytes with one night, the rollback tested; the branch then deleted;
+  - applied to production at 21:36 Tehran on the owner's word, and verified: 17 tables, 8 columns, 0 rows.
+- `sql/neon_schema.sql`, CLAUDE.md and PROJECT_MEMORY.md carry it.
+- **The writer** (the model, the 21:00 run's write, a refused send kept with accepted false, the spool when Neon is out of reach, tests): the engineering assistant's item 8 on `sp-de-eng`. It merges with the batch after the owner's review.

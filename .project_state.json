@@ -681,9 +681,12 @@
   },
   "latest_safe_tag": "v1.50safe (a7c8f26, main before the flat 60% and the note, 2026-12-10)",
   "open_items_sp_d_115": [
+    "For the owner: the engineering batch's review before its merge (SP_D_HANDOFF.md 116.1), with item 8, the nightly_messages writer (117; the table applied 2026-12-10)",
     "R&D in progress by the assistant (worktree gpm-rd-orderflow, branch rd-orderflow, local): Track A order flow, the POC and AMD; Track B a 3-day and weekly chance that varies and is calibrated, and the fall risk as a probability (SP_D_HANDOFF.md 115.3). The main session collects and reports",
+    "R&D Track C: a 3-hour prediction and the news wing, explored and reported (116.2)",
     "Mine, no new words: the fixes of 111.6 (retry and a true sent, late scoring, the scoring test, permissions, README and memory lines, CI on sp-*, the 0.05 literals, send_alerts default false); the forward test's fixed income (ends 2026-10-13); Eb-1's harness, then Eb-5 at the owner's -35%",
     "Parked by the owner: the fee table and UPDATE as WHERE (Ea-6); the deep-discount push stays off (A); the BUY alert; A1/A2",
     "Promised, not done: none"
-  ]
+  ],
+  "agents": "PROJECT_OPERATIONS.md 20: the main session in charge; the R&D assistant (gpm-rd-orderflow, rd-orderflow) and the engineering assistant (gpm-eng, sp-de-eng) under it"
 }
