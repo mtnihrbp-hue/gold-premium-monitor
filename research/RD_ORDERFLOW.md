@@ -1,0 +1,246 @@
+# RD_ORDERFLOW: order flow, volume profile, the box's POC, AMD; and the 3-day line's chance
+
+R&D only, on branch `rd-orderflow` (cut from `sp-de` at 432090c). Nothing here touches production. Read-only on Neon.
+Asked by the main session on 2026-12-10 for the owner: can a delta volume profile of the gold funds, AMD and session
+liquidity, the order-flow package (footprint, cumulative delta, Time and Sales, a liquidity heat map) or a POC line
+beside the chart's box improve what the nightly message tells a reader? Track B was added the same day at the owner's
+request: can the 3-day line's flat 60% be replaced by a chance that varies and is right?
+
+**Registration.** Sections 1 to 4 (Track A) were committed before any outcome was computed. Section 5 (Track B) was
+committed after them, also before any outcome. Results go in section 6 and below, after the runs. A rule changed after
+registration is named there with its reason.
+
+## 0. The data (phase 0, 2026-12-10, probed from this workstation in Iran)
+
+| Idea | Free data | From | Reach | Resolution |
+|---|---|---|---|---|
+| The funds' trades (Time and Sales) | `Trade/GetTradeHistory/{ins}/{day}/{true,false}` | TSETMC, direct | every fund, 2017 on (Tala 2017-08-06: 50 trades) | each trade: second, price, volume. **No aggressor side** (`iSensVarP` empty) |
+| The funds' book (heat map) | `BestLimits/{ins}/{day}` | TSETMC, direct | 2017 on | the top 5 levels only, every change, to the second (Ayyar 2026-12-09: 60,041 changes, 11.6 MB) |
+| Who traded, inside the day | none in history | | | TSETMC keeps the individual / institutional split **daily only** (2017 on) |
+| The same, recorded live | the phone's `tsetmc_live` rows | Neon | 36 sessions, 2026-10-18 to 12-09 (29 whole) | every 15 min, 12:00-18:15; cumulative individuals' and institutions' buy and sell volume and counts, price, volume, value; the NAV every 30 min from 11-07. 15,025 rows, 5.5 MB |
+| 18K's volume | **none** | | | no platform and no tgju series carries volume |
+| 18K's time at price | tgju's daily OHLC | tgju | 2013-07 on (high differs from low on 92% of days since 2018) | daily |
+| World gold, volume | COMEX GC=F hourly | Yahoo, via Psiphon | 2024-07-21 on (730 days) | hourly bars with volume |
+| World gold, sessions | XAU/USD one-minute candles | Dukascopy, via Psiphon | 2016 confirmed, fetched from 2014-07 | one minute, tick volume |
+
+- A delta must be inferred. **Tick rule:** from the trades alone. **Quote rule:** each trade against the book at its
+  second, ambiguous inside one second.
+- The summarized trade form (consecutive fills of one order at one price and second merged) is a quarter of the full
+  form's size: Ayyar 3 MB a day in 2026, 0.5-0.8 MB in 2022-24, under 0.1 MB before 2021.
+- TSETMC's HTTP 500/502s are transient (they pass a second later). The latest session is not archived for a day or more.
+- TSETMC's snapshot history (`GetClosingPriceHistory`), behind the October minute bars, returns one row for recent days
+  (11-18, 12-09) and still serves older days. Minute bars from now on are built from trades.
+- The book is five levels deep. **A liquidity heat map of the funds is five levels deep**, and none exists for 18K.
+
+**Fetched for this study** (research/data/rd_of, git-ignored):
+- `rd_of_fetch_trades.py`: every session of Ayyar (from 2018-06) and Tala (from 2017-06) to the latest archived day,
+  summarized trades, signed by the tick rule and condensed per session: the day's OHLC, volume, value, buy, sell and
+  unsigned volume; one-minute bars (close, volume, buy, sell); volume at price in 0.1% steps by side; the value of
+  trades of 1B toman and more by side. Ayyar and Tala carry about three quarters of individuals' money in the funds.
+- `rd_of_fetch_world.py`: Dukascopy XAU/USD condensed to 15-minute bars, 2014-07 on; Yahoo's GC=F hourly bars.
+- A quote-rule sample (section 3, Q0): the full trades and the book on 40 sessions of each fund.
+
+## 1. The decision to serve, and the bars
+
+Does any measure tell us something about 18K's next 3 trading days, or the next fund week, beyond the record's base
+rates?
+- **3 days:** 60% closed higher; 90% closed above the floor of -1.11 x the calm daily volatility x root 3 (102.1, 111.2).
+- **A closed fund week, by its ticket-size zone:** sellers lead, 46% closed lower and 25% reached the low edge, against
+  38% and 21% for every week (100.3). On a week's third session the separation is gone (111.1).
+
+A measure that does not beat these **describes only**, and is called that.
+
+## 2. Common rules
+
+**18K.** tgju's geram18 daily close, high and low (research/data/tgju_more.json, to 2026-10-29), rows as tgju carries
+them (Thursdays included, 111.2). **The calm volatility** sigma_t: E-1b's daily forecast (calm_forecasts_b.json, X = ln
+sigma), known at t, to 2026-10-29. Outcomes that need sigma end there.
+
+**The outcomes:**
+- **3 days:** c = the close 3 tgju rows after t. *Higher:* c > c_t. *Above the floor:* ln(c / c_t) > -1.11 sigma_t root 3.
+- **The fund week:** Saturday to Wednesday with 3 or more sessions (15 of the 19 funds); the zone by the power rank
+  against the 52 weeks before (26 at least): sellers lead under 40, buyers lead 40 to 80, crowded 80 and over (89ae9f5;
+  rd_fund_week_classes.py; the seed, then Neon's `tsetmc` rows). *Closed:* from the close of the week's last session.
+  *Partial:* from the close of its third session, the zone from its first three. Over the next 7 calendar days:
+  *closed lower* (the last close on or before day + 7 is below c_0); *reached the low edge* (a close on or before day + 7
+  at or below c_0 exp(-1.11 sigma root 3)). As rd_fund_line_third_session.py.
+
+**Walk-forward.** Each test year 2018 to 2026 is fitted on the days (or weeks) whose outcome closed before 1 January of
+that year. A test year with fewer than 100 training days (30 weeks) is skipped and named.
+
+**The periods:** P1 2018-2020, P2 2021-2023, P3 2024-2026, as E-12 registered them (rd_forecast_e12.py). The brief
+quoted 2017-19 / 2020-23 / 2024-26; E-12's own split is the one used, so the results compare with it.
+
+**The models:**
+- **M0:** the training days' base rate.
+- **MX:** a logistic regression (L2, C = 1) on one measure: a ranked measure enters as rank / 100 - 0.5, a signal as
+  -1 / 0 / +1.
+- **For the week, nested:** MZ is the zone's training rate in each of its three cells (Laplace, +1 / +2); MZX is a
+  logistic regression on the two zone dummies and the measure.
+
+**The score:** the Brier score; skill = 1 - Brier(model) / Brier(reference), by period.
+
+**The pass mark (E-12's rule, 100.4):** skill of +2% or more in 2 of the 3 periods.
+- Daily: MX against M0.
+- Weekly: MZX against MZ, which is "beyond the zone". MZ against M0 is reported too: the zone's own out-of-sample record.
+- A pass in one period only is "describes only".
+- A period with fewer than 150 test days (30 test weeks) is reported as thin.
+
+**Robustness, reported, not deciding.** The partial rank correlation of the measure with the continuous move, after 18K's
+own last 1, 5 and 20 days (and the fund's own day or week return for a fund measure), with luck from 1,000 circular
+shifts (LESSONS_LEARNED 23).
+
+## 3. Track A, registered
+
+### H1. The POC of the box
+
+- **The box:** `caluclator/patterns.ranges` on tgju closes, unchanged (8+ closes within 6%, entered after a move of 8%).
+  **Its break:** `range_breaks` (the close after the range's last day, 0.5% beyond an edge); the flag counts as an up-break.
+  18K 2014-01 to 2026-10.
+- **Time at price (primary):** each box day's weight of 1 spread evenly over its tgju low..high in log price (a day with
+  high = low, or none, as a point at its close), clipped to the box's closes' low..high, in 0.25% bins. **The POC:** the
+  bin with the most weight (a tie goes to the bin nearer the box's middle), at its centre. **Variant (reported):** closes
+  only, the same bins.
+- **Depth:** f = the POC's distance from the broken edge over the box's height (0 at the broken edge, 1 at the far edge).
+- **Within the 20 tgju rows after the break:**
+  - *Return:* an up-break's low (a down-break's high) reaches the level.
+  - *Hold:* of the returns, in the 5 rows from the first touch, no close more than 1% through the level.
+- **Control (deciding):** the same rates for each break at another break's depth f (same direction), applied to its own
+  box. Depths are permuted across breaks 2,000 times; luck = the share of permutations at or above the POC's rate. This
+  keeps the distance the price must travel (LESSONS_LEARNED 20) and breaks the POC's link to its own box.
+- **Control (reported):** 200 uniform levels inside the same box.
+- **The halves:** breaks before 2021 and from 2021.
+- **Pass, "separates":** for return or hold, the POC's rate is 10 points or more above the permuted control, luck 2.5% or
+  less (two primary rules), and 5 points or more above it in each half.
+
+### H2. The funds' delta and their volume POC
+
+Ayyar and Tala, from the tick-signed trades.
+- **Delta share:** (buy value - sell value) / (buy + sell value) over both funds, value = volume x the fund's day VWAP,
+  unsigned volume left out. *Daily:* the day's, ranked in the trailing 250 sessions (100 at least). *Weekly:* the week's
+  sessions (closed: all of them; partial: the first three), ranked in the 52 weeks before (26 at least).
+- **POC gap:** each fund's close against the POC of its last 20 sessions' volume at price (`ladder`, 0.1% steps),
+  ln(close / POC). The two funds' gaps are value-weighted, then ranked as above.
+- **Tested:**
+  - daily, each measure: 3 days higher and above the floor, against M0;
+  - weekly, each measure, closed and partial weeks apart: closed lower and reached the low edge, MZX against MZ.
+- **Rules:** 2 measures x (2 daily + 2 closed + 2 partial) = 12.
+
+**Q0, the tick rule checked against the quote rule.** On 40 sessions of each fund, every 50th session from 2019, the full
+trades and the book are fetched.
+- **The quote rule:** a trade at or above the best ask is a buy, at or below the best bid a sell, inside them the tick
+  rule; the book as it stood at its last change before the trade's second. Sensitivity: the same second included.
+- **Reported:** the share of volume both rules sign alike; the correlation of their daily delta shares; the summarized
+  form's tick-rule delta against the full form's.
+- If the daily delta shares correlate under 0.7, the tick-rule delta is a weak stand-in, and H2 and H4 say so.
+
+**Proxy (reported only if it tracks).** The close location value x volume over all 19 funds' daily bars, 2017 on. If its
+weekly delta share correlates 0.8 or more with the tick-rule delta where both exist, H2's weekly test is repeated on it,
+reported, not deciding.
+
+### H3. AMD and session liquidity on world gold
+
+Dukascopy XAU/USD, 15-minute bars, 2014-07 to the latest day. Sessions in fixed UTC, not adjusted for summer time:
+- Asia 00:00-07:00;
+- London 07:00-13:00;
+- New York 13:00-20:00.
+
+**The sweep:**
+- *Up:* London's high above Asia's high, and London's last price back below Asia's high.
+- *Down:* London's low under Asia's low, and its last price back above it.
+- A day that swept both is left out.
+
+**AMD reads a sweep up as New York down, and a sweep down as New York up.** New York's move is its last price against
+London's last price.
+
+**H3a, New York's direction:**
+- the hit rate of the predicted direction, against the share of every day (same half) moving that way;
+- luck from 2,000 circular shifts of the signal over days;
+- halves: 2014-07 to 2019 and 2020 on.
+- **Pass:** 5 points or more above the baseline, luck 5% or less, and 3 points or more in each half.
+- Also reported: how often the sweep happens against the same days with their 15-minute moves shuffled (20 shuffles).
+
+**H3b, 18K's next Iranian day.** The signal of UTC day D (known at 16:30 Tehran) against:
+- 18K's next tgju row, up;
+- 3 days higher;
+- 3 days above the floor;
+
+each from D's tgju close. Scored by the Brier rule (MX of the signal against M0).
+
+**Rules:** 1 + 3 = 4.
+
+### H4. Footprint, Time and Sales, heat map
+
+On the funds (18K has no tape and no book).
+- **H4a, absorption at the extreme (footprint):**
+  - +1 when the bins within 0.2% of the day's low carry 5% or more of the day's volume, their delta share is -0.3 or
+    lower (sellers hit them), and the fund closes in the top half of its range: selling absorbed.
+  - -1 for the mirror at the high.
+  - The sign of Ayyar's and Tala's sum is the day's signal.
+- **H4b, delta divergence:**
+  - -1 when the fund closed up on the day with a negative delta share; +1 for the mirror.
+  - The sign of the two funds' sum is the signal.
+- **H4c, big prints (Time and Sales):** the tick-signed net value of trades of 1B toman and more, as a share of the
+  value both funds traded. Ranked like the delta: daily and weekly (closed and partial).
+- **Tested:**
+  - H4a and H4b: 3 days higher and above the floor, against M0.
+  - H4c: as H2 (daily against M0; weekly MZX against MZ).
+- **H4d, the heat map, is not tested.**
+  - TSETMC keeps five levels.
+  - The top of the book's information, its imbalance, was measured on all 696 sessions in October and describes only
+    (+0.07, luck 10%; section 24).
+  - Its walls deeper than five levels do not exist in any free history.
+  - Recorded as "not testable with free data". Collectable forward by the phone at about 12 MB a session for Ayyar,
+    and none of it is 18K's.
+- **Rules:** H4a 2, H4b 2, H4c 6 = 10.
+
+### Re-tests of October's results, out of sample
+
+Each on data the October runs did not see.
+
+**R24, the funds' close against their 20-day volume POC (section 24).**
+- **October:** Ayyar +0.16 (luck 8%), Tala +0.29 (luck 0%) at 20 days; Tala +0.19 at 5 days. From minute bars,
+  2023-10 to 2026-10-04.
+- **Re-run:** rd_fund_intraday.py's `value_area` (0.25% bins, 70%) on minute bars rebuilt from the trades. The same
+  partial correlation (after 18K's last 1, 5 and 20 days and the fund's day), luck from 1,000 circular shifts.
+- **The unseen span:** 2018-01 to 2023-09 and 2026-10-05 to the data's end.
+- **Verdict per fund at 20 days:**
+  - *replicates:* the October sign, luck 5% or less;
+  - *weakens:* the October sign, luck over 5%;
+  - *fails:* the other sign.
+- 5 days reported.
+- **Checked first:** the rebuilt gap against October's on the overlap (correlation reported).
+
+**R11, the value area's edges as support and resistance (section 11).**
+- **October:** the value area low held as support and as resistance 6 to 18 points more often than a level with no
+  history. 2019-06 to 2026-10, all funds' value over 18K's daily range, 120 days, 1% bins.
+- **Re-run:** rd_volume_profile.py's rules unchanged, on 2017-12 to 2019-05, the span it did not use.
+- **Replicates:** the edge is +5 points or more, for support and for resistance (2 rules).
+
+**R25, AMD and sweeps in the funds' sessions (section 25).**
+- **October:** AMD on 1.3% / 2.3% of days against 9.9% / 9.6% shuffled; continuation 42% / 42% against 53% / 55%;
+  sweeps of yesterday's high or low at the shuffled rate, 12.6%.
+- **Re-run:** rd_amd.py's rules unchanged (sessions with 90 or more minutes) on minute bars rebuilt from trades,
+  2018-01 to 2023-09 and 2026-10-05 on.
+- **Replicates:**
+  - AMD at half the shuffled rate or less;
+  - continuation 5 points or more under shuffled;
+  - sweeps within 2 points of shuffled.
+- 3 claims x 2 funds = 6 rules.
+
+## 4. The count of rules
+
+- **Track A, deciding:**
+  - H1 2, H2 12, H3 4, H4 10, R24 2, R11 2, R25 6: **38**;
+  - reported, not deciding: H1's variant and uniform control, robustness correlations, the proxy, 5-day R24.
+- **October's three sections, already tried:** about 167.
+  - §11: 4 levels x 2 sides x 2 spans = 16.
+  - §24: 11 measures x 6 targets x 2 funds = 132; the book 3; the platforms' next hour 1; big tickets 1.
+  - §25: 5 day types x 2 funds + 2 sweeps x 2 funds = 14.
+- **The record's own count before them:** 115 at section 78, then E-11 and E-12's models.
+- **What chance alone would do:** with 38 rules, about two pass marks would be met by chance if none held. A pass is a
+  candidate for the forward test, not a result for a message.
+
+## 5. Track B: the 3-day line's chance (registered after Track A, before any outcome)
+
+*Registered in the next commit.*
