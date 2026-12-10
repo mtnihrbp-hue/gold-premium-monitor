@@ -577,7 +577,7 @@ fetcher after its current file.
 | Q0 | to redo on the verified files | `rd_of_q0_quote_rule.py` |
 | H2, H4, R24 | to run on the quote-rule delta | `rd_of_h2_h4.py` |
 | R25 | to run on the full trades' minute bars | `rd_of_r25_amd.py` |
-| Track C (3-hour /prediction) | feasibility, registered in `RD_PREDICTION.md` | `rd_pr_*.py` |
+| Track C (3-hour /prediction) | done (`RD_PREDICTION.md` sections 5-7): direction and news describe only, the range not held in P3 | `rd_pr_neon.py` (Neon cache, `research/data/rd_pr/`), `rd_pr_three_hour.py` |
 
 ### 7.3 The next steps, in order
 1. Wait for `research/data/rd_of/DOWNLOADS_DONE`; report its counts (per fund and kind: expected, saved, missing with
@@ -589,7 +589,7 @@ fetcher after its current file.
 4. H2, H4, R24 (pointing `rd_of_trades` at `quote_{ins}.json`) and R25, as registered; the switch from the tick rule
    to the quote rule is a method change made before any of their results (6.6).
 5. b3 if a daily measure passes: `python research/rd_of_b_three_day.py research/data/rd_of/b3_measure.json`.
-6. Sections 6.6 onward, commit, push; then finish Track C.
+6. Sections 6.6 onward, commit, push.
 
 ### 7.4 STOP and CONTINUE
 - **STOP:** create `research/data/rd_of/STOP`; the parts exit after their current file and the finisher logs "stopped
