@@ -320,7 +320,7 @@ def _collect_room_inputs(now=None):
         session.close()
 
 
-WRITE_BACK_KINDS = ("reading", "observation", "candles", "news", "forecast")
+WRITE_BACK_KINDS = ("reading", "observation", "candles", "news", "forecast", "message")
 
 
 def _write_back_kinds(config=None):
@@ -892,7 +892,8 @@ def _paper_run(markets, signal_state, now):
     """The PAPER portfolio's run (SP-D, SP_D_HANDOFF.md sections 9-10): evaluate the four
     accounts, trade where the contract allows, push the brave analyst's trades, and from
     21:00 write the day's report. Never raises: a hypothetical account must not cost the
-    run its push, recap or history."""
+    run its push, recap or history. Returns the day's chart as sent, for the nightly
+    message's record ({"png", "accepted"}), or None."""
     from analysis import paper
     from analysis.direction import GOLD, load_series
     from alerts.telegram_paper import build_trade_message, send_paper
@@ -903,6 +904,7 @@ def _paper_run(markets, signal_state, now):
     session = get_session()
     if session is None:
         return
+    night_chart = None
     try:
         accounts = ensure_paper_accounts(session, paper.ACCOUNTS, paper.START_CASH_IRR, paper.VENUE_LABEL, now)
         day = local_date(now)
@@ -994,12 +996,14 @@ def _paper_run(markets, signal_state, now):
                 print(f"PAPER {name}: {action} ({reason})" + (f" -- {found}" if found else ""))
 
         if local_now(now).hour >= paper.REPORT_HOUR:
-            _paper_report(session, accounts, day, quote, sig, now, view=view, fund=(fund_day, fund_price, fund_estimated))
+            night_chart = _paper_report(session, accounts, day, quote, sig, now, view=view,
+                                        fund=(fund_day, fund_price, fund_estimated))
     except Exception as e:
         session.rollback()
         print(f"PAPER failed: {e}")
     finally:
         session.close()
+    return night_chart
 
 
 def _quant_view(session, accounts, close, day):
@@ -1230,11 +1234,10 @@ def _paper_report(session, accounts, day, quote, sig, now, view=None, fund=(None
         # the words go in the nightly message (SP_D_HANDOFF.md 104.5, 105.4); the chart stays, as its own photo
         from alerts.telegram import _send_photo
         png = _paper_chart(session, front, sell)
-        if png:
-            _send_photo(png, f"18K daily · {persian_day(day)}")
+        accepted = bool(_send_photo(png, f"18K daily · {persian_day(day)}")) if png else False
         print(f"PAPER report stored: {holding} g + {units:,.0f} {paper.FUND} units + {cash:,.0f} cash at {sell:,.0f} ({venue}), "
               f"chart {'yes' if png else 'no'}")
-        return
+        return {"png": png, "accepted": accepted} if png else None
     hold = lines.get(paper.HOLD)
     if front_name == paper.ROOM:
         text = build_room_report_message(day, venue, sell, note, holding, units, fund_price, fund_estimated, value,
@@ -1673,7 +1676,41 @@ def _record_nightly(view, now):
         print(f"NIGHTLY: the record failed: {e}")
 
 
-def _nightly_run(markets, world, usd, now, state, config=None):
+def _keep_night(now, text, sent, chart):
+    """What the reader was sent at night, kept in Neon with its chart, refused or not (SP_D_HANDOFF.md 116.3, 117).
+    `sent`: send_nightly's answer. Held in the spool when Neon is out of reach. Never raises, and prints lengths
+    only: neither the text nor the picture, nor a database error that could quote them."""
+    try:
+        from database.repository import save_nightly_message
+        from persistence import spool
+        from timeutil import local_date
+
+        png = (chart or {}).get("png")
+        row = {"local_date": local_date(now), "sent_at": datetime.utcnow(), "accepted": bool(sent),
+               "telegram_message_id": sent if type(sent) is int else None, "text": text, "chart_png": png,
+               "chart_accepted": (chart or {}).get("accepted")}
+        size = f"{len(text)} characters, chart {len(png or b'')} bytes"
+        session = get_session()
+        if session is None:
+            print(f"NIGHTLY: no database session; the message not kept ({size})")
+            return
+        try:
+            written = save_nightly_message(session, **row)
+            print(f"NIGHTLY: the message {'kept' if written else 'already kept'} ({size})")
+        except Exception as e:
+            session.rollback()
+            if spool.unreachable(e):
+                held = spool.hold("message", row)
+                print(f"NIGHTLY: the database is out of reach; the message {'held' if held else 'not held'} ({size})")
+            else:
+                print(f"NIGHTLY: the message not kept: {type(e).__name__}")
+        finally:
+            session.close()
+    except Exception as e:  # noqa: BLE001 -- the record must not cost the run
+        print(f"NIGHTLY: the message not kept: {type(e).__name__}")
+
+
+def _nightly_run(markets, world, usd, now, state, config=None, chart=None):
     """The one nightly message, once per Tehran day from 21:00, kept in state.json with the ceasefire's odds for
     tomorrow's "(was ...)", under the LENS's key so the odds carry over. Never raises."""
     try:
@@ -1688,7 +1725,10 @@ def _nightly_run(markets, world, usd, now, state, config=None):
         if kept.get("date") == day:
             return
         view = _nightly_view(markets, world, usd, now, previous_odds=kept.get("odds"))
-        if not send_nightly(build_nightly_message(view)):
+        text = build_nightly_message(view)
+        sent = send_nightly(text)
+        _keep_night(now, text, sent, chart)
+        if not sent:
             # unmarked and unrecorded: the day's next scheduled run, if there is one, sends it
             print(f"::warning title=NIGHTLY::the message of {day} was not accepted by Telegram; the day is not marked sent")
             return
@@ -2223,9 +2263,9 @@ def main():
         _keep_funds_reading(state, now)
         _chart_pulse(now, state)
         _direction_precompute(markets, signal_state, now)
-        _paper_run(markets, signal_state, now)
+        night_chart = _paper_run(markets, signal_state, now)
         if _nightly_on(config):
-            _nightly_run(markets, world, usd, now, state, config)
+            _nightly_run(markets, world, usd, now, state, config, night_chart)
         else:
             _evening_fallback(markets, now, state)
             _lens_run(markets, world, usd, now, state, config)

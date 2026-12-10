@@ -12,6 +12,7 @@ Only an unreachable database is held: a row the database rejects would be reject
 (tests, local runs), nothing is held.
 """
 
+import base64
 import json
 import os
 import time
@@ -42,6 +43,8 @@ def _encode(value):
         return {"__datetime__": value.isoformat()}
     if isinstance(value, date):
         return {"__date__": value.isoformat()}
+    if isinstance(value, bytes):
+        return {"__bytes__": base64.b64encode(value).decode("ascii")}
     raise TypeError(f"{type(value).__name__} cannot be held")
 
 
@@ -50,11 +53,14 @@ def _decode(obj):
         return datetime.fromisoformat(obj["__datetime__"])
     if "__date__" in obj:
         return date.fromisoformat(obj["__date__"])
+    if "__bytes__" in obj:
+        return base64.b64decode(obj["__bytes__"])
     return obj
 
 
 def hold(kind, payload):
-    """Keep one write for later: "reading", "observation", "candles" or "news". True when held."""
+    """Keep one write for later: "reading", "observation", "candles", "news", "forecast" or "message". True when
+    held."""
     path = _path()
     if path is None:
         return False

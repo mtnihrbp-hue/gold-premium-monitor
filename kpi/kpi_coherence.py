@@ -2128,8 +2128,9 @@ class KPICoherence(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "config.json"),
                   encoding="utf-8") as f:
             # confirmed by the owner on 2026-10-30: readings, observations and daily inputs; news held (73)
-            self.assertEqual(json.load(f)["spool"]["write_back"], ["reading", "observation", "candles", "forecast"])
-        self.assertEqual(main._write_back_kinds(), {"reading", "observation", "candles", "forecast"})
+            self.assertEqual(json.load(f)["spool"]["write_back"],
+                             ["reading", "observation", "candles", "forecast", "message"])
+        self.assertEqual(main._write_back_kinds(), {"reading", "observation", "candles", "forecast", "message"})
         folder = tempfile.mkdtemp()
         os.environ["RECORD_SPOOL_FILE"] = os.path.join(folder, "spool.jsonl")
         self.addCleanup(os.environ.pop, "RECORD_SPOOL_FILE", None)

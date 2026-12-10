@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import Column, Integer, SmallInteger, String, Numeric, Date, DateTime, ForeignKey, Text, JSON, Index, UniqueConstraint, Boolean, CheckConstraint, text
+from sqlalchemy import Column, Integer, SmallInteger, String, Numeric, Date, DateTime, ForeignKey, Text, JSON, Index, UniqueConstraint, Boolean, CheckConstraint, BigInteger, LargeBinary, text
 from sqlalchemy.sql import func
 
 from database.connection import Base
@@ -440,6 +440,29 @@ class NightlyForecast(Base):
 
     __table_args__ = (
         UniqueConstraint("local_date", "forecaster", name="uq_nightly_forecasts_day"),
+    )
+
+
+class NightlyMessage(Base):
+    """The 21:00 NIGHT message as sent, with its chart (SP_D_HANDOFF.md sections 116.3 and 117).
+
+    One row per Tehran day; a pull writes none. `accepted` is Telegram's answer to the first part: a refused send
+    keeps its row. `sent_at` is UTC. sql/neon_migration_nightly_messages.sql.
+    """
+
+    __tablename__ = "nightly_messages"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    local_date = Column(Date, nullable=False)
+    sent_at = Column(DateTime, nullable=False)
+    accepted = Column(Boolean, nullable=False)
+    telegram_message_id = Column(BigInteger, nullable=True)
+    text = Column(Text, nullable=False)
+    chart_png = Column(LargeBinary, nullable=True)
+    chart_accepted = Column(Boolean, nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("local_date", name="uq_nightly_messages_day"),
     )
 
 

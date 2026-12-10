@@ -258,6 +258,23 @@ class KPIPaper(unittest.TestCase):
         self.assertTrue(self.charts and self.charts[0][1:4] == b"PNG", "the report carries its chart")
         s.close()
 
+    def test_13c_the_nights_chart_is_handed_to_the_message(self):
+        """SP_D_HANDOFF.md 116.3: the chart kept with the message is the one sent, built once."""
+        import alerts.telegram as tg
+        main, _ = self._db()
+        self.addCleanup(setattr, tg, "_send_photo", tg._send_photo)
+        self.addCleanup(setattr, main, "_nightly_on", main._nightly_on)
+        pngs = []
+        tg._send_photo = lambda png, caption: pngs.append(png) or 321
+        main._nightly_on = lambda config=None: True
+        chart = main._paper_run(_markets(), _State(), datetime(2026, 10, 4, 17, 31))     # 21:01 Tehran
+        self.assertEqual(len(pngs), 1)
+        self.assertEqual(chart, {"png": pngs[0], "accepted": True})
+        self.assertIsNone(main._paper_run(_markets(), _State(), datetime(2026, 10, 4, 17, 45)), "the report runs once")
+        source = inspect.getsource(main.main)
+        self.assertIn("night_chart = _paper_run(markets, signal_state, now)", source)
+        self.assertIn("_nightly_run(markets, world, usd, now, state, config, night_chart)", source)
+
     def test_13b_the_quant_engine(self):
         from analysis import quant
         self.assertEqual(quant.growth_share(0.002, 0.0004), 1.0, "mu/sigma^2 = 5, capped at 1")

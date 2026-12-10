@@ -1610,7 +1610,11 @@ def spool_writers(session, entries):
     def forecast(session, p):
         save_nightly_forecast(session, commit=False, **p)
 
-    return {"reading": reading, "observation": observation, "candles": candles, "news": news, "forecast": forecast}
+    def message(session, p):
+        save_nightly_message(session, commit=False, **p)
+
+    return {"reading": reading, "observation": observation, "candles": candles, "news": news, "forecast": forecast,
+            "message": message}
 
 
 # -- the nightly message's forecasts (SP_D_HANDOFF.md section 109) ------------------------------
@@ -1651,6 +1655,30 @@ def nightly_prices(session, after, through):
             session.query(NightlyForecast.local_date, NightlyForecast.base_price)
             .filter(NightlyForecast.forecaster == "three_day", NightlyForecast.local_date > after,
                     NightlyForecast.local_date <= through)}
+
+
+def save_nightly_message(session, local_date, sent_at, accepted, text, telegram_message_id=None, chart_png=None,
+                         chart_accepted=None, commit=True):
+    """The NIGHT message of one Tehran day (SP_D_HANDOFF.md sections 116.3, 117). A day already stored changes only
+    for a later attempt that Telegram accepted; the stored chart stays when that attempt carried none. True when
+    written."""
+    from database.models import NightlyMessage
+
+    values = {"sent_at": sent_at, "accepted": accepted, "telegram_message_id": telegram_message_id, "text": text}
+    if chart_png is not None:
+        values.update(chart_png=chart_png, chart_accepted=chart_accepted)
+    # not the whole row: the stored chart is never read back by the run (Neon's transfer, SP_D_HANDOFF.md 34)
+    found = (session.query(NightlyMessage.id, NightlyMessage.sent_at)
+             .filter(NightlyMessage.local_date == local_date).first())
+    if found is None:
+        session.add(NightlyMessage(local_date=local_date, **values))
+    elif accepted and sent_at >= found.sent_at:
+        session.query(NightlyMessage).filter(NightlyMessage.id == found.id).update(values, synchronize_session=False)
+    else:
+        return False
+    if commit:
+        session.commit()
+    return True
 
 
 def index_gap_on(session, day, index_name):

@@ -99,6 +99,9 @@ class TestTelegramRetry(unittest.TestCase):
         self.assertEqual(self.send([(502, {}), down, (200, {})]), (True, 3, [2, 5]))
         self.assertEqual(self.send([(500, {}), (500, {}), (500, {})]), (False, 3, [2, 5]))
 
+    def test_the_accepted_messages_id(self):
+        self.assertEqual(self.send([(200, {"ok": True, "result": {"message_id": 812}})]), (812, 1, []))
+
     def test_what_is_not_tried_again(self):
         slow = telegram.requests.exceptions.ReadTimeout("no answer")        # may have arrived
         self.assertEqual(self.send([(400, {})]), (False, 1, []))

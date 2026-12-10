@@ -36,9 +36,18 @@ def _retry_after(response):
         return None
 
 
-def _post(method: str, what: str, **kwargs) -> bool:
-    """One Telegram request, tried twice more on 429 (after its retry_after), 5xx and a failed connection. True only
-    on 2xx. A read timeout is not tried again: Telegram may already have the message. An exception is printed by its
+def _message_id(response):
+    """Telegram's id of the message it accepted, or None when the answer names none."""
+    try:
+        value = response.json()["result"]["message_id"]
+    except Exception:
+        return None
+    return value if type(value) is int and value > 0 else None
+
+
+def _post(method: str, what: str, **kwargs):
+    """One Telegram request, tried twice more on 429 (after its retry_after), 5xx and a failed connection. On 2xx the
+    message's id, or True when the answer names none; otherwise False. A read timeout is not tried again: Telegram may already have the message. An exception is printed by its
     type alone, because its text carries the URL and the URL carries the token."""
     url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/{method}"
     for attempt in range(len(RETRY_PAUSES) + 1):
@@ -54,7 +63,7 @@ def _post(method: str, what: str, **kwargs) -> bool:
             status = response.status_code
             if 200 <= status < 300:
                 print(f"TELEGRAM OK: {what.lower()} sent to chat {TELEGRAM_CHAT_ID}")
-                return True
+                return _message_id(response) or True
             error, again = f"HTTP {status}: {response.text}", status == 429 or status >= 500
             if status == 429:
                 wait = _retry_after(response)
@@ -65,8 +74,8 @@ def _post(method: str, what: str, **kwargs) -> bool:
     return False
 
 
-def _send(text: str) -> bool:
-    """True when Telegram accepted the message."""
+def _send(text: str):
+    """Truthy when Telegram accepted the message: its id, or True. False otherwise."""
     if not TELEGRAM_BOT_TOKEN:
         print("TELEGRAM SKIP: TELEGRAM_BOT_TOKEN not set", file=sys.stderr)
         return False
@@ -77,7 +86,7 @@ def _send(text: str) -> bool:
     return _post("sendMessage", "MESSAGE", json=payload, timeout=15)
 
 
-def _send_photo(png: bytes, caption: str = "") -> bool:
+def _send_photo(png: bytes, caption: str = ""):
     """A PNG with an HTML caption (Telegram allows 1,024 characters of caption)."""
     if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
         print("TELEGRAM SKIP: token or chat not set", file=sys.stderr)

@@ -26,7 +26,7 @@ from alerts import telegram_nightly as tn  # noqa: E402
 from alerts import telegram_pulse  # noqa: E402
 from analysis import nightly  # noqa: E402
 from database import repository as repo  # noqa: E402
-from database.models import Base, MarketSnapshot, NightlyForecast, PlatformPrice  # noqa: E402
+from database.models import Base, MarketSnapshot, NightlyForecast, NightlyMessage, PlatformPrice  # noqa: E402
 
 TUESDAY = date(2026, 11, 10)          # 19 Aban: Sat 11-07, Sun 11-08 and Mon 11-09 are its week's sessions
 WEDNESDAY = date(2026, 11, 11)
@@ -368,6 +368,106 @@ class TheRecord(unittest.TestCase):
         self.assertIsNone(repo.index_gap_on(s, date(2026, 11, 8), "WallGold"))
 
 
+class TheMessagesKept(unittest.TestCase):
+    """SP_D_HANDOFF.md sections 116.3 and 117: every NIGHT message as sent, with its chart, one row a Tehran day."""
+
+    AT_2100 = datetime(2026, 11, 10, 17, 35)                 # UTC: 21:05 Tehran
+    PNG = b"\x89PNG\r\n\x1a\n" + bytes(range(256))
+    TEXT = "<b>NIGHT</b>\n\n" + "a" * tn.MESSAGE_LIMIT + "\n\nthe end · ۱۹"
+
+    def night(self, answer, chart=None, make=None, state=None):
+        """One 21:00 run's nightly part, Telegram answering `answer`; returns (the database, the parts sent)."""
+        import io
+        from contextlib import redirect_stdout
+        import main
+        if make is None:
+            engine = create_engine("sqlite:///:memory:")
+            Base.metadata.create_all(engine)
+            make = sessionmaker(bind=engine)
+        sent = []
+        real = (main.get_session, main._nightly_view, main._record_nightly, tn.build_nightly_message, tn._send)
+        try:
+            main.get_session = make
+            main._nightly_view = lambda *a, **k: {"odds_state": {}, "three_day": None, "funds": None, "room": None}
+            main._record_nightly = lambda view_, now_: None
+            tn.build_nightly_message = lambda v: self.TEXT
+            tn._send = lambda text: sent.append(text) or answer
+            with redirect_stdout(io.StringIO()) as out:
+                main._nightly_run({}, None, None, self.AT_2100, {} if state is None else state,
+                                  {"nightly": {"send": True}}, chart)
+        finally:
+            main.get_session, main._nightly_view, main._record_nightly, tn.build_nightly_message, tn._send = real
+        self.assertNotIn("the end", out.getvalue(), "the message is never printed")
+        self.assertNotIn("PNG", out.getvalue(), "nor the picture")
+        return make, sent
+
+    def rows(self, make):
+        with make() as s:
+            return [(r.local_date, r.accepted, r.telegram_message_id, r.text, r.chart_png, r.chart_accepted)
+                    for r in s.query(NightlyMessage)]
+
+    def test_32_the_text_as_sent_and_the_charts_bytes(self):
+        make, sent = self.night(4711, {"png": self.PNG, "accepted": True})
+        self.assertGreater(len(sent), 1, "a message sent in parts is kept whole")
+        self.assertEqual("\n\n".join(sent), self.TEXT, "the parts joined are the text kept")
+        self.assertEqual(self.rows(make), [(TUESDAY, True, 4711, self.TEXT, self.PNG, True)])
+
+    def test_33_a_refused_send_is_kept(self):
+        make, _ = self.night(False, {"png": self.PNG, "accepted": False})
+        self.assertEqual(self.rows(make), [(TUESDAY, False, None, self.TEXT, self.PNG, False)])
+
+    def test_34_a_day_changes_only_for_a_later_accepted_attempt(self):
+        make, _ = self.night(False, {"png": self.PNG, "accepted": True})
+        self.night(False, None, make)
+        self.night(99, None, make)                          # the report ran once: no chart on the later run
+        self.assertEqual(self.rows(make), [(TUESDAY, True, 99, self.TEXT, self.PNG, True)])
+        self.night(False, {"png": b"x", "accepted": False}, make)
+        self.assertEqual(self.rows(make), [(TUESDAY, True, 99, self.TEXT, self.PNG, True)])
+        with make() as s:                                   # an older attempt, written back late, changes nothing
+            self.assertFalse(repo.save_nightly_message(s, TUESDAY, datetime(2000, 1, 1), True, "old"))
+
+    def test_35_held_while_neon_is_out_of_reach_and_written_back(self):
+        import tempfile
+        from sqlalchemy.exc import OperationalError
+        from persistence import spool
+
+        class Refused:
+            def query(self, *a):
+                raise OperationalError("select", {"text": "the end"}, Exception("refused"))
+
+            def rollback(self):
+                pass
+
+            close = rollback
+
+        folder = tempfile.mkdtemp()
+        os.environ["RECORD_SPOOL_FILE"] = os.path.join(folder, "spool.jsonl")
+        self.addCleanup(os.environ.pop, "RECORD_SPOOL_FILE", None)
+        self.night(False, {"png": self.PNG, "accepted": True}, Refused)
+        self.night(55, None, Refused)
+        held = spool.held()
+        self.assertEqual([e["kind"] for e in held], ["message", "message"])
+        self.assertEqual(held[0]["payload"]["chart_png"], self.PNG)
+        engine = create_engine("sqlite:///:memory:")
+        Base.metadata.create_all(engine)
+        make = sessionmaker(bind=engine)
+        with make() as s:
+            self.assertEqual(spool.flush(s, repo.spool_writers(s, held), held), (2, 0, 0))
+        self.assertEqual(self.rows(make), [(TUESDAY, True, 55, self.TEXT, self.PNG, True)])
+
+    def test_36_the_model_is_the_migrations_table(self):
+        with open(os.path.join(ROOT, "sql", "neon_migration_nightly_messages.sql"), encoding="utf-8") as f:
+            sql = f.read()
+        body = sql[sql.index("CREATE TABLE IF NOT EXISTS nightly_messages ("):]
+        body = body[:body.index("\n);")]
+        columns = re.findall(r"^    (\w+) (?:SERIAL|DATE|TIMESTAMP|BOOLEAN|BIGINT|TEXT|BYTEA)\b(.*?),?$", body, re.M)
+        table = NightlyMessage.__table__
+        self.assertEqual([name for name, _ in columns], [c.name for c in table.columns])
+        for name, rest in columns:
+            self.assertEqual(table.columns[name].nullable, "NOT NULL" not in rest and "PRIMARY KEY" not in rest, name)
+        self.assertIn("uq_nightly_messages_day", [c.name for c in table.constraints])
+
+
 class TheSwitch(unittest.TestCase):
     def source(self):
         with open(os.path.join(ROOT, "src", "main.py"), encoding="utf-8") as f:
@@ -470,9 +570,11 @@ class TheSwitch(unittest.TestCase):
     def test_30_the_record_is_on_the_write_back_list(self):
         import json
         import main
-        self.assertIn("forecast", main.WRITE_BACK_KINDS)
         with open(os.path.join(ROOT, "config", "config.json"), encoding="utf-8") as f:
-            self.assertIn("forecast", json.load(f)["spool"]["write_back"])
+            on = json.load(f)["spool"]["write_back"]
+        for kind in ("forecast", "message"):
+            self.assertIn(kind, main.WRITE_BACK_KINDS)
+            self.assertIn(kind, on)
 
     def test_31_nothing_compares_a_rounded_threshold(self):
         with open(os.path.join(ROOT, "src", "analysis", "nightly.py"), encoding="utf-8") as f:
