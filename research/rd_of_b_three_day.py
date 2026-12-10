@@ -26,7 +26,8 @@ d, o, h, lo, c = cm.g18()
 n = len(d)
 sig = cm.calm_sigma(d)
 higher, above, move = cm.three_day(c, sig)
-panel = {r["date"]: r for r in cm.load_json("panel.json")["rows"]}
+panel = {r["date"]: r for r in cm.load_json(os.path.join("rd_dm", "panel_corrected.json") if cm.CORRECTED
+                                            else "panel.json")["rows"]}
 P = [panel.get(x.isoformat(), {}) for x in d]
 usd = np.array([float(p["usd"]) if p.get("usd") else np.nan for p in P])
 teth = np.array([float(p["tether"]) if p.get("tether") else np.nan for p in P])
@@ -126,8 +127,9 @@ def b2():
     y = np.full(n, np.nan)
     for i in range(n - 41):
         y[i] = float(np.nanmin(g[i + 2:i + 42]) / g[i + 1] - 1 <= -0.10)
-    r3 = np.array([(fr.get(x.isoformat()) or {}).get("R3", np.nan) or np.nan for x in d], dtype=float)
-    m0 = np.array([(fr.get(x.isoformat()) or {}).get("M0", np.nan) or np.nan for x in d], dtype=float)
+    key = lambda x: cm.LABEL.get(x, x.isoformat()) if cm.CORRECTED else x.isoformat()   # keyed by tgju's label
+    r3 = np.array([(fr.get(key(x)) or {}).get("R3", np.nan) or np.nan for x in d], dtype=float)
+    m0 = np.array([(fr.get(key(x)) or {}).get("M0", np.nan) or np.nan for x in d], dtype=float)
     for name, a, b in ((("2018-19"), date(2018, 1, 1), date(2019, 12, 31)), ("2020-23", date(2020, 1, 1), date(2023, 12, 31)),
                        ("2024-", date(2024, 1, 1), date(2100, 1, 1))):
         sel = [i for i in range(n) if a <= d[i] <= b and np.isfinite(y[i])]
