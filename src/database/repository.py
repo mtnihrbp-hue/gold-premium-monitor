@@ -189,9 +189,9 @@ def get_premium_momentum_context(current_premium, session):
 
 def _label_premium_diff(diff):
     """Return (label, emoji) for a premium difference."""
-    if diff < -0.05:
+    if diff < -UNCHANGED_DEADBAND_PP:
         return "Discount Deepening", "▼"
-    elif diff > 0.05:
+    elif diff > UNCHANGED_DEADBAND_PP:
         return "Premium Expanding", "▲"
     else:
         return "Stable", "→"
