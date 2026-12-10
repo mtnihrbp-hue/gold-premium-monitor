@@ -103,6 +103,7 @@ SP-De  the quant fit, the room alert at 3 and its  section 35 on    branch sp-de
                                                                    116 the engineering wing; a 3-hour prediction to explore; the nightly messages to keep; the path recorded
                                                                    117 the nightly messages kept: the table applied
                                                                    118 the engineering batch merged (v1.51safe); tgju's dailies a day early; Track C
+                                                                   119 architecture review: on the path, the detours, the decisions
        member, the LLM member
 ```
 
@@ -10999,3 +11000,72 @@ The merge the owner ordered on 11-10 was not done (112), and nothing else was co
 - The raw download in round 3 (round 2's verification found gaps).
 - Both assistants resumed: R&D on the offset recheck, then H3, Track D and the order-flow analysis; engineering on CLAUDE.md's facts and the morning's checks.
 - Production idle until 06:00.
+
+## 119. Architecture review: are we on the path? (2026-12-11, after the usage reset)
+
+**The owner, 2026-12-10:** "we should zoom out and review the overall architecture to see if we on the right track pad, and not detouring", and "any thing violating our rules, should come to desk and discussed". Read-only review; nothing changed. **NEON MIGRATION REQUIRED = NO.**
+
+### 119.1 Production: on track
+
+- **`main` at a08b3fd (v1.51safe before):** 500 scheduled and pulled runs from 11-10 to 12-09 all successful (113.2), and the runs since.
+- **Budget:** transfer about 0.58 GB a month against 5 GB (E0-2's 1.5: met). Storage 96 MB, growing by the news and, from 12-11, about 3.3 MB a month of kept NIGHTs.
+- **The messages:**
+  - UPDATE: the discount on WallGold;
+  - DIRECTION: still its old content;
+  - NIGHT at 21:00, with the 3-day line at a flat 60% and its note since 12-10;
+  - /Analyze pulls NIGHT;
+  - the pulse, the flag only;
+  - SERVICE and Status.
+  The deep-discount push is off and the BUY alert parked.
+- **Still to confirm (118.1):** the 06:00 run under the read-only token, the forward test's line with the calm repair, and the first kept NIGHT at 21:00.
+
+### 119.2 The messages against the evidence
+
+- **Stands on evidence:**
+  - the discount (a fact);
+  - the 3-day floor's 90%, which held 90.7% out of sample on corrected dates (118.3, item 5);
+  - the 60%, printed as a past rate.
+- **Does not, after 118.3:** the funds' line's rates on closed-week nights. The owner decides tonight.
+- **Not yet checked:** the pulse's printed record ("14 of 19 past flags", the box breaks' records, `patterns.FLAG_RECORD` and `RECORD`, section 37.4). It was measured on tgju's 18K alone, so the date shift does not touch it. But tgju's Thursday filler rows (before 2023-10) and its revisions of past closes (291 of 3,518 days between two fetches) can move box and flag detection. To recheck.
+- **DIRECTION** still prints its old content; its revamp as WHEN (104.5) has not started.
+- **UPDATE as WHERE** is parked with the fee table (owner, 12-10).
+
+### 119.3 The plan of 69.2, where it stands
+
+| Stage | State |
+|---|---|
+| SP-E0, the return | done, except A1/A2 (the webhook secret and tokens), parked by the owner |
+| SP-Ea, collection | the index met (WallGold 99.6%), the budget met, the phone's heartbeat met, Tether collected; the fee table parked; C1's contracts and C4's freshness not reviewed since 11-08 |
+| SP-Eb, the model | Eb-1's harness done 12-10; **Eb-5 at the owner's -35% is due 12-13 and has not started**; the room on the harness has not started |
+| SP-Ec, the surfaces | NIGHT and ANALYZE done; UPDATE parked; DIRECTION not started |
+| SP-Ed, the forward test and users | the forward test runs, but may end on 2027-06-21 with no trade and so no verdict (the audit's F14); users parked |
+
+### 119.4 Detours
+
+1. **The direction research is now the main effort and is open-ended.** Tracks A to E (order flow, the 3-hour study, the data map, the intraday prediction) were asked for by the owner. Track D's data work is sound: it has already found two real defects in the record (118.3, the revised closes). But every test so far finds direction unforecastable from the data held, and the one separation found (the funds' zone) fell on corrected dates. **Proposal: a stop rule.** Register Track E with an end date. If no input passes E-12's rule by then, the direction work stops, and the effort goes to what is forecastable (the size of the move, the fall risk) and to the surfaces.
+2. **The plan's own model verdict waits behind it.** Eb-5 (due 12-13) and the room on the harness are queued after Tracks D and E. **Proposal:** Eb-5 first, and the pulse's record recheck with it.
+3. **The RSS news** (news_events, about 400 rows a day, labels constant by event type, 118.2) feeds no line a reader sees, as traced: the snapshot's news context and the parked analysis parts. NIGHT's event block reads the Telegram channels. **Option:** park RSS ingestion until the news wing is rebuilt. That saves storage and transfer; the analysis snapshots' news context would read empty meanwhile.
+4. **The research data are outside the D: backup.** The task `ClaudeHistoryBackup` copies the main repository's `research/data`, not the research worktree's (the verified 1.2 GB of TSETMC trades and books, the corrected tgju, HistData). The owner accepts their loss (116.4), but a copy costs nothing. **Option:** add the worktree's data to the task.
+
+### 119.5 Guardrails
+
+- **No breach found:**
+  - every production change went through the owner's review and a safe tag (v1.47 to v1.51);
+  - both tables went through the migration policy;
+  - no new reader-facing words without the second AI and the owner;
+  - accuracy corrections were reported as found (111.1, 113.1, 118.3);
+  - the assistants stay in their worktrees, and the engineering assistant rightly refused to edit CLAUDE.md for a peer.
+- **One exception, recorded by the owner:** tgju's closes in `tests/fixtures/eb1_inputs.csv` (118.1).
+- **Fragile:**
+  - the wake-ups are session-only;
+  - the backup gap of 119.4;
+  - the forward test's design (F14).
+
+### 119.6 Decisions for the owner
+
+1. The funds' line: A (drop the chances), B (the corrected numbers) or C. Tonight.
+2. The stop rule for the direction research, and its date.
+3. The order: Eb-5 and the pulse's recheck first, then Tracks D and E.
+4. The RSS news: park until the news wing is rebuilt, or keep.
+5. The D: backup: add the research worktree's data.
+6. The forward test: register now a pass mark that can fail without trades, such as R3's Brier skill against the base rate (F14).
