@@ -90,7 +90,7 @@ def main():
                 answers[(a["day"], a["kind"])] = a
         days = sorted(ref)
         for kind in fr.KINDS:
-            saved, missing, bad, size = 0, [], [], 0
+            saved, missing, bad, size, thin = 0, [], [], 0, []
             for day in days:
                 f = os.path.join(d, f"{day}_{kind}.json.gz")
                 if not os.path.exists(f):
@@ -110,6 +110,10 @@ def main():
                 size += c["size"]
                 if c["ok"]:
                     saved += 1
+                    if kind == "book":
+                        share = float(c["detail"].split("%")[0]) / 100       # "65.6% of the volume at ..."
+                        if share < fr.BOOK_TOUCH_MIN:
+                            thin.append((day, share))                         # passed on the thin-day branch only
                 else:
                     bad.append(f"{day}: {c['detail']}")
                     if QUARANTINE and not c.get("waits"):
@@ -125,6 +129,15 @@ def main():
                           f"missing {len(missing)}, failing the check {len(bad)}, {size / 1e6:.1f} MB on disk")
             for x in missing[:50] + [f"CHECK FAILED {y}" for y in bad[:50]]:
                 report.append(f"   {x}")
+            if kind == "book":
+                by_year = {}
+                for day, _ in thin:
+                    by_year[day // 10000] = by_year.get(day // 10000, 0) + 1
+                report.append(f"   books passing only on the thin-day branch (under {fr.BOOK_TOUCH_MIN:.0%} at the touch, "
+                              f"40%+ with the book's prices inside the day's range): {len(thin)}"
+                              + (f", by year {dict(sorted(by_year.items()))}" if thin else ""))
+                for k in range(0, len(thin), 8):
+                    report.append("      " + "  ".join(f"{day} {s:.1%}" for day, s in thin[k:k + 8]))
             if len(missing) > 50:
                 report.append(f"   ... and {len(missing) - 50} more missing")
     text = f"verified {datetime.now():%Y-%m-%d %H:%M:%S}\n" + "\n".join(report) + "\n"
