@@ -26,7 +26,8 @@ def fixed_share(share, gold, level, start, end):
 
     h.target = target
     try:
-        wealth, moves, in_gold, s, e = h.simulate("FIXED", gold, level, start, end)
+        wealth, moves, in_gold, s, e = h.simulate("FIXED", gold, level, start, end,
+                                                  lag=h.LAG, transit_days=h.TRANSIT_DAYS, cost=h.COST)
     finally:
         h.target = original
     return wealth, moves, s, e

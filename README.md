@@ -36,7 +36,7 @@ each surface.
 ```text
 pip install -r requirements.txt
 python src/main.py              a manual UPDATE-style run (needs the variables below)
-python tests/run_all.py         the unit tests, 20 files
+python tests/run_all.py         the unit tests, 22 files
 python kpi/run_all.py           the KPI suite, 32 files; the regression check before any merge
 python -m compileall src
 ```
