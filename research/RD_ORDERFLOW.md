@@ -533,9 +533,81 @@ York's direction, and nothing about 18K's next day or 3 days. World gold's sessi
 
 *H2, H4, R24, R25 and Q0 run later, on the verified record (research/data/rd_of/RESUME.md).*
 
+### 6.6 Before any H2 or H4 result: three changes, named (2026-12-11)
+
+Written and pushed before any H2, H4, R24 or R25 figure on the verified record exists. The registered rules of section 3
+are otherwise unchanged.
+
+**1. tgju's Iranian daily rows are dated a day early until 2025-08 (a data finding; `rd_dm_tgju_dates.py`).**
+- **What:** in tgju's daily series for 18K, the dollar, the coins, the mesghal and the half and quarter coins, every
+  row from the first through the row labelled 2025-08-06 holds the next day's data. Correct from 2025-08-09. Tether is
+  shifted through 2025-08-08, a row that repeats 08-09's close and is dropped. tgju's world gold (`ons`) is dated
+  correctly.
+- **Checked against** independent, correctly dated series: TSETMC's fund closes, exchange Tether (Wallex, Ramzinex,
+  Tabdeal) and HistData's world gold. Each matches tgju only after the shift.
+- **The corrected copy** (`research/data/rd_dm/tgju_more_corrected.json`, tgju's label kept as `date_tgju`):
+  - +1 day through the last shifted label;
+  - before 2023-10-21, Thursday-labelled rows with high = low = close are fillers and are dropped;
+  - 18K: 3,542 rows become 3,361 (181 dropped, 2,996 re-dated).
+- **Residual uncertainty:** 24% of the shifted rows sit before a gap in the labels, mostly Wednesday rows, so their
+  true day may be a Thursday or a Saturday close.
+- **Production is not affected:** its own tgju candles since 2026-08 are aligned (0.92 against its readings on the
+  same day).
+- **From here on, every outcome is on the corrected dates** (`RD_TGJU_DATES=corrected`; `rd_of_common.g18()` loads the
+  corrected copy).
+- **What it moved in results already recorded:**
+  - **The 3-day line stands:** higher 59.6% → 60.1%, above the floor 90.0% → 89.5%, the out-of-sample floor held
+    90.3% → 90.7% (`rd_dm_recheck_three_day.py`).
+  - **Track B (6.3) re-run on a re-dated panel** (`rd_dm_panel_corrected.py`): **the week's zone no longer passes**,
+    -19.7% / +1.2% / -0.8% (was +7.9% / +3.4% / -2.1%). The 3-day inputs still describe only. Raw R3 still passes,
+    +14.1% / -7.3% / +10.7%. B3: every day 59.9% / 89.5%.
+  - **The funds' line (`SP_D_HANDOFF.md` 100.3, 111.1):** its rates moved by up to 7.2 points (buyers lead, closed
+    lower: 28.0% → 35.2%; `rd_dm_recheck_funds.py`). The owner decides on that change through the main session.
+  - **H3 (6.4) and H1 (6.1)** used tgju's labels for 18K's outcomes. H3 is re-run on the corrected dates next (6.7);
+    H1 after it.
+
+**2. The quote rule replaces the tick rule (a method change).**
+- **Registered:** H2 and H4 signed trades by the tick rule on TSETMC's summarized trade list, and Q0 checked that rule
+  against the quote rule on 80 sessions.
+- **Changed because** the summarized list is not a complete record (6.5: 40-70% of the daily volume missing), and at
+  the owner's demand for accuracy. Every session is now fetched in full with its book and verified.
+- **The rule now:** a trade at or above the best ask is a buy, at or below the best bid a sell, inside them the tick
+  rule. The book is the one standing at the end of the last second before the trade's second. The share of volume whose
+  book changed within the trade's own second is measured and reported.
+- **Q0 becomes a report on the full record:** the share of volume both rules sign alike, and the correlation of their
+  daily delta shares, by session. Its 0.7 bar still decides whether the tick rule could have stood in.
+- **Disclosed:** dry runs of H2, H4, R24 and R25 on the summarized list printed figures before this change. They were
+  withdrawn (6.5). The change follows from the list's incompleteness, not from those figures.
+
+**3. A reporting addition: each order-flow measure also scored against M0.**
+- **Why:** on corrected dates the week's zone alone no longer passes (item 1). "Beyond the zone" (MZX against MZ) then
+  compares a measure with a reference that does not beat the base rate itself.
+- **Added:** for every weekly test of H2 and H4c (closed and partial), MX, a logistic regression on the measure alone
+  (section 2's MX), scored against M0 by period, beside MZX against MZ and MZ against M0. The daily tests and H4a / H4b
+  are already scored against M0 and are unchanged.
+- **Deciding:** the registered verdict stays MZX against MZ for the weekly tests, by E-12's rule. MX against M0 is
+  reported with the same rule applied and named as the addition. Neither rule is chosen after the results.
+- **Rule count unchanged** (section 4); the additions are reported, not counted.
+
+**The verified record (`research/data/rd_of/DOWNLOADS_DONE`, 2026-12-11 01:04, after 3 rounds):**
+
+| Fund, kind | Expected | Saved and checked | Missing | Failing | On disk |
+|---|---|---|---|---|---|
+| Ayyar trades | 2,001 (2018-06-09 to 2026-12-09) | 1,983 | 16 | 2 | 297 MB |
+| Ayyar book | 2,001 | 1,978 (17 on the thin-day branch) | 20 | 3 | 441 MB |
+| Tala trades | 2,229 (2017-06-10 to 2026-12-09) | 2,214 | 13 | 2 | 115 MB |
+| Tala book | 2,229 | 2,210 (9 on the thin-day branch) | 17 | 2 | 308 MB |
+
+- **Empty answers in both funds:** 7 sessions from 2020-03-24 to 2020-05-26 (HTTP 200, no rows), probably the COVID
+  closures, to be checked against TSETMC's daily list; the books of 2020-06-13 to 06-15.
+- **Failing:** small mismatches with TSETMC's daily volume (for example Ayyar 2025-01-11, 50.92M against 51.09M) and
+  HTTP 500s that persisted over 3 rounds.
+- **The analysis uses a session only when both its trades and its book passed** (`verified.json`), about 99% of the
+  expected sessions. `rd_of_condense_raw.py` is restricted to those before it runs.
+
 ## 7. How to resume (kept current; the tracked copy of research/data/rd_of/RESUME.md)
 
-*Updated 2026-12-10, round 1 of the raw download running. If the laptop is lost, this section and the scripts are what
+*Updated 2026-12-11: the raw download complete (DOWNLOADS_DONE), tgju's dates corrected, 6.6 registered. If the laptop is lost, this section and the scripts are what
 survive: the data is git-ignored and is rebuilt from the sources below.*
 
 **Where:** branch `rd-orderflow` (cut from `sp-de` at 432090c, pushed to origin), worktree `gpm-rd-orderflow`. Only
@@ -574,20 +646,21 @@ fetcher after its current file.
 | R11 | done: not testable (6.2) | `rd_of_r11_value_area.py` |
 | Track B: B1, B2, B3 | done, first run (6.3); b3 waits on a passing daily measure | `rd_of_b_three_day.py` |
 | H3 | done: describes only (6.4) | `rd_of_h3_sessions.py` |
+| tgju's dates | found and corrected (6.6); 3-day line and Track B rechecked | `rd_dm_tgju_dates.py`, `rd_dm_recheck_*.py` |
 | Q0 | to redo on the verified files | `rd_of_q0_quote_rule.py` |
 | H2, H4, R24 | to run on the quote-rule delta | `rd_of_h2_h4.py` |
 | R25 | to run on the full trades' minute bars | `rd_of_r25_amd.py` |
 | Track C (3-hour /prediction) | done (`RD_PREDICTION.md` sections 5-7): direction and news describe only, the range not held in P3 | `rd_pr_neon.py` (Neon cache, `research/data/rd_pr/`), `rd_pr_three_hour.py` |
 
 ### 7.3 The next steps, in order
-1. Wait for `research/data/rd_of/DOWNLOADS_DONE`; report its counts (per fund and kind: expected, saved, missing with
-   TSETMC's answer, bytes; the thin-branch books).
-2. `python research/rd_of_condense_raw.py`: each verified session condensed with the quote-rule delta (the book at the
+1. Done: `DOWNLOADS_DONE` written 2026-12-11, counts in 6.6. Every outcome from here on with `RD_TGJU_DATES=corrected`.
+   H3 re-run on corrected dates (6.7), then H1.
+2. `python research/rd_of_condense_raw.py` (only sessions whose trades and book both passed): each verified session condensed with the quote-rule delta (the book at the
    end of the last second before the trade's second; inside the spread, the tick rule), with the same-second share
    measured; writes `quote_{ins}.json`.
 3. Q0 on the full record: tick rule against quote rule by session.
-4. H2, H4, R24 (pointing `rd_of_trades` at `quote_{ins}.json`) and R25, as registered; the switch from the tick rule
-   to the quote rule is a method change made before any of their results (6.6).
+4. H2, H4, R24 (pointing `rd_of_trades` at `quote_{ins}.json`) and R25, as registered, with 6.6's changes: the quote
+   rule, and each weekly measure also scored against M0 (reported).
 5. b3 if a daily measure passes: `python research/rd_of_b_three_day.py research/data/rd_of/b3_measure.json`.
 6. Sections 6.6 onward, commit, push.
 
