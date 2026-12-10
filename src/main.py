@@ -1649,7 +1649,8 @@ def _record_nightly(view, now):
             due = due_nightly_forecasts(session, day) if price else []
             for row in due:
                 nights = nightly_prices(session, row.local_date, day)
-                row.outcome = nightly.score(row.forecaster, row.base_price, row.forecast, price, nights)
+                row.outcome = dict(nightly.score(row.forecaster, row.base_price, row.forecast, price, nights),
+                                   late_nights=nightly.trading_nights_late(row.due_date, day))
                 row.resolved_at = now
             session.commit()
             print(f"NIGHTLY: {written} forecast(s) recorded, {len(due)} resolved")

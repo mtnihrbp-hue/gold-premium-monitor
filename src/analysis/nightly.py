@@ -45,6 +45,12 @@ def trading_nights_after(day, nights):
     return day
 
 
+def trading_nights_late(due, day):
+    """How many trading nights after `due` a forecast is judged on `day`: 0 on its due night, and over a Friday.
+    Above 0 the due night had no judging 21:00 run, so the horizon is longer than the one printed (111, F4)."""
+    return sum((due + timedelta(days=k)).weekday() != FRIDAY for k in range(1, (day - due).days + 1))
+
+
 def three_day_line(base, sigma, zone):
     """The line's numbers, or None without a base or the day's volatility. Unrounded: rounded at render."""
     if not base or not sigma:

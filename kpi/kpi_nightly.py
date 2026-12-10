@@ -296,6 +296,33 @@ class TheRecord(unittest.TestCase):
         self.assertAlmostEqual(out["change_pct"], 1.0)
         out = nightly.score("three_day", 100.0, {"floor": 97.0}, 96.0, {})
         self.assertFalse(out["higher"] or out["above_floor"])
+        out = nightly.score("three_day", 100.0, {"floor": 97.0}, 98.0, {})      # between the floor and the base
+        self.assertFalse(out["higher"])
+        self.assertTrue(out["above_floor"])
+
+    def test_22b_a_line_judged_late_says_so(self):
+        import main
+        from database.repository import save_nightly_forecast
+        thursday, friday, saturday = date(2026, 11, 12), date(2026, 11, 13), date(2026, 11, 14)
+        self.assertEqual([nightly.trading_nights_late(thursday, d) for d in (thursday, friday, saturday, date(2026, 11, 16))],
+                         [0, 0, 1, 3])
+        engine = create_engine("sqlite:///:memory:")
+        Base.metadata.create_all(engine)
+        make = sessionmaker(bind=engine)
+        with make() as s:                                  # due on Monday the 9th and on Tuesday the 10th
+            for night, due in ((date(2026, 11, 4), date(2026, 11, 9)), (date(2026, 11, 5), date(2026, 11, 10))):
+                save_nightly_forecast(s, local_date=night, forecaster="three_day", version="v1", recorded_at=datetime(2026, 11, 5),
+                                      base_price=2.5e8, due_date=due, forecast={"floor": 1.0})
+        real = main.get_session
+        try:
+            main.get_session = make
+            main._record_nightly(view(), datetime(2026, 11, 10, 17, 30))        # 21:00 on Tuesday the 10th
+        finally:
+            main.get_session = real
+        with make() as s:
+            late = [r.outcome["late_nights"] for r in
+                    s.query(NightlyForecast).filter(NightlyForecast.resolved_at.isnot(None)).order_by(NightlyForecast.local_date)]
+        self.assertEqual(late, [1, 0])
 
     def test_23_the_week_counts_any_night_at_the_level(self):
         nights = {date(2026, 11, 11): 99.0, date(2026, 11, 12): 96.5, date(2026, 11, 14): 101.0}
@@ -351,6 +378,57 @@ class TheSwitch(unittest.TestCase):
         body = src[src.index("def _send_nightly_pull"):src.index("def _send_direction_report")]
         for name in ("save_", "_record_nightly", "spool.hold", "state["):
             self.assertNotIn(name, body, name)
+
+    def test_27a_a_pull_adds_and_commits_nothing(self):
+        """The pull run end to end on a session that notes every write; only the network is stood in for."""
+        import copy
+        import main
+        from analysis import lens
+        from persistence import spool
+        from sqlalchemy import event
+        from sqlalchemy.orm import Session
+        engine = create_engine("sqlite:///:memory:")
+        Base.metadata.create_all(engine)
+        writes, reads, sent = [], [], []
+
+        @event.listens_for(engine, "before_cursor_execute")
+        def statements(conn, cursor, statement, *rest):
+            (reads if statement.lstrip().upper().startswith("SELECT") else writes).append(statement.split()[0])
+
+        def noted(name):
+            return lambda self, *a, **k: writes.append(name)
+
+        names = ("add", "add_all", "merge", "delete", "commit")
+        real_session = {n: getattr(Session, n) for n in names}
+        stubs = {"get_session": sessionmaker(bind=engine), "get_world_gold_price": lambda: 4000.0,
+                 "get_usd_sell_rate": lambda: 260000.0, "_calm_sigma": lambda now_: SIGMA,
+                 "get_market_prices": lambda: {name: {"status": "OK", "price": 251577090.0}
+                                               for name in ("WallGold", "Milli")}}
+        real_main = {n: getattr(main, n) for n in stubs}
+        real = (lens.build_view, tn.build_nightly_message, tn._send, spool.hold)
+        state = {"lens": {"date": "2026-11-09", "odds": {}}, "quote_holds": {}}
+        before = copy.deepcopy(state)
+        try:
+            for n in names:
+                setattr(Session, n, noted(n))
+            for n, stub in stubs.items():
+                setattr(main, n, stub)
+            lens.build_view = lambda *a, **k: {"at": datetime(2026, 11, 10, 18, 0), "odds_state": {"x": 1},
+                                               "market": {"ref_date": "2026-11-09", "price": 251577090.0}}
+            tn.build_nightly_message = lambda v: "the message"
+            tn._send = lambda text: sent.append(text) or True
+            spool.hold = lambda *a, **k: writes.append("spool")
+            main._send_nightly_pull(state)
+        finally:
+            for n in names:
+                setattr(Session, n, real_session[n])
+            for n, f in real_main.items():
+                setattr(main, n, f)
+            lens.build_view, tn.build_nightly_message, tn._send, spool.hold = real
+        self.assertEqual(sent, ["the message\n\n#analyze"])
+        self.assertTrue(reads)                          # it did reach the database
+        self.assertEqual(writes, [])
+        self.assertEqual(state, before)
 
     def test_27b_the_day_is_marked_only_when_telegram_took_the_message(self):
         import main
