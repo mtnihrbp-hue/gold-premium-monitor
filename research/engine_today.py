@@ -110,6 +110,25 @@ def risk_today(rows, calm_series):
     return out
 
 
+def fill_from_ledger(calm_series, ledgers=None):
+    """The calm forecasts the stored file lacks, from the ledgers' own lines; returns how many. A data repair under the
+    frozen rule (SP_D_HANDOFF.md 111, F14): data/calm_forecasts_b.json on forward-ledger ends 2026-10-29, and R3 and R10
+    train only on rows that have a value, so their training would stop growing, against "every day whose outcome is
+    complete". A line's calm_daily_vol was forecast on its day, out of sample. A value the file has is kept."""
+    filled = 0
+    for path in ledgers or (os.path.join(HERE, "data", "shadow_ledger.jsonl"), LEDGER):
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as f:
+            for text in f:
+                line = json.loads(text)
+                day = calm_series.setdefault(line["date"], {})
+                if day.get("X") is None:
+                    day["X"] = math.log(line["calm_daily_vol"])
+                    filled += 1
+    return filled
+
+
 def main():
     if "--no-refresh" not in sys.argv:
         refresh()
@@ -120,6 +139,7 @@ def main():
         rows = rows[:-1]                         # today's candle is not closed yet: score the last closed day
     calm_path = os.path.join(HERE, "data", "calm_forecasts_b.json")
     calm_series = json.load(open(calm_path, encoding="utf-8")) if os.path.exists(calm_path) else {}
+    fill_from_ledger(calm_series)
     lines = [json.loads(l) for l in open(LEDGER, encoding="utf-8")] if os.path.exists(LEDGER) else []
     done = lines[-1]["date"] if lines else None
     todo = [k for k, r in enumerate(rows) if done is None or r["date"] > done][-1 if done is None else 0:]
