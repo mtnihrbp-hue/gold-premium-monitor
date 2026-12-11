@@ -944,6 +944,8 @@ fetcher after its current file.
 | R25 | done (6.11): AMD and continuation replicate on both funds; sweeps do not | `rd_of_r25_amd.py` |
 | L1, the five-day inflow lead | registered (6.10): one look on 2027-12-11, signals from 2026-12-12 only | `rd_dm_inflow5_power.py` (the rule) |
 | Track D (the data map) | sections 1-8 written (`RD_DATA_MAP.md`); the Telegram fill running | `rd_dm_*.py` |
+| Forward test v3 | spec drafted (`RD_DATA_MAP.md` 2.3), sent for approval; nothing built | `rd_v3_power.py` ("by when"), `rd_dm_rerun.py` |
+| Track E (intraday direction) | power measured; registration to draft after v3, end date 2027-01-15 | `rd_te_power.py`, `rd_te_band_se.py` |
 | Track C (3-hour /prediction) | done (`RD_PREDICTION.md` sections 5-7): direction and news describe only, the range not held in P3 | `rd_pr_neon.py` (Neon cache, `research/data/rd_pr/`), `rd_pr_three_hour.py` |
 
 ### 7.3 The next steps, in order
@@ -951,4 +953,8 @@ fetcher after its current file.
    map written (`RD_DATA_MAP.md`). L1 registered (6.10): one look on 2027-12-11.
 2. Running: the Telegram fill (`rd_dm_telegram_fill.py 52860`, resumable). When it ends, complete RD_DATA_MAP 6.
 3. Waiting on the owner: the daily save of tgju's ticks (RD_DATA_MAP 3b). Not installed.
-4. Next: Track E, the intraday prediction, registered before any run and walk-forward, on the blocks of RD_DATA_MAP.
+4. Sent 2026-12-11: forward test v3's spec (RD_DATA_MAP 2.3), awaiting approval. Nothing is built; engine_today,
+   forward-test.yml and forward-ledger untouched.
+5. Next: Track E's registration (the stop rule: end date 2027-01-15), sent before any run; power in
+   `research/data/rd_te/`.
+6. Neon: never read directly; queries go through the main session (2026-12-11). The `rd_pr` cache stays in use.

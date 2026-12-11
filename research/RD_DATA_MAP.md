@@ -237,6 +237,102 @@ chain writes (`calm_forecasts*.json`, `fall_risk.json`) stays in `research/data/
 - **B2 (Track B)** still scored the old R3 (`fall_risk.json` from the old panel, re-dated). E-5's aligned run above
   replaces it.
 
+### 2.3 Forward test v3, the specification (draft, 2026-12-11; nothing built)
+
+**Status.** A draft for the main session and the owner. `engine_today.py`, `forward-test.yml` and `forward-ledger`
+are untouched until it is approved.
+
+**Selection on aligned data** (2.2 and `research/data/rd_dm/e12_{old,prod}.txt`). Every registered rule was re-run
+unchanged on the aligned panel.
+
+| Rule | Registered pass mark | Aligned result | Verdict |
+|---|---|---|---|
+| E-1, the calm model (X vs H) | 5% below H in 2 of 3 | -11.1% / +24.9% / +18.0% | passes |
+| E-1b, the same at 0.75 complete | 5% below H in 2 of 3 | -4.7% / +28.0% / +20.7% | passes (was 3 of 3) |
+| E-5, R3 (fall risk) | Brier skill +5% in 2 of 3 | +5.4% / +4.7% / +13.3% | **passes** (failed before) |
+| E-5, R10 | the same | -5.2% / +2.0% / +14.4% | fails |
+| E-8, the position rule | above holding in 2 of 3 | -6.2% / 0.0% / -2.0% | **fails** (0 of 3) |
+| E-12, ranges G1, E1, Q1, C1 and chance of a rise B0, G1, E1, Q1, D1, at 3 and 6 days | E-12's rule, +2% in 2 of 3 | none kept, as before | fails |
+
+- E-12 old reproduces E1, Q1 and C1 exactly. G1 moves by a few tenths because `arch`'s simulation forecast is unseeded
+  (`rd_forecast_e12.py` line 118); its verdict does not change.
+
+**What v3 is.**
+1. **E-1b's calm forecast**: X, with its fallbacks as in v2, the log of 18K's realised volatility over the 20 trading
+   days from t+2.
+2. **E-5's R3**: the chance of a 10% fall within 40 trading days. M0 is the training base rate.
+3. **Position: hold gold.** No position rule passed on aligned data.
+4. **E-8's line, as a record only.** Its state (in, back, entry) is logged beside the forecasts, judged by no mark and
+   acting on nothing. It costs nothing: it uses R3, X and the fixed-income column already computed.
+
+R10 is dropped. It failed and only it used world gold. No other part of v3 changes.
+
+**Inputs, corrected.**
+- **18K and the dollar:** production's fetch (`collector.tgju.fetch_daily_candles`, as `rd_dm_prod_series.py`). It
+  replaces `fetch_tgju_more.py`, the other endpoint (291 revised 18K closes, 2.1 of `tgju_revisions.json`).
+- **Coins, Tether and world gold:** from `tgju_more` as now.
+- **True dates, fillers out:** `rd_dm_tgju_dates.corrected` on every series. Rows up to 2025-08-06 (Tether 08-08) are
+  re-dated by `rule_final`, and filler rows before 2023-10-21 are dropped. It is a fixed function of the fetch. Rows
+  since 2025-08-09 are unchanged, so live days need no correction.
+- **The panel:** `build_panel`'s own rules on that series, as `rd_dm_panel_corrected.py prod`. On the old inputs it
+  equals `panel.json` on all 3,542 rows.
+- **World gold "of the same session":** no change is proposed.
+  - Neither R3 (18K 20d, the real dollar against 5 years, the calm forecast) nor E-1b's inputs (rv5, rv20, rv60, the
+    dollar's and Tether's rv20, GVZ and its 20-day change, VIX, the coin's 20-day move, efficiency) use world gold.
+  - `ons_prev` was R10's input; R10 is out.
+  - On true dates `ons_prev` is about 16.5 hours old at 18K's close (13:30 UTC). Under the shifted labels it was about
+    40 hours.
+  - tgju's same-day `ons` closes at 21:00 UTC, about 7.5 hours after 18K's close. Using it would leak the future.
+  - The true same-session value, XAU at 13:30 UTC, exists only in HistData's minute files. HistData publishes them
+    monthly; it has no live feed the runner can read.
+- **GVZ and VIX:** `gvz_prev` and `vix_prev` stay the previous US close, as in v2.
+- **The fixed-income column (`fi`)** is empty after 2026-10-13: the seed stops there. It feeds only E-8's record line
+  (the return of the half in fixed income), not R3 or E-1b. Flagged, not fixed: v3 needs a live source for it, or
+  E-8's record logs its state without a return.
+
+**Pass marks.** Each can fail without a single trade. Each is judged once, at a date fixed now, on the days from
+v3's first line whose outcome has closed by then. The probabilities come from `rd_v3_power.py`
+(`research/data/rd_dm/v3_power.txt`).
+- Method: a forward test started at each month's start from 2018-01, on the aligned out-of-sample forecasts, judged L
+  months later. Windows: 103 at 3 months, 100 at 6, 94 at 12, 88 at 18, 82 at 24, 70 at 36.
+- The marks:
+  - **V3-R3**: R3's Brier skill against M0 of +5% or more, E-5's own bar. R3's outcome closes 41 trading days after
+    its day.
+  - **V3-E1**: X's squared error on the log realised volatility 5% or more below H's (the HAR on 18K alone), E-1's own
+    measure. Its outcome closes 21 trading days after its day.
+  - The +2% bar for R3 and X against persistence (P) are reported, not judged.
+
+| Mark | 6 months | 12 | 18 | 24 | First month at 80% |
+|---|---|---|---|---|---|
+| V3-R3, +5% | 53% | 64% | 67% | 72% | **none within 36** (30m 63%, 36m 54%) |
+| R3 at +2% (reported) | 62% | 76% | 76% | 82% | 24 |
+| V3-E1, X 5% below H | 75% | 86% | 89% | 89% | **10** (83-89% for the 12 months after) |
+| X 5% below P (reported) | 84% | 93% | 95% | 96% | 5 |
+| Band coverage, realised vol in X's 80% interval, 75-85% | 12% | 28% | 27% | 26% | none (36m 44%) |
+| Band coverage, the 20-day move in an 80% band, 75-85% | 18% | 13% | 7% | 4% | none (36m 0%) |
+
+**Band coverage is not usable as a mark.**
+- E-1b has no band of its own. Both bands above were built for this test from its past errors.
+- On the realised-volatility interval, overall coverage is 77.8%. A window lands within 75-85% only 12-44% of the
+  time, because 20-day outcomes overlap, so a year holds about 12 independent ones.
+- The normal band on the 20-day move covers 66.9% overall, because the tails are fatter than normal. It would fail
+  for a real reason, and choosing a better band now would be selection without a test.
+- Coverage is reported in v3's ledger, but it is not a pass mark. E-1's own error measure takes its place.
+
+**Proposed judging dates.** They are counted from v3's first ledger line.
+- **V3-E1 at 12 months:** 86% if the past skill holds.
+- **V3-R3 at 24 months:** 72% at +5%. It is the owner's choice whether to keep E-5's bar (never 80% within 36
+  months) or judge at +2% (82% at 24). Lowering the bar after seeing this table is a change of the mark. I recommend
+  +5% as registered, with +2% reported.
+- The chance that a mark passes with no real skill was not measured here.
+
+**v2.** Nothing argues against stopping it when v3 starts.
+- v2's last line (2026-12-10) is in state "gold", so no position is left open.
+- Its live inputs since 2025-08 are on true dates. Its training history and R3 are the old panel's, which failed E-5.
+- v3 keeps E-8's line on aligned data, so the record continues.
+- Proposed: v2 writes one closing line ("stopped, superseded by v3") on the day v3 starts. Its 33 lines and v1's
+  stay as they are.
+
 ## 3. D1: 18K intraday
 
 ### 3a. The funds' tape (TSETMC): Ayyar and Tala, every trade and the order book
