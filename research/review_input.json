@@ -1,14 +1,18 @@
 [
  {
-  "aim": "The NOW block of the nightly 21:00 message, read by Iranian retail 18K-gold investors on a phone. Each line is tonight's figure and its change against our own stored reading of the previous evening (taken at 21:01 on 19 Azar). The discount line compares the gold platform WallGold's price with the world price (world gold times the dollar); the 18K figure is the median of the platforms at tgju's level. The reader should see at once what moved since last night, and the numbers should agree with each other.",
-  "text": "NOW vs 19 Azar, 21:01\n18K 25.88M (market, tgju): −0.9%\nWorld gold $3,714: −0.3%\nUSD/IRR 290,900: −0.8%\nTether 299,245: 0.0%\nDiscount 1.4% below world price (was 1.7% below at 19 Azar, 21:01)"
+  "aim": "A service notice in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. It says what an outage stops and what still works, so the reader knows which messages to trust today. It must never name a feature the owner switched off on purpose. NIGHT is the 21:00 nightly message; ANALYZE is a reader's request for it at any hour; UPDATE and DIRECTION are other messages; the 'where-to-buy list' is UPDATE's list of the cheapest gold platforms. This one: the database is out of reach.",
+  "text": "The database is out of reach since 19:01 (its free monthly limit).\nWorking: UPDATE, DIRECTION, NIGHT, ANALYZE.\nPaused: the gold funds' week and the room in NIGHT and ANALYZE (they read unknown).\nPrices and news are still collected and kept.\nExpected back: 11 Dey."
  },
  {
-  "aim": "The same block on a night our stored reading could not be read: the changes are against tgju's daily close instead, a different source and time, and the header says so. The reader should understand the base is different.",
-  "text": "NOW vs tgju's close of 19 Azar\n18K 25.88M (market, tgju): −1.7%\nWorld gold $3,714: +0.4%\nUSD/IRR 290,900: 0.0%\nTether 299,245: 0.0%\nDiscount 1.4% below world price (was 1.7% below at the close of 19 Azar)"
+  "aim": "A service notice in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. It says what an outage stops and what still works, so the reader knows which messages to trust today. It must never name a feature the owner switched off on purpose. NIGHT is the 21:00 nightly message; ANALYZE is a reader's request for it at any hour; UPDATE and DIRECTION are other messages; the 'where-to-buy list' is UPDATE's list of the cheapest gold platforms. This one: the database is back.",
+  "text": "The gold funds' week and the room in NIGHT and ANALYZE work again."
  },
  {
-  "aim": "Only the header of the NOW block. It must tell the reader the changes below are against our own reading at that time last night.",
-  "text": "NOW vs 19 Azar, 21:01"
+  "aim": "A service notice in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. It says what an outage stops and what still works, so the reader knows which messages to trust today. It must never name a feature the owner switched off on purpose. NIGHT is the 21:00 nightly message; ANALYZE is a reader's request for it at any hour; UPDATE and DIRECTION are other messages; the 'where-to-buy list' is UPDATE's list of the cheapest gold platforms. This one: WallGold, the one platform the discount (local gold price against the world price) rests on, stopped answering; then it is back.",
+  "text": "WallGold's price is unavailable since 19:01; the discount is not computed.\n(later) WallGold's price is updating again, after 2 hours."
+ },
+ {
+  "aim": "A service notice in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. It says what an outage stops and what still works, so the reader knows which messages to trust today. It must never name a feature the owner switched off on purpose. NIGHT is the 21:00 nightly message; ANALYZE is a reader's request for it at any hour; UPDATE and DIRECTION are other messages; the 'where-to-buy list' is UPDATE's list of the cheapest gold platforms. This one: too few gold platforms answered for the where-to-buy list; then they are back.",
+  "text": "Only 2 of 8 platforms answered since 19:01; the where-to-buy list needs three.\n(later) The where-to-buy list has its platforms again: 6 of 8, after 2 hours."
  }
 ]
