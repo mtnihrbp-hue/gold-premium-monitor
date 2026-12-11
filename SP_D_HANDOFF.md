@@ -11482,3 +11482,99 @@ contradicts the measurement the room was approved on.
 - **`rd_flow_spikes`:** printed nowhere; it has been "describes only" since 53.3.
 - **No message prints the room's size or the drafted account.** Checked by me on main's src: only `room.py`'s docstring.
 - **The owner, 2026-12-11: "yes keep the room".** The docstring now gives the aligned figures. The room runs as before.
+
+## 128. Tonight's NIGHT reviewed three ways; the NOW block's base contradicts its own discount line (2026-12-11)
+
+The first archived NIGHT message: 20 Azar, Telegram id 2545. Run 48837020804: "NIGHTLY: the message kept (1662 characters,
+chart 107232 bytes)"; the row in `nightly_messages` reads accepted, with its chart accepted. It was read read-only from
+Neon by me and saved outside the repo. The owner asked for three reviews: mine, the R&D assistant's (RD commit e7c72c4,
+`research/rd_night_basis.py`) and Groq's (probe-lens 6d635e2, run 48862412608).
+
+### 128.1 The NOW block mixes series (measured)
+
+Every percentage in NOW compares tonight's live figure with tgju's close of the reference day:
+- 18K: the platforms' median ×1.0019 against tgju's `geram18`;
+- world: kitco against tgju's `ons`;
+- USD: bonbast against tgju's `price_dollar_rl`.
+
+The discount line compares WallGold with fair value at the 21:00 reading of both days, the same series at both ends.
+106.3 rejected the cross-series comparison for the 3-day line; NOW still makes it.
+
+Tonight:
+
+| | Printed | Same series, our 21:00 readings |
+|---|---|---|
+| 18K | −1.7% | −0.9% (WallGold −0.7%) |
+| World | +0.4% | −0.3% (3,724.6 → 3,713.9) |
+| USD | −0.0% | −0.8% (293,200 → 290,900) |
+| Fair value | — | −1.1% |
+| Discount | 1.7 → 1.4% below | 1.7 → 1.4% below |
+
+The printed set says the discount widened by about 2 pp; it narrowed by 0.3 pp. tgju's 19 Azar close was 26.34M, while
+the platforms ×1.0019 stood at 26.12M (−0.84%, past the 10th percentile of the offset).
+
+R&D, 70 nights from 09-29 to 12-10 (printed % minus same-series %, absolute):
+
+| | Median | 90th percentile | Nights over 0.5 pp |
+|---|---|---|---|
+| 18K | 0.25 pp | 0.67 pp | 12 (17%) |
+| World | 0.17 pp | 0.62 pp | 17 (24%) |
+| USD | 0.32 pp | 1.11 pp | 20 (29%) |
+| Fair value, implied | 0.41 pp | 1.54 pp | 29 (41%) |
+
+- **The contradiction count:** printed (18K% − fair%) has the opposite sign to the discount's change on **14 of 70 nights**,
+  15 of 71 with tonight's. Seven of them fall in the last six weeks. On the same series the count would be 6 of 70; those
+  six come from the median against WallGold alone.
+- **The 0.19% offset holds as a median** (−0.09% at 21:00), and its spread is wide: the 10th and 90th percentiles are
+  −0.53% and +0.34%.
+- **Under 125-126 this goes to the owner:** NOW's base was locked with the layout, and it contradicts a measured result.
+  Nothing changes until the owner decides.
+
+### 128.2 The other findings
+
+- **Three 18K prices with no explanation:**
+  - 25.88M in the text: the platforms' median ×1.0019;
+  - 25.76M as the chart's "now", which also values the room: Daric's sell price;
+  - 25.69M for WallGold, behind the discount.
+- **THE ROOM, "130.8M toman, all in gold (5 g)":** 5 × 25.7556M plus 2.065M cash (the run's PAPER line). The line drops
+  the cash and shows no change since 4 Azar.
+- **"USD/IRR 290,900: −0.0%":** a sign on zero.
+- **THE EVENT:**
+  - "Gorzy" is a name no reader can place;
+  - "Current gold and coin prices" carries no content;
+  - "Global gold price fell again" sits under "World gold +0.4%". The headline is right against our readings and wrong
+    against the line above it (Qwen's catch).
+- **The funds:** the outflow of 2,221B sits beside "selling no more than usual" with no bridge. The reworded line is on
+  `sp-de-eng-gram`, awaiting the owner.
+- **The chart:**
+  - its labels overlap ("box breakout" over "20D EMA touch"; 26.68 over 26.70);
+  - B and S are not in the legend;
+  - on a phone it carries too many lines.
+- **Groq:**
+  - no vision model is listed on the account any more, so only R&D and I reviewed the chart;
+  - Qwen scored the message 8/7/8;
+  - gpt-oss-120b misread several lines (25.19M "above the current price", tgju as an exchange, "per 100 g"), so its review
+    carries little weight.
+- **R&D's verdicts by line:**
+  - the 3-day line holds;
+  - the funds' rates and the patterns' RECORD were changed and are corrected in production;
+  - "since 2018" holds;
+  - the event, the swing levels and the Fibonacci levels have no evidence (they describe only).
+
+### 128.3 The assistants
+
+- **Engineering, `sp-de-eng-stale` ecb4e9a, local:**
+  - The stale mornings leave every pool at read time and stay stored (`analysis/morning_dollar.py`; the signal check's
+    11:00 and 13:00 now live there).
+  - The deep level on 12-08, 12-09 and 12-10 goes 3.65 → 3.38, 3.76 → 3.49 and 3.72 → 3.49, reproducing R&D's figures.
+  - It also leaves UPDATE's "Bigger than X%" pool. Accepted by me: the same reading is contaminated there, and the two
+    pools stay apart.
+  - KPI 32/32, unit tests 23/23, compileall.
+  - At the merge, CLAUDE.md's deep-discount pool sentence names the excluded mornings.
+  - It waits for the owner with `sp-de-eng-gram` (92382b2).
+- **Engineering next:** the phone jobs, on `sp-de-eng-phone`. `sp-d-iran-node` moves only through me.
+- **R&D:**
+  - The Telegram fill had stopped before the restart (Psiphon refused, at khabarfouri 2023-08-06). It was restarted on
+    Psiphon's live port.
+  - Next: the message inventory, then R3's calibration.
+  - The ticks-query commit is 2b6c1ed, not 66c4b53.
