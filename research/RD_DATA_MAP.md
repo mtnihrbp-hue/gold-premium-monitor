@@ -1018,3 +1018,63 @@ Spread; the footnotes):
 - The label "(market, tgju)" means two different figures in two messages (9.1, 9.3).
 - The 2021-2026 era alone is not distinguishable from chance (17%). The line prints only the whole record. Whether
   to say so is the owner's call.
+
+### 9.4 Direction (/Direction; panels at 06:00 and 13:00), read from `alerts/telegram_direction.py` and `analysis/direction.py` (2026-12-12)
+
+v7, agreed 2026-10-15 (SP-D 35.8-35.11). Measured for this section: `research/rd_dm_direction_lines.py` →
+`data/rd_dm/direction_lines.txt`.
+- Series as 6.8: OLD (`tgju_history.json`, tgju's labels, cut before 2026-10-16), CLEANED (the same, true dates,
+  fillers out), PROD (research's one series, to 2026-12-10).
+- OLD reproduces both printed records.
+
+| Line | Computed as | Research | Verdict (date) |
+|---|---|---|---|
+| 18K X (market, tgju) · uptrend since D / downtrend / no clear trend | `live_gold_price` (platforms × 1.0019) when live, else tgju's close; the trend from the 50/200-day rules | none | data. "(market, tgju)" here is the platforms' figure, as in NIGHT and unlike the pulse (9.3) |
+| driven by the dollar / by world gold | the dollar's or world gold's change since the leg began ≥ `DOLLAR_SHARE` × the leg's gain | none | description |
+| TREND: This leg +X% since D: dollar +a%, world gold +b% (or "In a correction: −X% from the record") | `rally_legs`; the drivers' changes over the leg | none | data |
+| X% above the 20D EMA (was Y%), Z% above the 50D EMA | EMA distances, today and the close before | none | data |
+| 20D EMA X% above the 50D EMA: bullish / bearish since D | the EMA 20/50 cross | `rd_ema_cross.py`; SP-D sections 1.1-3, as summarized in SP-D's record table: "its edge reversed out of sample" | **no evidence** for the words "bullish" and "bearish" as a direction; not rerun on aligned dates |
+| BUY NOW OR WAIT: waiting for a 3% drop came N in 100; buying now was X% better; waiting cost more in 12 of 13 years | `direction.convert` on the panel's history | 2.4 (`rd_when_scenarios.py`) | **holds** on aligned dates: 12-10 35 in 100, 1.46%, 12 of 13 (printed 34, 1.35%) (2026-12-11) |
+| LEVELS: Resistance level P (+x%): broken within 10 days N in 100; Support level P (−x%): held 10 days N in 100 | `LINE_HELD_PCT` interpolated at the line's distance | SP-D 15 (`rd_chart_accuracy.py`, part 3); below | **holds:** every point moves by 2 or less (2026-12-12) |
+| WATCH: a close under the 50D MA (18K, the dollar), x% below today | `SMA50`s | none | data |
+| WATCH: "After past breaks, 18K's next month was weaker than usual, by 1 to 6 points." | the constant sentence (SP-D 35.11) | below | **changed:** on aligned dates, 1 to 3 points (0.8-2.7 on medians), and **no cell is distinguishable from random days** (luck 11-32%) (2026-12-12) |
+| WATCH: Today: a line is broken / close to a line, within 3% / far away, no warning | `NEAR_PCT` 3 | none | data |
+| GOLD DEMAND: Money: heavy buying / heavy selling / normal ("more than in 9 of 10 weeks of the past year") | 7-day net money in as a share of the trade, ranked over 250 trading days, top and bottom 10% (SP-D 35.11) | 35.11, describes only | definition; no forecast claimed. "Heavy" is the rank's top or bottom 10% |
+| People: N a day bought, r times the usual; Sellers in control / Big buyers / normal | the same ranks on buyers per day and on the ticket ratio | 35.11 | definition, no forecast |
+| Computed HH:MM from live prices / tgju's close · tgju since 2014 · gold funds since 2017 | the footer | flow data from 2017-07-30 | holds |
+
+**LEVELS, `LINE_HELD_PCT`, held 10 trading days in 100, distances 1 / 2 / 3 / 5 / 8 / 10%:**
+
+| Series | Support | Resistance |
+|---|---|---|
+| printed | 60 / 73 / 81 / 90 / 95 / 97 | 39 / 49 / 59 / 74 / 86 / 90 |
+| OLD | identical | identical |
+| CLEANED | 61 / 73 / 80 / 89 / 95 / 97 | 38 / 48 / 57 / 74 / 86 / 90 |
+| PROD | 61 / 72 / 80 / 89 / 95 / 97 | 38 / 48 / 57 / 74 / 86 / 90 |
+
+**WATCH, separate breaks** (the first close under the 50-day simple average after five closes above), 18K's next 20
+trading days, the median against all days' median:
+
+| Break, era | 35.11 printed | OLD | PROD | Lower after (PROD) | Luck (PROD) |
+|---|---|---|---|---|---|
+| 18K, 2014-2023 | 28: +0.1 vs +1.8 | 28: +0.1 vs +1.7 | 25: +0.9 vs +1.8 (−0.8) | 44% | 26% |
+| 18K, 2024-2026 | 5: +1.0 vs +6.9 | 5: +1.0 vs +6.8 | 6: +3.8 vs +6.4 (−2.7) | 17% | 28% |
+| dollar, 2014-2023 | 35: +0.6 vs +1.8 | 36: +0.6 vs +1.7 | 30: +0.5 vs +1.8 (−1.3) | 37% | 12% |
+| dollar, 2024-2026 | 8: +4.4 vs +6.9 | 8: +4.4 vs +6.8 | 8: +4.4 vs +6.4 (−2.0) | 12% | 32% |
+
+- OLD reproduces 35.11 to within one break and 0.1 point. The original ran to 10-15; `tgju_history.json` ends
+  10-01.
+- On the mean, PROD's gaps are −2.9, −4.0, −1.2 and −0.5.
+- **Luck** is the share of 5,000 draws of as many random days of the era whose median is as weak or weaker.
+- The direction holds in all four cells: the month after a break was weaker than usual.
+- The size changes from "1 to 6" to about 1 to 3 points, and **none of the four clears chance**.
+- The 2014-2023 18K gap falls under 1 point on aligned dates: its 28 breaks become 25 once the fillers are out
+  and the dates corrected.
+
+**Open from 9.4:**
+- **WATCH's sentence** (to the owner): "1 to 6 points" no longer matches. On aligned dates it is about 1 to 3 points,
+  and none of the cells is distinguishable from chance.
+  - Smallest change: "by about 1 to 3 points".
+  - A stricter one: "18K's next month was weaker than usual on average, though not more than chance would give".
+- **"bullish / bearish since"** on the EMA cross: the cross's edge reversed out of sample in SP-D's own record. The
+  words imply a direction with no evidence. A wording question for the owner.
