@@ -374,6 +374,32 @@ counted from v3's first ledger line, on the days whose outcome has closed by the
   - the coverage of both bands.
 - **Not chosen:** +10% with luck (size at most 5%, power 26%).
 
+**The evaluator, frozen at commit 9f9ab59 (2026-12-12), before any outcome** (`research/rd_v3_evaluate.py`; its tests
+`research/rd_v3_evaluate_test.py`). Any later change to it is a change of the test and must be named as one.
+- **Ledger:** Engineering's v3 lines (`engine_today.py`, sp-de-eng-fwd f7996f5): X, H and P from
+  `calm_daily_vol`, `calm_har_daily_vol` and `calm_persist_daily_vol` (logs), with R3, M0, `bands` and `e8`. A repeated day
+  keeps its first line. v2's closing line is skipped.
+- **Outcomes,** from tgju's 18K closes on true dates (`rd_dm_tgju_dates.corrected`; Engineering's `research/tgju_dates.py`
+  was checked identical: function bodies and constants), on 18K's trading rows:
+  - E-1: the log realised volatility of rows t+2 to t+21 (`rd_engine_calm.build`), closed 21 rows on;
+  - R3: a 10% fall from row t+1's close within rows t+2 to t+41 (`rd_fall_risk.target`), closed 41 rows on.
+- **Judgement:** once per mark, at the first line's date plus 18 months (V3-E1) or 24 months (V3-R3), on the lines
+  whose outcome closed by the last 18K row before that date.
+  - V3-E1: MSE_X ≤ 0.95 × MSE_H.
+  - V3-R3: Brier skill against M0 ≥ +2% and luck ≤ 5% (`rd_v3_size.score`'s shifts, 41 < k < n − 41, at least 19;
+    a tie within 1e-12 counts against the forecast).
+  - Every line counts, late ones included. The result without late lines is reported.
+  - Before the date it prints "too early, N of M lines" and no score.
+- **Reported, not judged:** E-5's +5% bar alone, X against P, both bands' coverage, and E-8's states.
+- **Tests, all as expected:**
+  - Synthetic ledgers on a synthetic 18K series:
+    - PASS: V3-E1 +96.8%, V3-R3 skill +86.2% with luck 0.2%. Both PASS.
+    - FAIL: X −806% against H; R3 skill +0.2%. Both FAIL.
+    - LUCK, a constant R3 against a misplaced M0: skill +5.0% but luck 100%. V3-R3 FAIL, V3-E1 PASS.
+    - PASS as of 2027-06-01: "too early" for both.
+  - v2's 33 real lines as of 2026-12-12: V3-E1 "too early, 12 of 33 lines", judged 2028-05-03; V3-R3 "too early, 0
+    of 33 lines", judged 2028-11-03.
+
 **v2.** Nothing argues against stopping it when v3 starts.
 - v2's last line (2026-12-10) is in state "gold", so no position is left open.
 - Its live inputs since 2025-08 are on true dates. Its training history and R3 are the old panel's, which failed E-5.
