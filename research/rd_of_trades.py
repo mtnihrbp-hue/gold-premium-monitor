@@ -1,5 +1,9 @@
-"""The condensed trades of Ayyar and Tala (rd_of_fetch_trades.py), merged across the fetch's parts, as per-session
-records sorted by day. Imported by the rd_of_* studies."""
+"""The condensed trades of Ayyar and Tala as per-session records sorted by day. Imported by the rd_of_* studies.
+
+Since 6.6 the source is the verified full record signed by the quote rule (rd_of_condense_raw.py,
+research/data/rd_of/quote_{ins}.json). The summarized list (rd_of_fetch_trades.py, trades_{ins}*.json) is incomplete
+(6.5) and is read only with RD_OF_SOURCE=summary. "uns" is then the volume signed inside the spread (by the tick
+rule), not the unsigned volume; no study reads it."""
 import json
 import math
 import os
@@ -17,8 +21,12 @@ def sessions(ins):
     """[(date, rec)] with rec = {"o","h","l","c","vol","val","n","buy","sell","uns","minutes","ladder","big"}."""
     import glob
     days = {}
-    for p in sorted(glob.glob(os.path.join(OF, f"trades_{ins}*.json"))):   # the fetch's parts, one per date range
-        days.update({k: v for k, v in json.load(open(p, encoding="utf-8"))["days"].items() if v})
+    if os.environ.get("RD_OF_SOURCE") == "summary":
+        for p in sorted(glob.glob(os.path.join(OF, f"trades_{ins}*.json"))):   # the fetch's parts, one per date range
+            days.update({k: v for k, v in json.load(open(p, encoding="utf-8"))["days"].items() if v})
+    else:
+        with open(os.path.join(OF, f"quote_{ins}.json"), encoding="utf-8") as f:
+            days = {k: v for k, v in json.load(f)["days"].items() if v}
     out = []
     for k in sorted(days):
         r = days[k]

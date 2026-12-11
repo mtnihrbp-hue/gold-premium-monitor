@@ -11,7 +11,9 @@ instead is kept as `agree_same`. The tick rule's sign is kept beside it, for Q0 
 Writes research/data/rd_of/quote_{ins}.json: {day: {"day": [o, h, l, c, vol, val, n, buy, sell, inside, first hEven,
 last hEven], "tick": [buy, sell], "agree": share of volume both rules sign alike, "same_second": share,
 "agree_same": share, "minutes": [[HHMM, close, vol, buy, sell]], "ladder": {bin: [buy, sell]}, "big": [buy, sell]}}
-(same layout as rd_of_fetch_trades.py, so rd_of_trades.py reads either). Resumable; checks the stop flag per session.
+(same layout as rd_of_fetch_trades.py, so rd_of_trades.py reads either). Only sessions whose trades and book both
+passed verification (verified.json) are condensed; the tick rule's first reference is the previous session's close only
+when that session is the one just before. Resumable; checks the stop flag per session.
 
     python research/rd_of_condense_raw.py
 """
@@ -120,16 +122,19 @@ def main():
         path = os.path.join(OF, f"quote_{ins}.json")
         data = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {"fund": name, "days": {}}
         d = os.path.join(fr.RAW, ins)
-        days = sorted(int(f[:8]) for f in os.listdir(d) if f.endswith("_trades.json.gz") and ".bad" not in f)
-        prev, n = None, 0
+        ok = verified_sessions(d)
+        for key in [k for k in data["days"] if int(k) not in ok]:      # a session condensed before it was verified
+            del data["days"][key]
+        days = sorted(ok)
+        prev, n, last = None, 0, None
         for day in days:
             bf = os.path.join(d, f"{day}_book.json.gz")
             key = str(day)
+            if last is not None and not consecutive(d, last, day):   # a session between them not verified: no tick carry
+                prev = None
+            last = day
             if key in data["days"]:
                 prev = data["days"][key]["day"][3]
-                continue
-            if not os.path.exists(bf):
-                prev = None
                 continue
             if stop.requested():
                 break
@@ -144,6 +149,26 @@ def main():
         print(f"{name}: {len(data['days'])} sessions condensed", flush=True)
         if stop.requested():
             stop.stopped(f"condense {name}")
+
+
+def verified_sessions(d):
+    """The sessions whose trades AND book both passed rd_of_verify_raw.py (raw/{ins}/verified.json, "ok": true):
+    only these are condensed (RD_ORDERFLOW.md 7.3, step 2)."""
+    with open(os.path.join(d, "verified.json"), encoding="utf-8") as f:
+        v = json.load(f)
+    ok = lambda kind: {int(k[:8]) for k, x in v.items() if k.endswith("_" + kind) and x.get("ok")}  # noqa: E731
+    return ok("trades") & ok("book")
+
+
+def consecutive(d, a, b):
+    """True when no trades file of any kind (kept, missing-as-.bad) lies between sessions a and b: the previous
+    verified session is then the previous traded session, and its close may seed the tick rule."""
+    if d not in _TRADE_DAYS:
+        _TRADE_DAYS[d] = sorted({int(f[:8]) for f in os.listdir(d) if f[:8].isdigit() and "_trades" in f})
+    return not any(a < x < b for x in _TRADE_DAYS[d])
+
+
+_TRADE_DAYS = {}
 
 
 def fr_save(data, path):

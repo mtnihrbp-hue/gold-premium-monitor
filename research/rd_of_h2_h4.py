@@ -1,6 +1,7 @@
 """H2 (the funds' delta and volume POC), H4 (absorption, delta divergence, big prints) and R24 (section 24's 20-day
-volume POC, out of sample), on Ayyar's and Tala's tick-signed trades (RD_ORDERFLOW.md section 3, registered in
-466052d before this run).
+volume POC, out of sample), on Ayyar's and Tala's trades (RD_ORDERFLOW.md section 3, registered in 466052d), with
+6.6's changes: the verified full record signed by the quote rule (rd_of_trades reads quote_{ins}.json), and each
+weekly measure also scored alone against M0 (reported, not counted). Run with RD_TGJU_DATES=prod (6.9).
 
     python research/rd_of_h2_h4.py
 """
@@ -181,6 +182,12 @@ def weekly_tests(M):
                 pm, _ = cm.walk(days_, ends, X, y, min_train=30)
                 cells = cm.skill_by_period(days_, y, pm, mz)
                 cm.out(f"   H2/H4c {mname:12} {yname:5} beyond the zone: {cm.fmt_cells(cells)} -> {cm.verdict(cells, thin=30)}")
+                # 6.6, item 3 (reported, not counted): MX, the measure alone, against M0 by the same rule
+                X1 = (rk / 100 - 0.5)[:, None]
+                pm1, p01 = cm.walk(days_, ends, X1, y, min_train=30)
+                c1 = cm.skill_by_period(days_, y, pm1, p01)
+                cm.out(f"   {'':6} {mname:12} {yname:5} MX against M0 (6.6, reported): {cm.fmt_cells(c1)} -> "
+                       f"{cm.verdict(c1, thin=30)}")
         for mname, vals in meas.items():
             mv = np.array([o_["move"] if o_ else np.nan for o_ in oc])
             r, luck, m = cm.partial_corr(np.array(vals, float), mv, [wret], shifts=1000, min_n=60)
@@ -190,7 +197,7 @@ def weekly_tests(M):
 
 
 def proxy_check(M, items):
-    """The close location value x value over all 19 funds' daily bars, weekly, against the tick-rule delta."""
+    """The close location value x value over all 19 funds' daily bars, weekly, against the quote-rule delta."""
     F = cm.load_json("tsetmc_gold_funds.json")
     clv = defaultdict(float)
     tot = defaultdict(float)
@@ -207,7 +214,7 @@ def proxy_check(M, items):
             a.append(sum(clv[s] for s in ses) / sum(tot[s] for s in ses))
             b.append((sum(M["bv"][s] for s in ses) - sum(M["sv"][s] for s in ses)) / (sum(M["bv"][s] for s in ses) + sum(M["sv"][s] for s in ses)))
     r = np.corrcoef(a, b)[0, 1] if len(a) > 10 else np.nan
-    cm.out(f"\nPROXY: the 19 funds' close-location delta against the tick-rule delta, closed weeks: correlation {r:+.2f} "
+    cm.out(f"\nPROXY: the 19 funds' close-location delta against the quote-rule delta, closed weeks: correlation {r:+.2f} "
            f"({len(a)} weeks) -> {'tracks: repeat the weekly test on it' if r >= 0.8 else 'does not track (under 0.8): not used'}")
 
 

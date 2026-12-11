@@ -790,6 +790,105 @@ This is the whole record it has seen, 2019-01-01 to 2026-10-17, 1,208 fund sessi
 - **Pass:** the funds' retail money leads 18K over a week, after 18K's own moves. A candidate input for Track E.
 - **Fail:** not shown, with the power above stated. Its 2023-2026 figure already points that way.
 
+### 6.11 Q0, H2, H4, R24 and R25 on the verified record (2026-12-11)
+
+**How it was run:**
+- **The record:** every session whose trades and book both passed verification (`rd_of_condense_raw.py` →
+  `quote_{ins}.json`). Ayyar has 1,978 sessions (2018-06-09 to 2026-12-09), Tala 2,210 (2017-06-10 to 2026-12-09).
+- **Signing:** the quote rule (6.6). The tick rule's first reference is the previous session's close only when that
+  session is the one just before.
+- **18K:** research's one series (`RD_TGJU_DATES=prod`, 6.9).
+- **Code:** each script as registered in 466052d, with 6.6's two changes. Outputs:
+  `research/data/rd_of/{q0_full,h2_h4_prod,r25_prod}.txt`.
+
+**Q0, the tick rule against the quote rule** (`rd_of_q0_full.py`). Registered bar: a correlation of the daily delta
+shares of 0.7.
+
+| | Volume signed alike | Delta share corr | Same sign | Inside the spread | Verdict |
+|---|---|---|---|---|---|
+| Ayyar | 89.3% | **+0.699** | 81.2% | 1.5% | a weak stand-in (under 0.7, by 0.001) |
+| Tala | 86.7% | **+0.705** | 83.7% | 0.6% | could have stood in (by 0.005) |
+
+- **By year** the correlation swings: Ayyar from +0.19 (2026) to +0.86 (2024); Tala from +0.41 (2020) to +0.90
+  (2024). The tick rule is not a reliable stand-in in any given year, and the quote rule (6.6) is used throughout.
+- **The quote rule's own footing:**
+  - The book changed within the trade's own second for 95-100% of the volume, so the order of the trade and the book
+    change inside that second is not known.
+  - Signed with the end-of-second book instead, 68-80% of the volume keeps its sign. Part of that is mechanical: a
+    trade that takes the best level moves the book after it.
+  - The registered choice, the book before the trade's second, stands. This is a limit of TSETMC's one-second clock,
+    and it is stated.
+
+**H2 and H4, the deciding rules (22).** Verdicts by E-12's rule: +2% Brier skill in 2 of 3 periods.
+
+| Test | Result |
+|---|---|
+| H2 delta share, daily (higher; above the floor) | +0.3 / +1.0 / -1.4%; +0.4 / -0.9 / -0.2% → describes only |
+| H2 POC gap, daily | -0.6 / -0.0 / -0.0%; -1.4 / -0.1 / +0.0% → describes only |
+| H4c big prints, daily | -0.0 / -1.3 / -0.3%; -0.0 / -3.8 / +0.6% → describes only |
+| H4a absorption, daily | -2.0 / +0.5 / +0.2%; +0.2 / +0.4 / -0.0% → describes only |
+| H4b divergence, daily | +0.2 / -0.6 / -0.4%; -0.8 / -0.2 / -0.1% → describes only |
+| Weekly, closed and partial (MZX against MZ), 3 measures x 2 targets x 2 kinds | none above +2% in any period → describes only |
+
+- **The weekly tests have no P1.** The measures' trailing rank needs 26 weeks and the walk needs 30 training weeks, so
+  2018-2020 is not scored (n 0, "thin"). P2 and P3 alone would need both periods at +2% to pass; none reaches +2% in
+  either. The verdict cannot change.
+- **The reporting addition (6.6, item 3):** each weekly measure alone against M0. None passes; the best is +1.3%
+  (big prints, partial, lower, P3).
+- **Robustness, reported:**
+  - daily partial rank correlations with the 3-day move: -0.002 to +0.038, luck 13-95%;
+  - weekly: -0.088 to +0.038, luck 15-91%.
+- **The proxy:** the 19 funds' close-location delta against the quote-rule delta, +0.18 (335 weeks): it does not track
+  and is not used.
+- **Track B's b3:** no daily measure passed, so b3 stays empty.
+
+**R24, the close against the 20-day volume POC** (October against the unseen span, 2018-01 to 2023-09 and
+2026-10-05 on). Checked first: the rebuilt gap matches October's on the overlap at +0.98 (Ayyar) and +0.99 (Tala).
+
+| | October (20 days) | October's span rebuilt | **Unseen, 20 days** | Unseen, 5 days (reported) | Verdict |
+|---|---|---|---|---|---|
+| Ayyar | +0.16 (luck 8%) | +0.14 (16.5%) | **+0.21 (luck 1.2%, n 962)** | +0.08 (14.2%) | **replicates** |
+| Tala | +0.29 (luck 0%) | +0.27 (0.5%) | **+0.08 (luck 29.3%, n 1,063)** | +0.03 (49.1%) | **weakens** |
+
+- The two funds disagree. Ayyar's holds out of sample. Tala's, the stronger in October, mostly does not.
+
+**R25, AMD and sweeps in the funds' sessions** (unseen span; real against shuffled):
+
+| | AMD | Continuation | Sweep of yesterday's high or low (each side) |
+|---|---|---|---|
+| Ayyar (866 sessions) | 0.5% / 8.5% → **replicates** | 33.9% / 43.3% (-9.4) → **replicates** | 11.5% / 14.7% (-3.2) → **does not** |
+| Tala (1,299 sessions) | 0.9% / 7.6% → **replicates** | 36.3% / 44.4% (-8.1) → **replicates** | 11.9% / 14.8% (-2.9) → **does not** |
+
+- October's span rebuilt from trades reproduces October's figures: AMD 1.3% / 2.3%, continuation 42.0% / 41.1%.
+- The sweep claim fails the other way. On unseen days, sweeps are about 3 points *rarer* than chance, not at the chance
+  rate.
+- What R25 describes: the funds' sessions rarely reverse after breaking the first hour's range, and break it less
+  often than shuffled minutes would. It is a property of the sessions, not a forecast of 18K.
+
+**The count (section 4): 5 of the 38 deciding rules pass or replicate.**
+
+| Group | Passing |
+|---|---|
+| H1 2, H2 12, H3 4, H4 10 | 0 |
+| R11 2 | not testable (6.2) |
+| R24 2 | 1 (Ayyar) |
+| R25 6 | 4 (AMD and continuation, both funds) |
+
+- None of the five is a forecast of 18K that beats the base rate.
+- R24 Ayyar is a partial correlation with luck 1.2%. At the 5% luck bar R24 uses, chance alone would pass about 2 of
+  38 rules.
+
+**Verdicts, in brief:**
+1. The tick rule is about at its 0.7 bar (+0.699 / +0.705) and unstable by year. The quote rule is used.
+2. **H2** (the funds' delta and volume POC) describes only, daily and weekly. No measure beats M0 or the zone.
+3. **H4** (absorption, divergence, big prints) describes only.
+4. **Track B's b3** is empty: no daily measure passed.
+5. **R24** replicates on Ayyar (+0.21, luck 1.2%) and weakens on Tala (+0.08, luck 29%).
+6. **R25:** AMD rarity and low continuation replicate on both funds. Sweeps at the chance rate does not: they are
+   rarer.
+7. **Order flow on the two funds' full tape does not forecast 18K's next 3 days or next week.** Whatever it holds is
+   in the funds' own sessions.
+
 ## 7. How to resume (kept current; the tracked copy of research/data/rd_of/RESUME.md)
 
 *Updated 2026-12-11: the raw download complete (DOWNLOADS_DONE), tgju's dates corrected, 6.6 registered, Track D's map written. If the laptop is lost, this section and the scripts are what
@@ -837,32 +936,19 @@ fetcher after its current file.
 |---|---|---|
 | H1 | done: describes only (6.1); on production's corrected series the return edge +1, luck 49.5% (6.7, 6.9) | `rd_of_h1_box_poc.py` |
 | R11 | done: not testable (6.2) | `rd_of_r11_value_area.py` |
-| Track B: B1, B2, B3 | done, first run (6.3); b3 waits on a passing daily measure | `rd_of_b_three_day.py` |
+| Track B: B1, B2, B3 | done, first run (6.3); b3 empty: no daily measure passed (6.11) | `rd_of_b_three_day.py` |
 | H3 | done: describes only (6.4); the same on both corrected bases (6.7, 6.9) | `rd_of_h3_sessions.py` |
 | tgju's dates | found and corrected (6.6); 3-day line and Track B rechecked | `rd_dm_tgju_dates.py`, `rd_dm_recheck_*.py` |
-| Q0 | to redo on the verified files | `rd_of_q0_quote_rule.py` |
-| H2, H4, R24 | to run on the quote-rule delta | `rd_of_h2_h4.py` |
-| R25 | to run on the full trades' minute bars | `rd_of_r25_amd.py` |
+| Q0 | done (6.11): +0.699 / +0.705 against the 0.7 bar; the quote rule used | `rd_of_q0_full.py` |
+| H2, H4, R24 | done (6.11): H2 and H4 describe only; R24 replicates on Ayyar, weakens on Tala | `rd_of_h2_h4.py` |
+| R25 | done (6.11): AMD and continuation replicate on both funds; sweeps do not | `rd_of_r25_amd.py` |
 | L1, the five-day inflow lead | registered (6.10): one look on 2027-12-11, signals from 2026-12-12 only | `rd_dm_inflow5_power.py` (the rule) |
 | Track D (the data map) | sections 1-8 written (`RD_DATA_MAP.md`); the Telegram fill running | `rd_dm_*.py` |
 | Track C (3-hour /prediction) | done (`RD_PREDICTION.md` sections 5-7): direction and news describe only, the range not held in P3 | `rd_pr_neon.py` (Neon cache, `research/data/rd_pr/`), `rd_pr_three_hour.py` |
 
 ### 7.3 The next steps, in order
-1. Done: `DOWNLOADS_DONE` written 2026-12-11, counts in 6.6. Every outcome from here on with `RD_TGJU_DATES=prod`
-   (production's fetch, corrected: 6.9; build it with `python research/rd_dm_prod_series.py`).
-   H3 and H1 re-run on corrected dates: both describe only (6.7).
-2. `python research/rd_of_condense_raw.py` (only sessions whose trades and book both passed): each verified session condensed with the quote-rule delta (the book at the
-   end of the last second before the trade's second; inside the spread, the tick rule), with the same-second share
-   measured; writes `quote_{ins}.json`.
-3. Q0 on the full record: tick rule against quote rule by session.
-4. H2, H4, R24 (pointing `rd_of_trades` at `quote_{ins}.json`) and R25, as registered, with 6.6's changes: the quote
-   rule, and each weekly measure also scored against M0 (reported).
-5. b3 if a daily measure passes: `python research/rd_of_b_three_day.py research/data/rd_of/b3_measure.json`.
-6. Sections 6.6 onward, commit, push.
-
-### 7.4 STOP and CONTINUE
-- **STOP:** create `research/data/rd_of/STOP`; the parts exit after their current file and the finisher logs "stopped
-  in round N"; confirm no rd_of python process is left (`Get-CimInstance Win32_Process -Filter "Name='python.exe'"`).
-- **CONTINUE:** delete STOP; start one finisher, never two:
-  `Start-Process python -ArgumentList "research\rd_of_finish_raw.py" -WorkingDirectory <worktree> -WindowStyle Hidden`.
-  It skips verified files. Check that one finisher and its seven parts run.
+1. Done 2026-12-11: the verified record condensed with the quote rule, then Q0, H2, H4, R24 and R25 (6.11). Track D's
+   map written (`RD_DATA_MAP.md`). L1 registered (6.10): one look on 2027-12-11.
+2. Running: the Telegram fill (`rd_dm_telegram_fill.py 52860`, resumable). When it ends, complete RD_DATA_MAP 6.
+3. Waiting on the owner: the daily save of tgju's ticks (RD_DATA_MAP 3b). Not installed.
+4. Next: Track E, the intraday prediction, registered before any run and walk-forward, on the blocks of RD_DATA_MAP.
