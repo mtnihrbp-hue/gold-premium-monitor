@@ -4,7 +4,12 @@ What data exists for intraday and daily prediction of 18K, how far back, at what
 fetched, how it was checked against an independent series, and where it fails. Data lives in `research/data/`
 (git-ignored); the scripts that fetch and check it are `research/rd_dm_*.py`.
 
-Sections: 1 tgju's daily dates; 2 the research that joined them to other series; 3-7 the blocks D1-D5 (to come).
+Sections: 1 tgju's daily dates; 2 the research that joined them to other series; 3-7 the blocks D1-D5; 8 the summary
+table.
+
+"From here" is this workstation in Iran: Iranian sites direct, foreign ones through Psiphon. "The phone" is the owner's
+phone in Iran, the Iran-side node (`iran_node/node.py`), which writes to Neon as `iran_node`. Nothing here ran from the
+phone; what it could add is stated as a proposal.
 
 ## 1. tgju's daily series: dated a day early until 2025-08
 
@@ -72,7 +77,7 @@ correctly dated series X:
 | `rd_windows.py`, `rd_windows_read.py` | the windows' table and G4's driver ranks | SP-D 75.4, 76.4 |
 | `rd_news_e9.py` | 39% against 21%, 37% against 11%, 34% against 9% (labels against a 10% fall) | SP-D 82.2 |
 | `coverage.py` | GDELT coverage jumps against the next 20 days; the 64% band | SP-D 3, 13, 14 |
-| `build_cases.py` | **printed by production** (`seed/cases.json` → `analysis/cases.py`, the lens): "13 cases since 1394: base 71 in 100 higher after 40 days, typical move 7.9%". Each case runs from "the last close before the news", a hand-dated event, on the panel's labels: before 2025-08 that close is the news day's own session, so **each case starts one session late** (after the news day's move) | SP-D 86 |
+| `build_cases.py` | **not printed today** (the main session, 2026-12-11): NIGHT takes only the lens's event block (`telegram_lens._event`); "WHAT FOLLOWED BEFORE" was dropped by the owner on 11-04 (SP-D 97). `seed/cases.json` still holds "13 cases since 1394: base 71 in 100 higher after 40 days, typical move 7.9%". Each case runs from "the last close before the news", a hand-dated event, on the panel's labels: before 2025-08 that close is the news day's own session, so **each case starts one session late** (after the news day's move). Lowest priority | SP-D 86, 97 |
 | `engine_today.py` | **the forward line** (`forward-test.yml`): E-1b, R3, R10 and E-8's rule fitted on the panel it rebuilds from tgju | SP-D 79, 82, 83 |
 
 **Inherited through `calm_forecasts_b.json` (E-1, built on the panel with CBOE's GVZ) or `fall_risk.json` (E-5):**
@@ -120,7 +125,8 @@ rows changed the flag's printed record.
 - `analysis/direction.py`: world gold only over the current rally (after 2025-08); its past rallies are 18K alone, so
   only the filler rows enter its "longer than" and "larger than" ranks.
 - `caluclator/patterns.RECORD`: 6.8.
-- `seed/cases.json` (`build_cases.py`) and the forward line (`engine_today.py`): listed above.
+- The forward line (`engine_today.py`): listed above. `seed/cases.json` (`build_cases.py`) is in the source but not
+  printed since 11-04 (SP-D 97): lowest priority.
 
 ### 2.1 The lead-lag four, re-run on research's one series (2026-12-11)
 
@@ -229,3 +235,283 @@ chain writes (`calm_forecasts*.json`, `fall_risk.json`) stays in `research/data/
   product of the date offset.
 - **B2 (Track B)** still scored the old R3 (`fall_risk.json` from the old panel, re-dated). E-5's aligned run above
   replaces it.
+
+## 3. D1: 18K intraday
+
+### 3a. The funds' tape (TSETMC): Ayyar and Tala, every trade and the order book
+
+- **Source:** TSETMC, each session's trades (to the second) and its order-book changes, fetched for the order-flow
+  study (`rd_of_fetch_raw.py`; `research/data/rd_of/raw/{ins}/`). From here, direct.
+- **How far back:** Tala from 2017-06-10, Ayyar from 2018-06-09, both to 2026-12-09.
+- **Verified:** each session's trades are summed and must equal TSETMC's own day total, volume and trade count. Each
+  book is checked against that session's trades: most of the volume must trade at the book's best bid or ask.
+
+| | Expected sessions | Trades verified | Books verified | Both | Missing / failing (trades) |
+|---|---|---|---|---|---|
+| Ayyar | 2,001 | 1,983 | 1,978 | 1,978 | 16 / 2 (each listed in `research/data/rd_of/DOWNLOADS_DONE`) |
+| Tala | 2,229 | 2,214 | 2,210 | 2,210 | 13 / 2 |
+
+- 17 Ayyar books and 9 Tala books pass only on the thin-day branch: under 90% of the volume at the touch, and 40% or
+  more with the book's prices inside the day's range. Mostly 2019.
+- **Against 18K** (`rd_dm_fund_track.py`, `research/data/rd_dm/fund_track.txt`): the fund's daily close against
+  tgju's 18K, on true dates (production's fetch).
+
+| | 1-day moves, corr (same sign) | Per year from 2018 | The fund today vs 18K tomorrow | NAV vs 18K, 1 day |
+|---|---|---|---|---|
+| Ayyar | +0.67 (75%), 1,617 days | +0.60 to +0.80 | +0.05 (50%) | +0.72 |
+| Tala | +0.70 (75%), 1,788 days | +0.58 to +0.80 (2017: +0.31) | +0.05 (50%) | +0.75 |
+
+  - On tgju's labels the same correlations were +0.31 and +0.32.
+  - **Hourly**, against production's readings of 18K (2026-08-04 on, 66 sessions): +0.60 at 1 hour (306 pairs), +0.67
+    and +0.65 at 3 hours.
+- **Gaps:**
+  - the fund is a proxy, not 18K itself: its price strays from NAV (premium index medians 0.97-1.01; 1.09-1.14 in
+    2020, up to 1.55);
+  - the session is short and has moved: Tala's first and last trades, in TSETMC's clock, 09:03-13:03 (2017-08-07),
+    13:00-15:29 (2019-06-03), 12:00-14:59 (2024-06-09), 12:00-17:59 (2025-06-08, 2026-12-09);
+  - the trades and books listed above as missing or failing.
+
+### 3b. tgju intraday (today's ticks only)
+
+- **Source:** tgju's `today-table-data` (`rd_dm_tgju_ticks.py`), every tick of the current day for 18K, the dollar,
+  Tether, the coin, the mesghal and world gold. From here, direct.
+- **How far back: today only.** A date parameter is ignored. There is no intraday history at tgju; each day must be
+  saved on that day.
+- **Resolution:** every price change, to the second, in Tehran time. On 2026-12-10: 18K 3,517 ticks (11:00-17:00),
+  the dollar 11,890, the coin 9,920, the mesghal 11,054, Tether 7,862 (to 21:50), world gold 527.
+- **Verified:** for 2026-12-10, the ticks' open, high, low and last equal tgju's daily candle exactly, for 18K
+  (263,433,000 / 263,643,000 / 262,473,000 / 263,392,000 rials) and for the dollar.
+- **Gap:** one day held (2026-12-10). **Proposal:** a daily run after 23:00 Tehran. This needs the owner, since it is a
+  scheduled job: a task on this workstation, or a step on the phone node (Iranian site, direct from either). Not
+  installed.
+
+### 3c. The phone's 15-minute reads and production's readings (Neon, cached in `research/data/rd_pr/`)
+
+**The phone node** (`iran_node_readings`, `node.json`; read once, cached):
+
+| Source | Span | Days | Step | What |
+|---|---|---|---|---|
+| daric | 2026-10-06 to 12-10 | 63 | 15 min | bid and ask |
+| goldika | 2026-11-08 to 12-10 | 33 | 15 min | bid and ask |
+| wallgold | 2026-11-08 to 12-10 | 33 | 15 min | one price |
+| hoorgold, miogold, taline | 2026-10-07 to 10-30 | 24 | 15 min | dropped from the node on 10-30 |
+| tsetmc_live | 2026-10-18 to 12-09 | 36 | 15 min | 20 instruments' buyer and seller classes (CLIENTTYPE), live |
+| tsetmc | 2026-10-07 to 12-09 | 46 | daily | the closed day's rows |
+
+**Production's readings** (`observations.json`, GitHub's runner, 2026-08-18 to 12-10):
+- the gram platforms at about 15 a day (goldika and daric about 25);
+- bonbast's dollar, 1,688 readings;
+- Kitco's XAU/USD, from 2026-09-20.
+
+- **Verified:**
+  - Method: each node reading against production's reading of the same platform within 10 minutes. Production
+    stores one side, so the nearer of bid and ask is taken.
+  - daric: 1,540 pairs, median gap 0.000%, 90th percentile 0.022%.
+  - goldika: 1,002 pairs, median 0.000%, 90th 0.049%.
+  - wallgold: 506 pairs, median 0.004%, 90th 0.043%.
+- **Gaps:**
+  - 33 to 63 days. That is too short for a walk-forward on its own, but it is the only intraday record of the
+    platforms.
+  - TSETMC's live class data covers 36 days.
+
+## 4. D2: exchange Tether (Wallex, Ramzinex, Tabdeal)
+
+- **Source:** each exchange's public chart API (UDF), in toman, no account (`rd_dm_tether.py`,
+  `research/data/rd_dm/tether_{exchange}_{60,1}.json`). From here, direct. **Nobitex is blocked** from here. **Proposal:**
+  the phone could fetch Nobitex's public chart API (untested; Nobitex is the largest exchange).
+- **Bar times:** Wallex marks the hour at :00, Tabdeal and Ramzinex at :30. Ramzinex stamps a few seconds past the
+  minute, so the check floors every bar to the minute (`rd_dm_tether_check.py`, `research/data/rd_dm/tether_check.txt`).
+
+**Coverage** (to 2026-12-10 for all):
+
+| | Hourly from | One-minute from | Bars with no volume (1m) | Longest gap (1m) |
+|---|---|---|---|---|
+| Wallex | 2018-12 (sparse before 2020: 14 and 476 bars) | 2023-01 | 8% / 2% / 3% / **20%** (2023-26) | 10.8 h from 2026-10-24 |
+| Ramzinex | 2024-02 | 2024-02 | 0% | 17.7 h from 2026-11-28 |
+| Tabdeal | 2021-04 | 2023-01 | **53%** in 2023, then 0% | 28.5 h from 2025-06-18 |
+
+**Verified:**
+
+The exchanges against each other:
+
+| Pair | Median gap, one-minute closes | Hourly moves, corr |
+|---|---|---|
+| Wallex / Tabdeal | 0.12-0.25% | +0.61 to +0.86 |
+| Wallex / Ramzinex | 0.15-0.23% | +0.50 to +0.55 |
+| Tabdeal / Ramzinex | 0.16-0.20% | +0.51 to +0.63 |
+
+Against tgju's daily Tether, on true dates (section 1):
+- **Wallex:** closest at 23:00 Tehran of tgju's day, median gap 0.19% on 575 days.
+- **Ramzinex:** closest at the same hour, 0.21% on 972 days.
+- **Tabdeal:** flat across the hours; best 0.28%.
+- **By year:** the gap falls from 0.4-0.6% (2020-21) to 0.12-0.2% (2024-26).
+
+Against tgju's daily dollar (the exchange at 17:00 Tehran), daily moves:
+
+| | 2020-22 | 2023 | 2024 | 2025-26 |
+|---|---|---|---|---|
+| Correlation | -0.16 to +0.59 | +0.70 / +0.72 | +0.37 to +0.47 | +0.74 to +0.82 |
+| Tether over the dollar, median | about +1.5% (2020-22) | +1.0% | +0.5% | about 0% |
+
+Against bonbast's dollar as production read it (1,688 readings, 2026-08 to 12):
+- Tether / bonbast median 0.998-0.999 (10th-90th percentile 0.990-1.013).
+- Moves between readings within 6 hours: correlation +0.47 / +0.49 / +0.51, same sign 59-66%.
+
+**Gaps:**
+- before 2023 hourly only (Wallex, Tabdeal);
+- Wallex's no-volume minutes in 2026 (20%) and Tabdeal's in 2023 (53%) are carried prices, not trades;
+- the free market's dollar itself has no intraday history from here: bonbast's readings (production, from 2026-08) and
+  tgju's ticks (one day) only.
+
+## 5. D3: world gold and the dollar
+
+### 5a. XAU/USD and the dollar index, one minute (HistData.com)
+
+- **Source:** HistData.com's free one-minute bars, through Psiphon (`rd_dm_fetch_histdata_m1.py`, zips kept whole in
+  `research/data/rd_dm/histdata/{xauusd,udxusd}/`). Bid prices, no volume; times are New York's, converted to UTC
+  (EST/EDT, as checked against Dukascopy for H3).
+- **How far back:** fetched from 2017-01-02 to 2026-11-13 (HistData has not yet served 2026-12). XAU at 15 minutes is
+  also held from 2014 (`xau_15m_hd.json`, H3's).
+- **XAU:** 3,448,555 minutes; 0 malformed bars.
+
+**XAU, verified** (`rd_dm_histdata_check.py`, `research/data/rd_dm/histdata_check.txt`):
+- **Against Kitco**, production's readings: 880 matched at the reading's minute.
+  - Kitco minus HistData: median +0.035%, absolute gap median 0.045%, 90th percentile 0.124%.
+  - 85.6% within 0.10% (Kitco quotes a mid, HistData a bid).
+- **Against tgju's ons** (daily, dated correctly): the best fit is HistData's close at 21:00 UTC (New York's close).
+  - Daily moves correlate +0.992 on 2,316 days.
+  - Level gap median 0.028%.
+- **Against H3's 15-minute series:** 99.93% of 230,286 common bars identical.
+
+**XAU, gaps** (holes found by counting Tuesday-Thursday days missing more than 60 of 00:00-21:00 UTC):
+- **2023-02 to 2023-07:** 69 of 77 such days holed (every one from March to July). The hours from 10:00 UTC are
+  33-83% filled in April and July, against 100% in January and August.
+- **2019-03:** 9 of 12 days.
+- **Other years:** 1-5 such days a year.
+- **H3's 15-minute series has the same holes** (99.93% identical). H3's results for Feb-Jul 2023 rest on partial days;
+  H3 described only.
+- **Christmas and New Year:** one gap of about 28 hours.
+
+**UDX, verified:**
+- Daily moves at 17:00 UTC against FRED's broad dollar (DTWEXBGS; a different basket, so moves, not levels):
+  +0.70 to +0.92 a year, 2019-2026.
+- **UDX 2017 and 2018 are not the dollar index.** Their levels (19,761 on 2017-01-02; 24,677 on 2018-01-01) are the
+  Dow Jones's, and they correlate +0.19 and +0.01 with the dollar. **UDX is usable from 2019 only.**
+- **UDX's minutes without a trade:** 07:00-16:00 UTC is 95-100% filled. The session's edges are thinner (00:00 UTC
+  57-65%, 20:00 UTC 70-87%, 21:00-23:00 UTC 0-30%). These are thin minutes, not lost data.
+
+### 5b. US rates and the broad dollar, daily (FRED)
+
+- **Source:** `fredgraph.csv`, no key, through Psiphon with requests' own User-Agent (a browser one closes the tunnel)
+  (`rd_dm_macro_fetch.py fred`, `research/data/rd_dm/fred/`).
+- **The series:**
+  - DGS10, from 1962;
+  - DGS2, from 1976;
+  - DFII10, the 10-year real yield, from 2003;
+  - T10YIE, breakeven, from 2003;
+  - DTWEXBGS, the broad trade-weighted dollar, from 2006.
+- **To:** 2026-12-09 (DTWEXBGS to 12-04, it is published weekly).
+- **Verified:** DTWEXBGS against UDX as above. The yields are not checked against a second source; FRED republishes
+  the Treasury's own.
+- **Gap:** daily only. Stooq (intraday yields) needs JavaScript and is not reachable as a file.
+
+## 6. D4: Telegram channels
+
+- **Source:** each channel's public page, `t.me/s/<channel>`, paged with `?before=<id>`, through Psiphon (production
+  reads the same page from GitHub's runner: `collector/news/telegram_channels.py`, `intelligence/news_lens.py`). The
+  six channels: the four production reads (khabarfouri, betasahm1, bourse24ir, bidarbourse), plus fundbase_ir and
+  trade_fundd.
+- **Held before this map:** the main repo's copy (`research/data/telegram/`), text posts, back to 2023-07 (bidarbourse),
+  2024-04 (betasahm1, bourse24ir), 2025-03 (khabarfouri) and 2025-10 (the two fund channels). **All end 2026-10-15.**
+
+**How far back the page goes** (`rd_dm_telegram_depth.py`, `research/data/rd_dm/telegram_depth.json`):
+
+| Channel | Held on disk | First posts on t.me/s | Posts held |
+|---|---|---|---|
+| betasahm1 | 2024-04-14 to 2026-10-15 | 2016-10-01 | 62,572 |
+| bidarbourse | 2023-07-03 to 2026-10-15 | 2018-09-02 | 21,743 |
+| bourse24ir | 2024-04-17 to 2026-10-15 | post 1 2015-09-26, then a gap: the start is found by the fill | 109,146 |
+| khabarfouri | 2025-03-12 to 2026-10-15 | 2018-06-15 | 100,369 |
+| fundbase_ir | 2025-10-15 to 2026-10-15 | post 1 2015-09-26, then **nothing until post 28,832 (2024-01-20)** | 2,585 |
+| trade_fundd | 2025-10-15 to 2026-10-15 | 2023-05-02 | 4,198 |
+
+**First-seen time:**
+- A post's time on t.me/s is Telegram's own stamp of publication, to the second, in UTC. For a public channel that is
+  when its readers could first see it.
+- **Production stores no Telegram post:** `news_events` holds none. The lens reads the channels live and keeps nothing,
+  so there is no first-seen time other than the stamp.
+- The fill below records `seen`, the time it read each page. For history that is only the fetch time.
+- For the RSS sources production does store, first-seen (`created_at`) lags the item's own time by a median of 25-53
+  minutes on the Iranian sites:
+  - cbi.ir 25;
+  - tejaratnews 31;
+  - tehrantimes 40;
+  - donya-e-eqtesad 42;
+  - tasnim 51-53.
+- investing.com's lag is 0: its time is the fetch time.
+- **Edits:** the page shows a post's last text under its first stamp.
+
+**Acquiring** (`rd_dm_telegram_fill.py`, running since 2026-12-11; `research/data/rd_dm/telegram/<channel>/`):
+- **What it reads:** forward from the newest post held to today's, then back from the oldest held to 2017-01-01.
+- **How:** one page a second; resumable; it stops at the STOP flag.
+- **Done when this was written:**
+  - **trade_fundd:** to 2026-12 (918 new posts), back to its first posts (2023-05-09, 5,437 posts).
+  - **fundbase_ir:** to 2026-12 (565 new posts), back to post 28,855 (2024-01-20, 2,094). Below that the channel holds
+    only post 1.
+  - **bidarbourse:** forward done; back to 2021-03 and running.
+- **Still to run:** betasahm1, khabarfouri and bourse24ir, about 45,000 pages at about 1.5 seconds each, so roughly 20
+  hours. The table above will be completed when it ends.
+
+**Gaps:**
+- photo-only, service and deleted posts are absent: the id gaps (588 to 20,146 a channel in the held copy);
+- all four production channels fall silent together for 8-16 days from 2026-01-08/10, and the two fund channels for
+  35 and 80 days from 2026-02-28. Measured, cause not checked.
+
+## 7. D5: scheduled events
+
+- **FOMC** (`rd_dm_macro_fetch.py fomc`, `research/data/rd_dm/fomc_meetings.json`; raw pages in `fomc_pages/`):
+  - Source: federalreserve.gov, through Psiphon. The calendar page covers 2021-2027 and the historical page each year
+    2014-2020.
+  - 120 entries, 2014-01-29 to 2027-11-17.
+  - Scheduled meetings: 8 a year, except 7 in 2020 (the March 15 meeting replaced March 17-18).
+  - 4 unscheduled meetings: 2014-03-04, 2019-10-04, 2020-03-02, 2020-03-15.
+  - 5 notation votes: 2020-03-19, 03-23, 03-31, 08-27; 2025-08-22.
+  - Projections (the star) are marked for the calendar page's years only.
+  - **Verified:** every year counted; the cross-month meetings ("Jan/Feb 31-1", "Jul/Aug 31-1", "April/May 30-1")
+    dated to their last day. The first parse dropped them, which made 2017, 2018 and 2023 look short. Not checked
+    against a second source.
+  - The decision is announced on the last day, 14:00 New York (18:00 or 19:00 UTC, 21:30 or 22:30 Tehran), after
+    Tehran's session.
+- **CPI and payrolls** (`rd_dm_macro_fetch.py releases`, `research/data/rd_dm/releases.json`):
+  - Source: ALFRED's release dates (free, no key). BLS's own schedule answers 403 through Psiphon.
+  - CPI: 164 dates from 2014.
+  - The Employment Situation: 158 dates from 2014, 147 of them Fridays.
+  - **Verified:** against production's stored headlines. "Gold Price Falls 3% on Weak U.S. Jobs Report" on 2026-10-02
+    matches payrolls on 10-02; "What Wednesday's CPI Means", written on Monday 10-12, matches CPI on 10-14.
+  - **Gaps:**
+    - February has two CPI dates in 9 of 13 years. One is the annual revision, not yet told apart (BLS's page refused).
+    - No CPI in 2025-11 and no payrolls in 2025-10; the later dates (2025-10-24, 2025-11-20, 2025-12-16, 2025-12-18)
+      catch up.
+    - The release hour is not in the list. CPI and payrolls are published at 08:30 New York, the BLS's practice, not
+      checked here.
+- **The CBI:**
+  - **From 2026-08:** production stores cbi.ir's feed (75 items, first-seen median 25 minutes after publication).
+  - **Before:** the interventions are read from the Telegram channels' headlines (`rd_cbi_horizons.py`, Definition B:
+    44 episodes on the channel history held). The Telegram fill (section 6) extends that history back to 2016-2018.
+  - **Gap:** no official CBI calendar. Its actions are unscheduled, so they are events, not a schedule.
+
+## 8. Summary
+
+| Block | Source | Back to | Resolution | Reachable | Verified against | Main gap |
+|---|---|---|---|---|---|---|
+| D1a funds' tape | TSETMC | 2017-06 (Tala), 2018-06 (Ayyar) | every trade, the book | here, direct | TSETMC's day totals; 18K daily +0.67/+0.70, hourly +0.60 | a proxy; a short session (12:00-18:00 now) |
+| D1b tgju ticks | tgju | today only | every tick | here, direct | tgju's daily candle, exact | no history: needs a daily job |
+| D1c node and readings | the phone; production | 2026-10 (node), 2026-08 (readings) | 15 min; ~15 a day | Neon (cached) | each other, median 0.000-0.004% | 33-63 days |
+| D2 Tether | Wallex, Ramzinex, Tabdeal | 2018-12 (hourly), 2023-01 (minute) | 1 min | here, direct; Nobitex blocked | each other; tgju's Tether 0.19%; the dollar +0.74-0.82 (2025-26); bonbast 0.999 | no-volume minutes; minutes only from 2023 |
+| D3 XAU | HistData | 2017 (minute), 2014 (15 min) | 1 min | Psiphon | Kitco 0.045%; tgju's ons +0.992 | holes in Feb-Jul 2023, Mar 2019 |
+| D3 dollar index | HistData UDX | **2019** | 1 min | Psiphon | FRED's dollar +0.70-0.92 | 2017-18 is the Dow, unusable |
+| D3 rates | FRED | 1962-2006 | daily | Psiphon | (the Treasury's own) | daily only |
+| D4 Telegram | t.me/s | 2016-2018 (2024 fundbase_ir, 2023 trade_fundd) | each post, to the second | Psiphon | (publication stamp) | no first-seen time; fill running |
+| D5 FOMC | federalreserve.gov | 2014 | dates | Psiphon | counts per year | none found |
+| D5 CPI, payrolls | ALFRED | 2014 (1949) | dates | Psiphon | production's headlines, 2 checks | release hour not in the list |
+| D5 CBI | cbi.ir (prod), Telegram | 2026-08; channel history | items | both | (definition B) | no calendar |

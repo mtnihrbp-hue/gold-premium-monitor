@@ -736,7 +736,7 @@ production's fetch (`tgju_history.json`), so its production column is 6.6's:
 
 ## 7. How to resume (kept current; the tracked copy of research/data/rd_of/RESUME.md)
 
-*Updated 2026-12-11: the raw download complete (DOWNLOADS_DONE), tgju's dates corrected, 6.6 registered. If the laptop is lost, this section and the scripts are what
+*Updated 2026-12-11: the raw download complete (DOWNLOADS_DONE), tgju's dates corrected, 6.6 registered, Track D's map written. If the laptop is lost, this section and the scripts are what
 survive: the data is git-ignored and is rebuilt from the sources below.*
 
 **Where:** branch `rd-orderflow` (cut from `sp-de` at 432090c, pushed to origin), worktree `gpm-rd-orderflow`. Only
@@ -767,6 +767,14 @@ fetcher after its current file.
    holds 90%+ of that volume at its best bid or ask (40%+ on thin days with its median best quotes inside the day's
    range ±10%). Failing files are kept as `.badN` and fetched again.
 4. **The summarized trades** (`rd_of_fetch_trades.py`) are not needed: incomplete (6.5).
+5. **Track D's blocks** (`RD_DATA_MAP.md`, each section names its script; all under `research/data/rd_dm/`):
+   - production's 18K and dollar: `rd_dm_prod_series.py`;
+   - exchange Tether: `rd_dm_tether.py`, checked by `rd_dm_tether_check.py`;
+   - HistData M1: `rd_dm_fetch_histdata_m1.py <port> xauusd 2017`, then `udxusd`, checked by `rd_dm_histdata_check.py`;
+   - FRED, FOMC and ALFRED: `rd_dm_macro_fetch.py <port>`;
+   - tgju's ticks: `rd_dm_tgju_ticks.py`, on the day itself only;
+   - Telegram: `rd_dm_telegram_fill.py <port>`. **It was running when this was written** (started 2026-12-11, about
+     20 hours). It resumes from `research/data/rd_dm/telegram/<channel>/state.json`: rerun the same command.
 
 ### 7.2 State of each study
 | Study | State | Script |
@@ -779,6 +787,7 @@ fetcher after its current file.
 | Q0 | to redo on the verified files | `rd_of_q0_quote_rule.py` |
 | H2, H4, R24 | to run on the quote-rule delta | `rd_of_h2_h4.py` |
 | R25 | to run on the full trades' minute bars | `rd_of_r25_amd.py` |
+| Track D (the data map) | sections 1-8 written (`RD_DATA_MAP.md`); the Telegram fill running | `rd_dm_*.py` |
 | Track C (3-hour /prediction) | done (`RD_PREDICTION.md` sections 5-7): direction and news describe only, the range not held in P3 | `rd_pr_neon.py` (Neon cache, `research/data/rd_pr/`), `rd_pr_three_hour.py` |
 
 ### 7.3 The next steps, in order
