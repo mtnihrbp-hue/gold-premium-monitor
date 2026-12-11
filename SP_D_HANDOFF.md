@@ -11737,3 +11737,24 @@ drop at read time already covers (ecb4e9a).
 - **All are held for the owner.** My recommendation: SERVICE first after NOW, because it tells readers things that are
   false. A WallGold outage should notify (one platform, `CONFIRM_RUNS` 2); "Paused" should list only what an outage
   stops; parked parts should not be named.
+
+### 128.10 R3's calibration fails out of sample (R&D, RD_DATA_MAP 2.5, 947b41a; its rule committed before the run, 7d87925)
+
+**Out of sample** (2018-01 to 2026-09, 2,249 days, about 56 independent windows):
+
+| Measure | Value |
+|---|---|
+| Mean forecast | 7.2% |
+| Observed | 16.1% |
+| Gap in the large | −8.8 points (90% interval −14.1 to −4.1) |
+| Slope | 0.21 (−0.00 to 0.71) |
+
+- **The verdict: over-confident and biased low.** 54% of the days fall in the 0-5% bin, at a mean forecast of 2.4%, and
+  11.0% of them fell.
+- By period: P3 is calibrated, on 19 windows.
+- **In sample it is calibrated:** 16.0% against 16.1%, slope 0.95.
+- **The cause:** the first training window (2015-03 to 2017) has no 10% fall, 0 of 677 days. M0 is low the same way, so
+  R3's skill against M0 does not show that its levels are right.
+- **R3 is printed nowhere.** v3's frozen marks are unaffected.
+- **For the owner:** before R3 is ever printed as "N% chance of a 10% fall", it must pass this calibration check too.
+  Until then, only a rank, or nothing. That is a new condition, so it is held for him.
