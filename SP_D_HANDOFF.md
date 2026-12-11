@@ -11151,3 +11151,13 @@ levels), 95.69 on 2019-01-01 (the dollar index). No verdict used UDX before 2019
   storage by tens of MB a month), included in the D: backup (119.6). It needs the owner's word: it is a new scheduled job.
 - No other block needs a decision. Next for R&D: the order flow on the verified sessions (condense, Q0, H2/H4/R24/R25 on
   production's dates).
+
+### 121.3 L1, the five-day inflow lead, registered before any test
+
+`research/RD_ORDERFLOW.md` 6.10 (1e6cf3c on `rd-orderflow`). The rule is SP-D 15's, unchanged: inflow5 of the same 19 funds
+against 18K's next five days, partial rank correlation after 18K's own 1/5/20-day moves, luck from 500 circular shifts. It
+passes if the partial is above 0 and luck is at most 5%. It is judged once, on 2027-12-11, on signals from 2026-12-12 only.
+On the record it has already seen: +0.118 (luck 1.8%) over 2019-2026, but +0.216 in 2019-2022 against +0.063 (luck 37%)
+in 2023-2026. Past 52-week windows passed the mark only 31% of the time, so the test is weak: a fail will not disprove the
+lead, and a pass is modest evidence. My reading: the lead has faded in the recent years. It is held as a register entry
+and gates nothing. It costs nothing to keep, and it is not a priority.
