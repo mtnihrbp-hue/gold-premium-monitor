@@ -1225,6 +1225,16 @@ because its words describe what else works.
 - A pull before 11:00 can carry yesterday's dollar.
 - The failure message names the database for any failure.
 - All three are wording questions for the owner. None changes a number.
+- **Measured, 2026-12-12** (`rd_analyze_hours.py`; base hour 10:00 / 13:00 / 17:00 / 21:00; check the 21:00 reading
+  three trade nights later). 64 nights from 09-29:
+  - "higher" 34 / 34 / 36 / 42%;
+  - "above the floor" 92 / 92 / 90 / 92% on the 39 nights with the forward ledger's sigma;
+  - the hour's "higher" verdict differs from 21:00's on 9 / 7 / 6 nights. The day's 21:00 price sat a median 0.24%
+    under its 10:00 price.
+  - The short record cannot separate the hours.
+  - The long record cannot be rebuilt for 18K: tgju's dailies carry no time of day. The funds' tape is a proxy on
+    another instrument.
+  - The evidence supports "rates are for the 21:00 close".
 
 ### 9.8 Where the register stands (2026-12-12)
 
