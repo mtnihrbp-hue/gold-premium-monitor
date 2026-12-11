@@ -960,7 +960,7 @@ fetcher after its current file.
    main session exports the Neon increment that day with 8.5's SQL.
 6. The message inventory, RD_DATA_MAP 9: done 2026-12-12, every surface (9.1-9.7, summary 9.8).
    R3's calibration: done 2026-12-12, RD_DATA_MAP 2.5 (out of sample: over-confident, biased low).
-   Forward test v3's evaluator: done 2026-12-12, frozen at 9f9ab59 (rd_v3_evaluate.py, RD_DATA_MAP 2.3).
+   Forward test v3's evaluator: done 2026-12-12, re-frozen at b70baf1 (on-time lines only; first 9f9ab59), RD_DATA_MAP 2.3.
    Next: whatever the main session sends; the Telegram fill runs (then complete RD_DATA_MAP 6).
    The Telegram fill was restarted 2026-12-11 on Psiphon's port 52860 (`python research/rd_dm_telegram_fill.py 52860`);
    after a proxy drop, wait and resume the same way, never loop.

@@ -374,8 +374,19 @@ counted from v3's first ledger line, on the days whose outcome has closed by the
   - the coverage of both bands.
 - **Not chosen:** +10% with luck (size at most 5%, power 26%).
 
-**The evaluator, frozen at commit 9f9ab59 (2026-12-12), before any outcome** (`research/rd_v3_evaluate.py`; its tests
+**The evaluator, frozen at commit b70baf1 (2026-12-12), before any outcome** (`research/rd_v3_evaluate.py`; its tests
 `research/rd_v3_evaluate_test.py`). Any later change to it is a change of the test and must be named as one.
+- **Change of 2026-12-12, named:** first frozen at 9f9ab59, with every line counted and late lines included. Re-frozen
+  at b70baf1, where the verdict counts only lines on time. The main session decided this under the owner's overnight
+  authority, as a choice within the frozen marks: "the stricter of the two, chosen before any v3 line exists".
+- **Late, defined:** a line is on time when the first commit on `forward-ledger` whose ledger file holds its date was
+  made by the end of the Tehran day after that date (date + 1, 24:00 Tehran = date + 1, 20:30 UTC). Otherwise, or
+  with no commit record, it is late.
+  - The commit time is the committer time, read with `git log` on `forward-ledger`. It is the public record
+    (PROJECT_OPERATIONS 18).
+  - The line's own `late` field is reported, not used.
+  - v2's lines land at about 02:34 UTC the next day (06:04 Tehran), about 18 hours inside the deadline; none of its
+    33 is late.
 - **Ledger:** Engineering's v3 lines (`engine_today.py`, sp-de-eng-fwd f7996f5): X, H and P from
   `calm_daily_vol`, `calm_har_daily_vol` and `calm_persist_daily_vol` (logs), with R3, M0, `bands` and `e8`. A repeated day
   keeps its first line. v2's closing line is skipped.
@@ -388,17 +399,27 @@ counted from v3's first ledger line, on the days whose outcome has closed by the
   - V3-E1: MSE_X ≤ 0.95 × MSE_H.
   - V3-R3: Brier skill against M0 ≥ +2% and luck ≤ 5% (`rd_v3_size.score`'s shifts, 41 < k < n − 41, at least 19;
     a tie within 1e-12 counts against the forecast).
-  - Every line counts, late ones included. The result without late lines is reported.
+  - The verdict counts only lines on time. The result with the late lines is printed beside it, labelled, and
+    judges nothing.
   - Before the date it prints "too early, N of M lines" and no score.
 - **Reported, not judged:** E-5's +5% bar alone, X against P, both bands' coverage, and E-8's states.
-- **Tests, all as expected:**
-  - Synthetic ledgers on a synthetic 18K series:
-    - PASS: V3-E1 +96.8%, V3-R3 skill +86.2% with luck 0.2%. Both PASS.
-    - FAIL: X −806% against H; R3 skill +0.2%. Both FAIL.
-    - LUCK, a constant R3 against a misplaced M0: skill +5.0% but luck 100%. V3-R3 FAIL, V3-E1 PASS.
+- **Tests at b70baf1, all as expected:**
+  - The deadline of 2027-01-02 is 2027-01-03 20:30 UTC.
+  - Synthetic ledgers on a synthetic 18K series. Lines are committed the next day at 02:34 UTC, and one in 50 two
+    days late:
+    - PASS: V3-E1 +96.7%, V3-R3 skill +86.2% with luck 0.2%. Both PASS. 20 late lines, including the edges:
+      - a commit at the deadline exactly is on time;
+      - one a second after it is late;
+      - a line with no commit record is late.
+    - FAIL: X −789% against H; R3 skill +0.2%. Both FAIL.
+    - LUCK, a constant R3 against a misplaced M0: skill +5.1% but luck 100%. V3-R3 FAIL, V3-E1 PASS.
+    - LATE, where only the late lines (four in five) carry good forecasts: the verdict is FAIL/FAIL. Beside it, with
+      the late lines, X +76.8% and R3 +68.7%, which would pass.
     - PASS as of 2027-06-01: "too early" for both.
-  - v2's 33 real lines as of 2026-12-12: V3-E1 "too early, 12 of 33 lines", judged 2028-05-03; V3-R3 "too early, 0
-    of 33 lines", judged 2028-11-03.
+  - v2's 33 real lines and their commit times, as of 2026-12-12:
+    - V3-E1 "too early, 12 of 33 lines (… 12 of them on time)", judged 2028-05-03;
+    - V3-R3 "too early, 0 of 33 lines", judged 2028-11-03;
+    - 0 late, matching a count made separately from the commit subjects.
 
 **v2.** Nothing argues against stopping it when v3 starts.
 - v2's last line (2026-12-10) is in state "gold", so no position is left open.
