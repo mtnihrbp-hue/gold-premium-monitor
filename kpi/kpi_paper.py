@@ -1090,8 +1090,12 @@ class KPIPaper(unittest.TestCase):
         self.assertEqual({k for k in RECORD if rated(k)}, {"FLAG"})
         self.assertGreaterEqual(lift("FLAG"), RATED_LIFT)
         flagged = dict(found, flag=(d(7), 244e6, 288.8e6, 230.6e6))
-        self.assertIn("  (14 of 19 past flags got there within 2 months; from any day 45 in 100)",
+        self.assertIn("  (15 of 20 past flags got there within 2 months; from any day 48 in 100)",
                       pattern_lines(flagged))
+        # not worse than any day by the record, and still not marked: one case is all of it (124)
+        self.assertGreater(lift("RISING WEDGE"), 0)
+        self.assertFalse(shown("RISING WEDGE (down)"))
+        self.assertTrue(all(shown(k) for k in ("RANGE BREAKOUT", "RANGE BREAKDOWN", "DOUBLE BOTTOM", "FLAG")))
 
     def test_46_the_chart_is_drawn_without_a_live_price(self):
         """With every platform down there is no live price; the levels split at the last close (section 48)."""
