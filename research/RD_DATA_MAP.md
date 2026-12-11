@@ -579,8 +579,9 @@ finds no such line. SP-D 53.3 already found it "describes only" on the clean rec
   - 12-08: 3.65 / 3.54 / 3.38%;
   - 12-09: 3.76 / 3.69 / 3.49%;
   - 12-10: 3.72 / 3.58 / 3.49%.
-- The stale readings raise the printed deep-discount level: by up to 0.14 point against their own re-pricing, and by
-  up to 0.27 point against leaving them out.
+- **In December the stale readings raise the printed deep-discount level:** by up to 0.14 point against their own
+  re-pricing, and by up to 0.27 point against leaving them out. On earlier days the sign varies (10-01: 2.65 / 2.69 /
+  2.68%).
 
 **The valuation rank** (1,631 non-user readings with a full pool):
 - The pool's re-pricing moves a reading's rank on 46% of readings, by a median of 1 point (largest 3).
