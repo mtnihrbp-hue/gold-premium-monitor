@@ -184,7 +184,7 @@ once he/she reads the msg, gets informed, and can make a decision."
   earlier agreement).
 - **Every change says against what:** the last scheduled run, today's first reading, 7 days. Seven days
   is the system's convention for averages a reader sees.
-- **A figure with a record shows the record** ("14 of 19 flags since 2014"), not a confidence word. A
+- **A figure with a record shows the record** ("15 of 20 flags since 2014"), not a confidence word. A
   statistic without enough data stays hidden until it holds.
 - **The phone:** readable at its width, with no wide tables.
 - **No admin detail:** sampling notes and data health go to the docs or an admin report, not the

@@ -276,7 +276,7 @@ Its 20-day forecasts resolve from early November.
   On 18K's record a line touched more breaks as often as one touched twice at the same distance from
   the price.
 - **What the record shows:**
-  - flags reached their target first in 14 of 19, against 45 in 100 from any day;
+  - flags reached their target first in 15 of 20, against 48 in 100 from any day (on aligned dates, SP_D_HANDOFF.md 120.1, 124);
   - double bottoms 19 of 24, against 69;
   - the bearish patterns fail on 18K: double tops 3 of 12, against 33.
 
