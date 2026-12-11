@@ -1,9 +1,15 @@
 """Forward test v3's evaluator, written before any outcome (RD_DATA_MAP 2.3, frozen 2026-12-11). Fixed at its commit:
-any later change to this file is a change of the test and must be named as one.
+any later change to this file is a change of the test and must be named as one. First frozen at 9f9ab59; changed
+2026-12-12 (the main session, under the owner's overnight authority): the verdict counts only the lines on time, "the
+stricter of the two, chosen before any v3 line exists".
 
 The ledger (research/engine_today.py, version 3, branch sp-de-eng-fwd f7996f5): one line per closed trading day,
 with date, g18, calm_daily_vol = exp(X), calm_har_daily_vol = exp(H), calm_persist_daily_vol = exp(P), R3, M0,
-position, e8 {state, action, entry}, bands {vol, move}, and "late" when written after its day.
+position, e8 {state, action, entry}, bands {vol, move}. The line's own "late" field is reported, not used.
+
+On time: a line is on time when the first commit on forward-ledger whose ledger file holds its date was made by the
+end of the Tehran day after that date (date + 1, 24:00 Tehran = date + 1, 20:30 UTC). The commit time (committer
+time, read with git log) is the public record (PROJECT_OPERATIONS 18). A line with no commit record is late.
 
 The outcomes, from tgju's 18K daily closes on true dates (rd_dm_tgju_dates.corrected, which research/tgju_dates.py
 copies unchanged), on 18K's own trading rows:
@@ -20,24 +26,28 @@ date (the last 18K row before it, as rd_v3_size.py's windows):
   the real skill) / (1 + #shifts); fewer than 19 such shifts cannot pass. Size 6-8%, power 49%.
 - Reported, not judged: R3's +5% bar alone; X against P; the coverage of the volatility band (y inside bands.vol)
   and of the move band (log(g[t+21] / g[t+1]) inside bands.move); E-8's record (its states and actions).
-Every line counts, "late" ones included (the specification excludes none); the result without them is reported
-beside it. A line lacking a forecast a mark needs is left out of that mark, and counted.
+The verdict counts only the lines on time; the result with the late lines is printed beside it, labelled, and
+judges nothing. A line lacking a forecast a mark needs is left out of that mark, and counted.
 Before its judgement date a mark prints "too early, N of M lines" (N: lines whose outcome has closed by the as-of
 date) and no score: the test is judged once.
 
-    python research/rd_v3_evaluate.py LEDGER.jsonl [--tgju FILE] [--asof YYYY-MM-DD]
-LEDGER: v3's ledger (e.g. `git show origin/forward-ledger:data/shadow_ledger_v3.jsonl > file`). --tgju: a JSON of
-tgju's geram18 rows as fetched ({"geram18": [...]} or a list), corrected here; default
-research/data/rd_dm/tgju_prod_raw.json. --asof: the day of the evaluation (default: today).
+    python research/rd_v3_evaluate.py [--ref origin/forward-ledger] [--path data/shadow_ledger_v3.jsonl]
+                                      [--tgju FILE] [--asof YYYY-MM-DD]
+    python research/rd_v3_evaluate.py --ledger FILE --commits FILE [--tgju FILE] [--asof YYYY-MM-DD]
+The first form reads the ledger and every line's commit time from git (fetch forward-ledger first). The second takes
+a ledger file and a JSON {date: commit time, ISO with offset}. --tgju: a JSON of tgju's geram18 rows as fetched
+({"geram18": [...]} or a list), corrected here; default research/data/rd_dm/tgju_prod_raw.json. --asof: the day of
+the evaluation (default: today).
 """
 import argparse
 import json
 import math
 import os
 import statistics as st
+import subprocess
 import sys
 from calendar import monthrange
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 import numpy as np
 
@@ -52,6 +62,7 @@ BAR_E1 = 0.05
 BAR_R3, LUCK, MIN_FAR = 0.02, 0.05, 19
 REPORTED_R3 = 0.05
 DROP = -0.10
+TEHRAN = timezone(timedelta(hours=3, minutes=30))
 
 
 def add_months(d, k):
@@ -103,9 +114,9 @@ def outcomes(closes):
     return y1, y3, mv
 
 
-def read_ledger(path):
+def read_ledger(path=None, text=None):
     lines, seen = [], set()
-    for text in open(path, encoding="utf-8"):
+    for text in (text.splitlines() if text is not None else open(path, encoding="utf-8")):
         if not text.strip():
             continue
         x = json.loads(text)
@@ -116,26 +127,61 @@ def read_ledger(path):
     return sorted(lines, key=lambda x: x["date"])
 
 
+def ledger_from_git(ref, path, cwd=HERE):
+    """(the ledger's text at the ref's tip, {date: committer time of the first commit whose file holds that date})."""
+    def git(*a):
+        return subprocess.run(["git", *a], capture_output=True, text=True, encoding="utf-8", cwd=cwd,
+                              check=True).stdout
+    committed = {}
+    for row in git("log", "--reverse", "--format=%H %ct", ref, "--", f":(top){path}").split("\n"):
+        if not row.strip():
+            continue
+        h, ct = row.split()
+        try:
+            text = git("show", f"{h}:{path}")
+        except subprocess.CalledProcessError:                   # the file deleted in this commit
+            continue
+        for t in text.splitlines():
+            if t.strip():
+                d = json.loads(t).get("date")
+                if d and d not in committed:
+                    committed[d] = datetime.fromtimestamp(int(ct), timezone.utc)
+    return git("show", f"{ref}:{path}"), committed
+
+
+def deadline(d):
+    """The end of the Tehran day after d (date + 2, 00:00 Tehran), as an aware datetime."""
+    return datetime(d.year, d.month, d.day, tzinfo=TEHRAN) + timedelta(days=2)
+
+
 def lg(v):
     return math.log(v) if v else None
 
 
-def evaluate(ledger_path, tgju_path, asof, out=print):
+def evaluate(ledger, committed, tgju_path, asof, out=print):
+    """ledger: a file path, or the ledger's text; committed: {date: commit time, aware datetime or ISO string}."""
     dates, closes = load_series(tgju_path)
     pos = {d: i for i, d in enumerate(dates)}
     y1, y3, mv = outcomes(closes)
-    lines = read_ledger(ledger_path)
+    lines = read_ledger(text=ledger) if ledger.lstrip().startswith("{") else read_ledger(ledger)
     if not lines:
         out("no ledger lines")
         return {}
+    ct = {d: (datetime.fromisoformat(v) if isinstance(v, str) else v) for d, v in committed.items()}
+
+    def on_time(x):
+        return x["date"] in ct and ct[x["date"]] <= deadline(date.fromisoformat(x["date"]))
+    late = [x["date"] for x in lines if not on_time(x)]
     first = date.fromisoformat(lines[0]["date"])
     unmatched = [x["date"] for x in lines if date.fromisoformat(x["date"]) not in pos]
-    out(f"ledger: {len(lines)} lines, {lines[0]['date']} to {lines[-1]['date']}; late {sum(bool(x.get('late')) for x in lines)};"
+    out(f"ledger: {len(lines)} lines, {lines[0]['date']} to {lines[-1]['date']}; late (committed after the Tehran day"
+        f" after the date, or no commit record) {len(late)}" + (f" ({', '.join(late[:5])})" if late else "")
+        + f"; the lines' own late field (reported only) {sum(bool(x.get('late')) for x in lines)};"
         f" not an 18K trading row of the series: {len(unmatched)}" + (f" ({', '.join(unmatched[:5])})" if unmatched else ""))
     off = [x["date"] for x in lines if date.fromisoformat(x["date"]) in pos and x.get("g18")
            and abs(float(x["g18"]) / closes[pos[date.fromisoformat(x["date"])]] - 1) > 1e-6]
     out(f"18K close in the line differs from the series on {len(off)} lines (tgju's revisions; reported only)")
-    result = {}
+    result = {"late": len(late)}
 
     def closed_by(T, lag):
         last = max((k for k, d in enumerate(dates) if d < T), default=-1)
@@ -145,12 +191,17 @@ def evaluate(ledger_path, tgju_path, asof, out=print):
         T = add_months(first, months)
         if asof < T:
             n_now = len(closed_by(asof, lag))
-            out(f"{mark}: too early, {n_now} of {len(lines)} lines (outcome closed by {asof}); judged on {T}")
-            result[mark] = {"status": "too early", "closed": n_now, "lines": len(lines), "judged_on": T.isoformat()}
+            n_on = sum(on_time(x) for x in closed_by(asof, lag))
+            out(f"{mark}: too early, {n_now} of {len(lines)} lines (outcome closed by {asof}; {n_on} of them on time);"
+                f" judged on {T}")
+            result[mark] = {"status": "too early", "closed": n_now, "on_time": n_on, "lines": len(lines),
+                            "judged_on": T.isoformat()}
             continue
         win = closed_by(T, lag)
-        out(f"{mark}: judged on {T}, {len(win)} of {len(lines)} lines with a closed outcome")
-        for tag, sel in (("all lines (judged)", win), ("without late lines (reported)", [x for x in win if not x.get("late")])):
+        out(f"{mark}: judged on {T}, {len(win)} of {len(lines)} lines with a closed outcome,"
+            f" {sum(on_time(x) for x in win)} of them on time")
+        for tag, sel in (("on time (judged)", [x for x in win if on_time(x)]),
+                         ("with the late lines (reported, judges nothing)", win)):
             if mark == "V3-E1":
                 use = [(lg(x.get("calm_daily_vol")), lg(x.get("calm_har_daily_vol")), lg(x.get("calm_persist_daily_vol")),
                         y1[pos[date.fromisoformat(x["date"])]]) for x in sel]
@@ -164,9 +215,9 @@ def evaluate(ledger_path, tgju_path, asof, out=print):
                 okp = [u for u in ok if u[2] is not None]
                 mp = float(np.mean([(u[2] - u[3]) ** 2 for u in okp])) if okp else None
                 out(f"   {tag}: n {len(ok)} (left out {len(use) - len(ok)}); MSE X {mx:.4f}, H {mh:.4f}: X {1 - mx / mh:+.1%}"
-                    f" against H -> {'PASS' if passed else 'FAIL'}" + ("" if tag.startswith("all") else " (reported)")
+                    f" against H -> {'PASS' if passed else 'FAIL'}" + ("" if tag.startswith("on time") else " (reported)")
                     + (f"; against P (reported) {1 - mx / mp:+.1%}" if mp else ""))
-                if tag.startswith("all"):
+                if tag.startswith("on time"):
                     result[mark] = {"status": "PASS" if passed else "FAIL", "n": len(ok), "skill_vs_H": 1 - mx / mh}
             else:
                 use = [(x.get("R3"), x.get("M0"), y3[pos[date.fromisoformat(x["date"])]]) for x in sel]
@@ -179,9 +230,9 @@ def evaluate(ledger_path, tgju_path, asof, out=print):
                 passed = skill >= BAR_R3 and luck <= LUCK
                 out(f"   {tag}: n {len(ok)} (left out {len(use) - len(ok)}); falls {int(obs.sum())}; Brier skill {skill:+.1%}"
                     f" against M0, luck {luck:.1%} on {nfar} shifts -> {'PASS' if passed else 'FAIL'}"
-                    + ("" if tag.startswith("all") else " (reported)")
+                    + ("" if tag.startswith("on time") else " (reported)")
                     + f"; E-5's +5% bar alone (reported): {'met' if skill >= REPORTED_R3 else 'not met'}")
-                if tag.startswith("all"):
+                if tag.startswith("on time"):
                     result[mark] = {"status": "PASS" if passed else "FAIL", "n": len(ok), "skill": skill, "luck": luck,
                                     "shifts": nfar}
 
@@ -202,12 +253,23 @@ def evaluate(ledger_path, tgju_path, asof, out=print):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("ledger")
+    ap.add_argument("--ref", default="origin/forward-ledger")
+    ap.add_argument("--path", default="data/shadow_ledger_v3.jsonl")
+    ap.add_argument("--ledger", default=None)
+    ap.add_argument("--commits", default=None)
     ap.add_argument("--tgju", default=os.path.join(HERE, "data", "rd_dm", "tgju_prod_raw.json"))
     ap.add_argument("--asof", default=None)
     a = ap.parse_args(argv)
     asof = date.fromisoformat(a.asof) if a.asof else date.today()
-    return evaluate(a.ledger, a.tgju, asof)
+    if a.ledger:
+        committed = json.load(open(a.commits, encoding="utf-8")) if a.commits else {}
+        return evaluate(a.ledger, committed, a.tgju, asof)
+    try:
+        text, committed = ledger_from_git(a.ref, a.path)
+    except subprocess.CalledProcessError:
+        print(f"no ledger {a.path} on {a.ref} (fetch the branch first; v3's ledger exists once its first line is written)")
+        return {}
+    return evaluate(text, committed, a.tgju, asof)
 
 
 if __name__ == "__main__":
