@@ -460,6 +460,67 @@ counted from v3's first ledger line, on the days whose outcome has closed by the
 **(3) `rd_flow_spikes.py`** ("money top 2% leans up"): not printed by any production surface. A search of `main:src`
 finds no such line. SP-D 53.3 already found it "describes only" on the clean record from 2021-10-18. Not re-run.
 
+### 2.5 R3's calibration on aligned data (2026-12-12; `rd_r3_calibration.py`)
+
+Asked by the main session (2026-12-11), because a revamp may print R3 as a probability.
+
+**The rule, fixed before the run** (commit 7d87925, run after it):
+- Reliability bins and calibration in the large.
+- The calibration slope and intercept, with 90% intervals by a moving-block bootstrap (40-day blocks, 2,000
+  resamples).
+- CALIBRATED when the slope's interval contains 1 and the large-scale gap's contains 0.
+- Only the out-of-sample, whole-span verdict bears on printing.
+
+**Data:** the aligned rerun's inputs (`e8_prod`, tgju to 2026-10-29). The walk-forward was rebuilt and matches
+`e8_prod/fall_risk.json` exactly (largest difference 0).
+
+**Out of sample** (the walk-forward as stored), 2018-01 to 2026-09, 2,249 days (about 56 independent 40-day windows):
+
+| Forecast bin | Days | Windows | Mean forecast | Observed |
+|---|---|---|---|---|
+| 0-5% | 1,219 | 30 | 2.4% | **11.0%** |
+| 5-10% | 506 | 12 | 7.2% | 14.0% |
+| 10-20% | 379 | 9 | 13.9% | 21.9% |
+| 20-30% | 90 | 2 | 24.6% | 50.0% |
+| 30-50% | 46 | 1 | 36.7% | 52.2% |
+| 50-100% | 9 | 0 | 55.5% | 55.6% |
+
+- In the large: −8.8 points (90% −14.1 to −4.1). Mean forecast 7.2% against 16.1% observed.
+- Slope 0.21 (90% −0.00 to 0.71); intercept −0.99 (90% −1.82 to +0.22).
+- **The verdict by the fixed rule: OVER-CONFIDENT and BIASED LOW.**
+- By period:
+
+| Period | Days (windows) | Mean forecast / observed | In the large, 90% | Slope, 90% | Reading |
+|---|---|---|---|---|---|
+| P1 2018-19 | 501 (12) | 2.8% / 15.4% | −12.6 (−25.8 to −3.0) | 0.09 (−0.12 to 0.27) | over-confident, biased low |
+| P2 2020-23 | 977 (24) | 6.1% / 18.9% | −12.9 (−22.0 to −5.9) | 1.05 (0.41 to 1.64) | biased low |
+| P3 2024-26 | 771 (19) | 11.6% / 13.0% | −1.3 (−10.0 to +4.9) | 1.13 (0.33 to 2.37) | calibrated (no evidence against) |
+
+**In sample** (one fit on every labelled day from 2015-03), 2018 on:
+- mean 16.0% against 16.1% observed;
+- in the large −0.1 (−5.2 to +4.3); slope 0.95 (0.67 to 1.38);
+- **calibrated**. By period: P1 biased high (+11.2), P2 and P3 calibrated.
+
+**Why the walk-forward reads low:**
+- Its first training window, 2015-03 to 2017, holds **no** 10% fall at all: 0 of 677 days.
+- The model starts from a fall rate near zero and learns the level only as falls enter its training. M0, the
+  walk-forward base rate, is low the same way: 3.1% in P1, 10.2% in P2, 11.5% in P3, against 15.4%, 18.9% and 13.0%.
+- R3's Brier skill against M0 (2.2) is measured against an equally low reference. It does not show that R3's levels
+  are right.
+- Once enough falls were in the training (P3), the levels agree. The intervals are wide on 19 windows: "no evidence
+  against" there is not a proof of calibration.
+
+**What it means for printing R3.**
+- By the rule fixed before the run, R3's out-of-sample probabilities are **not** calibrated. Over 2018-2026 they ran
+  well below the observed rate. In the bin where they spent most days (0-5%, 54% of days), falls came 11% of the
+  time.
+- A forecast trained on today's full history behaves like P3 and like the in-sample fit, both calibrated. But that is
+  a reading of the cause, not the test.
+- **Printing R3 as "N% chance of a 10% fall" is not supported by the pre-registered check.**
+- Printing it as a rank (higher or lower than usual), or not at all until the forward test has its own record, is.
+  The choice is the owner's.
+- v3's frozen marks judge Brier skill and luck, not calibration (2.3). This does not change them.
+
 ## 3. D1: 18K intraday
 
 ### 3a. The funds' tape (TSETMC): Ayyar and Tala, every trade and the order book
