@@ -945,7 +945,7 @@ fetcher after its current file.
 | L1, the five-day inflow lead | registered (6.10): one look on 2027-12-11, signals from 2026-12-12 only | `rd_dm_inflow5_power.py` (the rule) |
 | Track D (the data map) | sections 1-8 written (`RD_DATA_MAP.md`); the Telegram fill running | `rd_dm_*.py` |
 | Forward test v3 | frozen 2026-12-11 (`RD_DATA_MAP.md` 2.3); engineering builds it | `rd_v3_power.py` ("by when"), `rd_dm_rerun.py` |
-| Track E (intraday direction) | registration drafted (`RD_PREDICTION.md` 8), sent; one look 2027-01-15 | `rd_te_power.py`, `rd_te_band_se.py` |
+| Track E (intraday direction) | registration frozen 2026-12-11 (`RD_PREDICTION.md` 8); one look 2027-01-15, export fixed in 8.5 | `rd_te_power.py`, `rd_te_band_se.py` |
 | Track C (3-hour /prediction) | done (`RD_PREDICTION.md` sections 5-7): direction and news describe only, the range not held in P3 | `rd_pr_neon.py` (Neon cache, `research/data/rd_pr/`), `rd_pr_three_hour.py` |
 
 ### 7.3 The next steps, in order
@@ -956,6 +956,7 @@ fetcher after its current file.
 4. Done 2026-12-11: forward test v3 frozen (RD_DATA_MAP 2.3, the marks sized: `rd_v3_size.py`); the room, the quant
    fit and the waiting facts on aligned dates (2.4: the room's size shrinks, its drafted account reverses, taken to the
    owner; the live room unaffected); the morning readings (3d).
-5. Sent 2026-12-11: Track E's registration draft (RD_PREDICTION.md 8), one look on 2027-01-15. Nothing is run before
-   the main session's answer.
-6. Neon: never read directly; queries go through the main session (2026-12-11). The `rd_pr` cache stays in use.
+5. Frozen 2026-12-11: Track E's registration (RD_PREDICTION.md 8). Nothing runs before the look on 2027-01-15; the
+   main session exports the Neon increment that day with 8.5's SQL.
+6. Next: the message inventory (NIGHT first) into RD_DATA_MAP, then R3's calibration.
+7. Neon: never read directly; queries go through the main session (2026-12-11). The `rd_pr` cache stays in use.

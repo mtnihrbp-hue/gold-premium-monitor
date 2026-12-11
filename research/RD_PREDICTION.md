@@ -289,9 +289,11 @@ The residual is 0% in every row: fair value is exactly world gold times the doll
 - a range can be given only as "about 80%", which held 74% in the latest month;
 - the news cannot enter.
 
-## 8. Track E, the next 3 hours of 18K: registration (draft, 2026-12-11; nothing run)
+## 8. Track E, the next 3 hours of 18K: registration (frozen 2026-12-11; nothing run)
 
-**Status.** This is a draft, sent to the main session before any run. The power figures come from `rd_te_power.py`
+**Status.** **Frozen 2026-12-11.** It is approved with four amendments by the main session for the owner: T3 is out;
+how a fail is read; the tgju ticks as a cross-check; the export fixed in advance. Nothing has been run on a candidate
+input. The power figures come from `rd_te_power.py`
 and `rd_te_band_se.py` (`research/data/rd_te/`). They plant synthetic signals into the real outcomes, so they use no
 input.
 
@@ -309,13 +311,12 @@ then (8.6), the work on direction stops, and the effort goes to the size of the 
 - Origins every 15 minutes, at all hours. A window ends 165-195 minutes later.
 - From 2026-11-08. On hand: 2,628 windows on 33 days, up 48.5%.
 
-**T3, proposed to raise the power: the funds' 3-hour move.**
-- The funds are Tala and Ayyar; the price is the last trade of the minute.
-- It is a proxy for 18K. Q0 measured +0.70 daily and +0.60 hourly against 18K.
-- Origins every hour within the session, wherever origin + 3 hours ends inside it.
-- Sessions of at least 4 hours (Tala): 2017 82, 2018 103, 2021 87, 2022 12, 2025 175, 2026 181 (to 12-09). Ayyar
-  starts in 2018-06.
-- Its power has not been measured. It is measured, by the same planting method, only if T3 is approved.
+**T3, the funds' 3-hour move: not adopted** (the main session, 2026-12-11). A pass on it would show a lead into the
+funds, not into 18K, and 6.11 found that the funds' information stays inside the funds. The count stays at 18.
+
+**The tgju ticks**, saved by the phone from 2026-12-11 (18K, the dollar, Tether, world gold): not a target before the
+look, because that would change the count. They serve as a cross-check of T1's window endpoints, and as the data for
+any forward confirmation after the look.
 
 **The outcome.**
 - Direction: the end is higher than the origin. A tie counts as not higher, and the tie share is reported.
@@ -384,18 +385,14 @@ The power of E-12's rule, as the share of 100 simulations that pass:
   - So coverage cannot be the mark. The bands are judged by the pinball score at 10% and 90% against M0, with
     coverage reported.
 - **What would raise the power:**
-  1. T3, the funds' history from 2017 (above).
-  2. The daily save of tgju's 18K ticks, which waits for the owner. It is every tick at all hours, the same cadence
-     as T2, and it starts the day it is installed.
-  3. A longer T2. Each month adds about 2,800 windows (about 30 independent a day).
+  1. The tgju ticks, saved from 2026-12-11. They are for a forward confirmation after the look, not this test.
+  2. A longer T2. Each month adds about 2,800 windows (about 30 independent a day).
 
 ### 8.5 Split, the look and the test count
 
 **The periods**, walk-forward. Each week is fitted on the windows that ended before it.
 - **T1:** trains on 08-04 to 08-31. P1 09-01 to 10-15, P2 10-16 to 11-15, P3 11-16 to 2027-01-14.
 - **T2:** trains on 11-08 to 11-16. P1 11-17 to 12-05, P2 12-06 to 12-25, P3 12-26 to 2027-01-14.
-- **T3, if approved:** walk-forward on 2017-2026. P1 2017-18, P2 2021-22, P3 2025-26. The first 3 months of P1 only
-  train.
 
 **One look, on 2027-01-15, on the data to 01-14.**
 - Nothing is run before it.
@@ -404,10 +401,25 @@ The power of E-12's rule, as the share of 100 simulations that pass:
   is not new evidence. T2's P3 and T1's December are unseen.
 
 **Data needed for the look:**
-- the rd_pr cache from 12-10 to 01-14: production's readings and the phone's series. The main session reads these
-  from Neon. Columns only; under 2 MB.
-- exchange Tether minutes, fetched here directly;
-- the funds' tape through `rd_of`;
+- **The export from Neon**, run by the main session on 2027-01-15, columns only, fixed now. Times are stored in UTC;
+  2027-01-15 00:00 Tehran is 2027-01-14 20:30 UTC. The cache already holds everything to 2026-12-10 21:49 UTC, and the
+  overlap is removed by id.
+  ```sql
+  SELECT id, timestamp, fair_price, premium_percent, world_gold_usd, usd_irr, collection_mode
+    FROM market_snapshots
+   WHERE timestamp >= '2026-12-10 00:00' AND timestamp < '2027-01-14 20:30' ORDER BY timestamp;
+  SELECT p.snapshot_id, p.platform_name, p.price_irr
+    FROM platform_prices p JOIN market_snapshots s ON s.id = p.snapshot_id
+   WHERE s.timestamp >= '2026-12-10 00:00' AND s.timestamp < '2027-01-14 20:30';
+  SELECT source, instrument, observed_at, bid, ask, value, status
+    FROM iran_node_readings
+   WHERE status = 'OK' AND source = 'wallgold' AND instrument = 'WALLGOLD_18K'
+     AND observed_at >= '2026-12-10 00:00' AND observed_at < '2027-01-14 20:30' ORDER BY observed_at;
+  ```
+  - The tgju ticks for the cross-check come as the phone stores them: their files, or their rows under the source the
+    engineering assistant gives them.
+- Exchange Tether minutes, fetched here directly.
+- The funds' tape through `rd_of`, for c6.
 - HistData's December, as a cross-check only.
 
 **The tests:**
@@ -417,9 +429,8 @@ The power of E-12's rule, as the share of 100 simulations that pass:
 | Direction, T1: c1, c3, c4, c5, c6, cB, c7 | 7 |
 | Direction, T2: the same | 7 |
 | Bands, B1 and B2 on T1 and T2 | 4 |
-| T3, if approved: c1, c3, c4, c5, c7 | 5 |
 
-**18 tests, or 23 with T3.** The size of each test is measured, not assumed (8.6).
+**18 tests.** The size of each test is measured, not assumed (8.6).
 
 ### 8.6 Pass marks
 
@@ -449,6 +460,10 @@ unchanged, on the windows on hand, with no candidate input.
 - The power at a true +2% is 32-43%; at +5%, 76-99% (8.4).
 - A replication on both targets would cut the size to about 0% but the power at +2% to about 14-18%. With the size
   measured this low, replication is not needed, and it is not proposed.
+
+**How a fail is read** (fixed now, given the power). "No input with a Brier skill of +5% or more was found (power
+76-99%). A true edge near +2% would have been missed about 6 times in 10 (power 32-43%)." A fail stops the work. It
+does not prove that no edge exists.
 
 **What a pass buys.** Only a forward confirmation, under its own registration, with one look at a date fixed in
 advance. It does not buy a message line.
