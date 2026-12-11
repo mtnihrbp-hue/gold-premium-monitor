@@ -538,6 +538,57 @@ finds no such line. SP-D 53.3 already found it "describes only" on the clean rec
     platforms.
   - TSETMC's live class data covers 36 days.
 
+### 3d. The morning readings and yesterday's dollar (SP-D 125.2 #5; 2026-12-11)
+
+`rd_morning_dollar.py` → `research/data/rd_dm/morning_dollar.txt`.
+- **Data:** production's readings in the `rd_pr` cache: all 1,839 snapshots to 2026-12-10, 177 of them user rows. No
+  Neon read.
+- **The pools are rebuilt as production builds them** (`analysis/bubble_position.py`, main):
+  - the deep-discount threshold: the 85th percentile of WallGold's discount sizes over the 30 settled days, user
+    rows out;
+  - the valuation rank: the stored `premium_percent` over the same pool, `classify_valuation` with 40/80 and
+    -1.5/+3.0.
+
+**Definitions, fixed before the run.**
+- **Yesterday's dollar:** the last reading before the day's first.
+- **The day's live dollar** (production's rule, `analysis/confirmation.py`): the first reading from 11:00 Tehran that
+  differs from yesterday's, if it comes before 13:00; otherwise the first reading from 13:00.
+- **A stale reading:** one before 13:00 whose dollar equals yesterday's, on a day whose live dollar differs from it.
+- **Re-priced:** fair value scaled by live / stale, with the gap and the premium recomputed from it.
+
+| Block | Readings | Stale | Moved already | Unchanged (the dollar did not move that day) |
+|---|---|---|---|---|
+| before 11:00 | 506 | **196 (39%)** | 265 (52%) | 44 (9%), and 1 day with no live reading |
+| 11:00-13:00 | 235 | 28 (12%) | 188 (80%) | 19 (8%) |
+
+**The stale readings.**
+- 224 readings on 58 days, 213 of them non-user.
+- The live dollar against the stale one: median +0.07%, 10th-90th percentile -0.37% to +0.81%, largest +2.31%.
+- By month: 08 17, 09 22, 10 49, 11 94, 12 42 (to 12-10). They grow with the readings before 11:00.
+- In the last 30 days they are 107 of the 480 pooled readings.
+
+**The deep-discount threshold** (122 days, 2026-08-10 to 12-10):
+
+| Stale readings | Days differing | Median | Mean absolute | Largest |
+|---|---|---|---|---|
+| re-priced | 81 | +0.000 pp | 0.021 pp | -0.137 pp |
+| dropped | 114 | +0.001 pp | 0.041 pp | -0.268 pp |
+
+- Most days the effect is a few hundredths of a point. It grew in December as stale readings filled the window.
+- The threshold as stored / re-priced / dropped:
+  - 12-08: 3.65 / 3.54 / 3.38%;
+  - 12-09: 3.76 / 3.69 / 3.49%;
+  - 12-10: 3.72 / 3.58 / 3.49%.
+- The stale readings raise the printed deep-discount level: by up to 0.14 point against their own re-pricing, and by
+  up to 0.27 point against leaving them out.
+
+**The valuation rank** (1,631 non-user readings with a full pool):
+- The pool's re-pricing moves a reading's rank on 46% of readings, by a median of 1 point (largest 3).
+- The valuation state changes on **25 of 1,631 (1.5%)**:
+  - 3 by the pool alone;
+  - 22 by a stale reading's own re-pricing.
+  - Transitions: FAIR→CHEAP 15, CHEAP→FAIR 10.
+
 ## 4. D2: exchange Tether (Wallex, Ramzinex, Tabdeal)
 
 - **Source:** each exchange's public chart API (UDF), in toman, no account (`rd_dm_tether.py`,
