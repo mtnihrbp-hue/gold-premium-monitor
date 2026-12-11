@@ -478,8 +478,32 @@ def test_ingest_skips_an_item_stored_under_its_old_key():
     print("PASS: test_ingest_skips_an_item_stored_under_its_old_key")
 
 
+def test_rss_is_parked_in_the_shipped_config():
+    """Owner 2026-12-11: with config/config.json as it is, no feed is fetched and nothing is asked of the
+    database or stored."""
+    import json
+    import os
+    import collector.news.ingest as ingest_module
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "config.json")
+    with open(path, encoding="utf-8") as f:
+        config = json.load(f)
+    saved = (ingest_module.get_stored_dedup_keys, ingest_module.collect_rss_feed, ingest_module.save_news_event)
+    touched = []
+    try:
+        ingest_module.get_stored_dedup_keys = lambda keys: touched.append("read") or set()
+        ingest_module.collect_rss_feed = lambda url, timeout=None: touched.append("fetch") or []
+        ingest_module.save_news_event = lambda event: touched.append("write") or 1
+        result = ingest_module.run_news_ingestion(config)
+        assert result == {"status": "DISABLED", "sources": {}, "total_new": 0}, result
+        assert touched == [], touched
+    finally:
+        ingest_module.get_stored_dedup_keys, ingest_module.collect_rss_feed, ingest_module.save_news_event = saved
+    print("PASS: test_rss_is_parked_in_the_shipped_config")
+
+
 if __name__ == "__main__":
     tests = [
+        test_rss_is_parked_in_the_shipped_config,
         test_parse_valid_rss,
         test_parse_malformed_xml,
         test_parse_empty_feed,

@@ -538,7 +538,7 @@ Tehran time. Read-only throughout: no query below writes.
    (UPDATE / DIRECTION) without their consoles.
 2. **Freshness** (Neon, production): rows and latest time in the last 24 hours for
    `market_snapshots`, `analysis_snapshots`, `market_states`, `outcome_evaluations`,
-   `price_observations`, `platform_prices`, `news_events`, `direction_snapshots`,
+   `price_observations`, `platform_prices`, `news_events` (none new while RSS is parked, `config.news.enabled` false), `direction_snapshots`,
    `market_daily_candles`. Expected: one market snapshot, one market state and one
    analysis snapshot per scheduled run (plus one snapshot and state per UPDATE), about 3
    outcomes per run, two Direction panels a day (06:00 and 13:00 slots).

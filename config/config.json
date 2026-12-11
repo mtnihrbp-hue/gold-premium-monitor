@@ -38,7 +38,8 @@
     "min_sample_size": 3
   },
   "news": {
-    "enabled": true,
+    "enabled": false,
+    "parked_2026_12_11": "Owner 2026-12-11 (SP_D_HANDOFF.md 119.6 item 3): RSS ingestion parked until the news wing is rebuilt. Nothing a reader sees reads news_events; NIGHT's headlines come from the Telegram channels (intelligence/news_lens.py). true brings it back.",
     "sources": [
       "https://goldbroker.com/news.rss",
       "https://kingworldnews.com/feed",
