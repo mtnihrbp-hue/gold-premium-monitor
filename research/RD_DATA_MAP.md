@@ -884,11 +884,52 @@ assembles; the chart is `main._chart_png` → `alerts/chart.render`.
 | Supports and resistances (swing levels), trendlines, Fibonacci of the last up-leg | `caluclator/technical` | none | drawing, no claim |
 | "box since 3 Azar", "box 29 Mehr-7 Aban" | `patterns.read` ranges | the ranges' breakouts and breakdowns are in `RECORD` | **changed**, corrected: breakout 30 / 39 against 70 → 29 / 39 against 71; breakdown 12 / 22, 44 → 13 / 24, 44 (RD_ORDERFLOW 6.8; SP-D 120.1, 124) |
 | Pattern marks (`patterns.shown`); the flag's target | `RECORD`, `NOT_MARKED`, `RATED_LIFT` 15 | RD_ORDERFLOW 6.8 | **changed**, corrected: the flag 14 / 19, 45 → 15 / 20, 48. The rising wedge crosses zero (+0.6) and is kept off by `NOT_MARKED` (SP-D 124) |
-| "20D EMA touch" | `shown`: the EMA20 test is always marked ("the next month ran a little stronger", SP-D 37.4) | 37.4 only | **no evidence on aligned dates:** 6.8 rechecked `RECORD`, not this claim. Open |
+| "20D EMA touch"; the PAPER caption's "after such bounces the next month was a little stronger than usual" (`telegram_paper.pattern_lines`) | `shown`: the EMA20 test is always marked (SP-D 37.4) | 9.1a (`rd_dm_ema_test.py`) | **holds against all days, no evidence of an edge** (2026-12-11): the stronger month is the uptrend's; against the uptrend days the test is drawn from, it ran weaker (9.1a) |
 | B / S markers | the room's PAPER trades | none | data |
 
 **Open from 9.1:**
 - The NOW basis (to the owner).
 - The room's cash wording.
 - The chart's "now" basis.
-- The EMA20 test's claim, not rechecked on aligned dates.
+- The EMA20 test's caption (9.1a): true against all days, no edge against its own uptrend. To the owner.
+
+### 9.1a The 20-day EMA touch on aligned dates (2026-12-11; `rd_dm_ema_test.py`)
+
+**The claim.**
+- `patterns.shown` always marks the EMA20 test.
+- The PAPER caption says "after such bounces the next month was a little stronger than usual" (SP-D 37.4).
+- 37.4's figures, the median close 20 trading days later: 2014-2020 +1.85% against +1.43% on all days (95 tests);
+  2021-2026 +4.66% against +3.62% (72).
+
+**The rule, unchanged** (`rd_patterns.ema_tests`): in an uptrend (EMA20 above EMA50, both rising over 5 days), a low
+within 1% of the EMA20 and a close above it, at most one in 5 days.
+
+**The series**, as 6.8:
+- OLD: 37.4's own;
+- CLEANED: fillers out, true dates, the same cut;
+- PROD: research's one series, to 2026-12-10.
+
+**Added controls:** the uptrend days the test is drawn from (the same rule without the touch), and luck (the share of
+5,000 draws of n uptrend days whose median is at least the tests').
+
+| Series, era | n | Tests' median, 20 days | All days | Uptrend days | Higher: tests / all / uptrend | Luck |
+|---|---|---|---|---|---|---|
+| OLD 2014-2020 | 95 | +1.85% | +1.74% (37.4: +1.43%) | +2.64% | 68 / 65 / 73% | 90.2% |
+| OLD 2021-2026 | 72 | +4.66% | +3.62% | +5.90% | 74 / 69 / 73% | 72.7% |
+| CLEANED 2014-2020 | 93 | +1.94% | +1.74% | +2.61% | 70 / 66 / 73% | 88.4% |
+| CLEANED 2021-2026 | 66 | +5.61% | +3.84% | +6.53% | 71 / 70 / 73% | 68.2% |
+| **PROD 2014-2020** | 93 | **+1.94%** | +1.74% | **+2.61%** | 70 / 66 / 73% | **87.1%** |
+| **PROD 2021-2026** | 69 | **+5.49%** | +3.71% | **+6.13%** | 71 / 69 / 72% | **63.4%** |
+
+- **OLD reproduces 37.4 exactly** (`rd_patterns.measure`: +1.43 / +3.62, 95 / 72, +1.85 / +4.66).
+- 37.4's +1.43% for 2014-2020 includes 2013's days: `measure` does not apply the 2014 start to its all-days median.
+  From 2014 it is +1.74%, so 37.4's lift in that era was +0.11 pp, not +0.42.
+- **Against all days the claim holds** on aligned dates: +0.20 pp (2014-2020), +1.78 pp (2021-2026).
+- **Against the days it is drawn from, it does not.**
+  - The touch fires only in an uptrend, and any uptrend day ran stronger than a touch: +2.61% against +1.94%;
+    +6.13% against +5.49%.
+  - Luck 87% and 63%: a random draw of uptrend days beats the touches more often than not.
+- The "little stronger" month is the uptrend's, not the touch's.
+- **Verdict:** holds against all days; **no evidence of an edge** for the touch. The mark describes; the caption's
+  sentence implies more than the record supports.
+- Reported to the main session (2026-12-11). Any change of the caption is the owner's.
