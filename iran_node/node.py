@@ -21,10 +21,15 @@ international link loses nothing.
     python node.py           read and send (cron runs this every 15 minutes)
     python node.py --test    read and print; send nothing
     python node.py --setup   ask for the node's password, write ~/.iran_node.env, send once
+    python node.py --ticks   tgju's ticks of the day, saved once after 23:30 Tehran (its own cron line); the next
+                             15-minute run sends them
+    python node.py --ticks --test   read the ticks now and print their count; save and send nothing
 """
 
+import gzip
 import json
 import os
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
@@ -174,6 +179,141 @@ def read_goldika():
     except Exception as e:  # noqa: BLE001 -- an error is a reading too
         row["detail"] = f"{type(e).__name__}: {e}"[:300]
     return row
+
+
+# tgju's ticks of the day (owner, 2026-12-11; SP_D_HANDOFF.md 121): tgju serves every price of today and none of
+# any earlier day, so each day is saved on that day. One row per symbol per day, source "tgju_ticks", its payload two
+# arrays: "t", seconds after Tehran midnight, and "p", the price (rial; world gold in dollars). A copy stays on the
+# phone. Kept for research; production reads none of it.
+TGJU_TICKS = "https://api.tgju.org/v1/market/indicator/today-table-data/{}"
+TGJU_DAILY = "https://api.tgju.org/v1/market/indicator/summary-table-data/{}"
+TICK_SYMBOLS = ("geram18", "price_dollar_rl", "crypto-tether-irr", "ons")
+TICK_DIR = os.path.join(HOME, "tgju_ticks")
+TICK_HOUR, TICK_MINUTE = 23, 30          # saved from 23:30 Tehran; the day is gone at midnight
+CHECK_DAYS = 5                           # how long a saved day waits for its daily candle before it is dropped
+
+
+def _tgju(url):
+    r = requests.get(url, headers=dict(HEADERS, Referer="https://www.tgju.org/"), timeout=(5, 30))
+    r.raise_for_status()
+    return r.json()["data"] or []
+
+
+def _price(cell):
+    value = float(re.sub(r"[^\d.]", "", re.sub(r"<[^>]+>", "", str(cell))))
+    return int(value) if value.is_integer() else value
+
+
+def read_ticks(symbol):
+    """Today's ticks of `symbol`, oldest first: {"t": [...], "p": [...]}. Empty arrays on a day without any."""
+    ticks = {"t": [], "p": []}
+    for row in reversed(_tgju(TGJU_TICKS.format(symbol))):          # tgju sends the newest first
+        hours, minutes, seconds = (int(x) for x in re.sub(r"<[^>]+>", "", row[1]).strip().split(":"))
+        ticks["t"].append(hours * 3600 + minutes * 60 + seconds)
+        ticks["p"].append(_price(row[0]))
+    return ticks
+
+
+def day_candle(symbol, day):
+    """tgju's daily open, high, low and close of Gregorian `day`, or None while it has none."""
+    for row in _tgju(TGJU_DAILY.format(symbol) + f"?start=0&length=7&order_dir=desc&_={datetime.now(timezone.utc).timestamp()}"):
+        if re.sub(r"<[^>]+>", "", str(row[6])).strip().replace("/", "-") == day:
+            return {"open": _price(row[0]), "low": _price(row[1]), "high": _price(row[2]), "close": _price(row[3])}
+    return None
+
+
+def check_ticks(state, today):
+    """Each saved day before `today` against tgju's daily candle, said in the log once; the ticks' last price is set
+    beside the candle's close. A market still trading at the save (Tether, world gold) can differ there."""
+    for key, mine in sorted(state.get("ticks_check", {}).items()):
+        day, symbol = key.split(":")
+        if day >= today.isoformat():
+            continue
+        try:
+            candle = day_candle(symbol, day)
+        except Exception as e:  # noqa: BLE001 -- next hour
+            log(f"ticks check {day} {symbol}: candle not read: {type(e).__name__}")
+            continue
+        if candle is None:
+            if (today - datetime.strptime(day, "%Y-%m-%d").date()).days > CHECK_DAYS:
+                log(f"ticks check {day} {symbol}: tgju has no daily candle; dropped")
+                del state["ticks_check"][key]
+            continue
+        wrong = [f"{name} ticks {mine[name]} candle {candle[name]}" for name in ("open", "high", "low", "close")
+                 if mine[name] != candle[name]]
+        log(f"ticks check {day} {symbol}: " + ("differs: " + ", ".join(wrong) if wrong else
+                                               "open, high, low and last equal the daily candle"))
+        del state["ticks_check"][key]
+
+
+def save_ticks(symbol, day, ticks):
+    """The copy on the phone, and the row for Neon."""
+    os.makedirs(TICK_DIR, exist_ok=True)
+    path = os.path.join(TICK_DIR, f"{symbol}_{day}.json.gz")
+    with gzip.open(path + ".tmp", "wt", encoding="utf-8") as f:
+        json.dump(dict(ticks, key=symbol, day=day), f, separators=(",", ":"))
+    os.replace(path + ".tmp", path)
+    return {"source": "tgju_ticks", "instrument": symbol, "bid": None, "ask": None, "value": ticks["p"][-1],
+            "status": "OK", "detail": f"{day}, {len(ticks['p'])} ticks", "payload": ticks}
+
+
+def run_ticks(testing, now=None):
+    """From 23:30 Tehran: save each symbol's ticks of the day once and leave the rows in the spool, which the next
+    15-minute run sends. Once an hour: check the saved days against their daily candles. Outside both, nothing."""
+    now = now or datetime.now(timezone.utc)
+    tehran = now + timedelta(hours=3, minutes=30)
+    today = tehran.date()
+    if testing:
+        for symbol in TICK_SYMBOLS:
+            try:
+                ticks = read_ticks(symbol)
+                log(f"TEST ticks {symbol}: {len(ticks['p'])} today (nothing saved)")
+            except Exception as e:  # noqa: BLE001
+                log(f"TEST ticks {symbol}: not read: {type(e).__name__}: {e}"[:200])
+        return 0
+    due = tehran.hour == TICK_HOUR and tehran.minute >= TICK_MINUTE
+    if not due and tehran.minute >= 10:
+        return 0
+    if locked():
+        log("the previous run is still going; the ticks wait for the next try")
+        return 0
+    try:
+        with open(STATE_FILE, encoding="utf-8") as f:
+            state = json.load(f)
+    except (OSError, ValueError):
+        state = {}
+    if not due and not any(key[:10] < today.isoformat() for key in state.get("ticks_check", {})):
+        return 0
+    check_ticks(state, today)
+    rows, said = [], []
+    done = {key for key in state.get("ticks_done", []) if key.startswith(today.isoformat())}
+    node = settings().get("NODE", "s10") if os.path.exists(ENV_FILE) else "s10"
+    for symbol in TICK_SYMBOLS if due else ():
+        key = f"{today.isoformat()}:{symbol}"
+        if key in done:
+            continue
+        try:
+            ticks = read_ticks(symbol)
+            if not ticks["p"]:
+                said.append(f"{symbol} none today")
+                continue
+            row = save_ticks(symbol, today.isoformat(), ticks)
+        except Exception as e:  # noqa: BLE001 -- tried again ten minutes later
+            said.append(f"{symbol} not saved: {type(e).__name__}")
+            continue
+        rows.append(dict(row, node=node, observed_at=now.replace(tzinfo=None).isoformat(timespec="seconds")))
+        done.add(key)
+        state.setdefault("ticks_check", {})[key] = {"open": ticks["p"][0], "high": max(ticks["p"]),
+                                                    "low": min(ticks["p"]), "close": ticks["p"][-1]}
+        said.append(f"{symbol} {len(ticks['p'])}")
+    if rows:
+        save_spool(load_spool() + rows)          # before the state: a save cut short is read again, never lost
+    state["ticks_done"] = sorted(done)
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(state, f)
+    if said:
+        log("ticks: " + ", ".join(said) + (f"; {len(rows)} rows wait for the next send" if rows else ""))
+    return 0
 
 
 class RowRefused(RuntimeError):
@@ -336,6 +476,8 @@ def locked():
 
 
 def main(argv):
+    if "--ticks" in argv:
+        return run_ticks("--test" in argv)
     if "--setup" in argv:
         setup()
     if "--test" not in argv and locked():

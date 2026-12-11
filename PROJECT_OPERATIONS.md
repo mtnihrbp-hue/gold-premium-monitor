@@ -618,6 +618,10 @@ reads       Daric; WallGold and Goldika as a stand-by (SP_D_HANDOFF.md 105.2); T
             funds (each hour's first quarter, source tsetmc); from 2026-10-18 TSETMC's live flow of the same
             funds, 12:00-18:15 Saturday-Wednesday, about 520 rows a trading day (source tsetmc_live, research
             only; SP_D_HANDOFF.md 48.2)
+ticks       from 2026-12-11, its own cron line every 10 minutes (node.py --ticks, SP_D_HANDOFF.md 121): from
+            23:30 Tehran, once a day, tgju's ticks of geram18, price_dollar_rl, crypto-tether-irr and ons, one row
+            a symbol (source tgju_ticks, research only), a copy in ~/tgju_ticks/; the next day each is compared
+            with tgju's daily candle in the log (Tether and ons trade on after the save and can differ)
 local       ~/iran_node.log; ~/iran_node_spool.jsonl holds what could not be sent; ~/iran_node_rejected.jsonl
             the rows Neon refused for their content (SQLSTATE 22, 23), set aside; ~/.iran_node.lock, one run
             at a time (SP-D 52.4)
