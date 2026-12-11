@@ -2158,103 +2158,105 @@ def main():
     # The premium rests on the gram platforms (SP-D 125.4 #4). `lowest` stays every platform's: UPDATE's MARKET rows
     # print it beside a name taken from all of them.
     gram_lowest = find_lowest_market_price(gram_markets(markets))
-    if gram_lowest is None:
-        print("\nERROR: No market data available. Skipping.")
-        return
-
-    premium = premium_percent(fair, gram_lowest)
+    # With no gram platform there is no premium: no signal, and nothing of the reading is stored (its quotes already
+    # are, as price observations). The scheduled run's other work needs none and still runs.
+    premium = premium_percent(fair, gram_lowest) if gram_lowest is not None else None
+    if premium is None:
+        print("\nNo gram platform answered: no premium, no signal, no snapshot.")
     trends = get_trend_summary(history)
     spread, high_name, low_name = get_market_spread(markets)
-    previous_premium = history[-1].get("premium") if history else premium
-    if previous_premium is None:
-        previous_premium = premium
+    signal_state = signal = momentum = input_directions = baselines = snapshot_id = None
+    if premium is not None:
+        previous_premium = history[-1].get("premium") if history else premium
+        if previous_premium is None:
+            previous_premium = premium
 
-    # The valuation leg is ranked against the reading's own settled window rather
-    # than compared with a fixed line. Resolved here because it needs a session, and
-    # a calculator must not open one. A failure returns UNKNOWN, which makes the
-    # conflict matrix abstain -- never a guess, and never the old constant.
-    decision_valuation = _resolve_decision_valuation(premium, thresholds)
+        # The valuation leg is ranked against the reading's own settled window rather
+        # than compared with a fixed line. Resolved here because it needs a session, and
+        # a calculator must not open one. A failure returns UNKNOWN, which makes the
+        # conflict matrix abstain -- never a guess, and never the old constant.
+        decision_valuation = _resolve_decision_valuation(premium, thresholds)
 
-    # Checked before a BUY/SELL candidate may become final: a second platform confirms
-    # a discount, the dollar is today's, and world gold is live. Resolved here for the
-    # same reason as the valuation leg -- it needs a session.
-    confirmation = _resolve_signal_confirmation(markets, fair, usd, world_from_fallback, thresholds)
+        # Checked before a BUY/SELL candidate may become final: a second platform confirms
+        # a discount, the dollar is today's, and world gold is live. Resolved here for the
+        # same reason as the valuation leg -- it needs a session.
+        confirmation = _resolve_signal_confirmation(markets, fair, usd, world_from_fallback, thresholds)
 
-    signal_state = build_signal_state(premium=premium, fair_price=fair, lowest_price=lowest, markets=markets, previous_premium=previous_premium, thresholds=thresholds, last_alert=last_alert, snapshot_id=0, last_alert_at=_last_alert_time(state), valuation=decision_valuation.state, confirmation=confirmation)
-    print(f"Valuation: {decision_valuation.state} "
-          f"(rank {decision_valuation.percentile}, n={decision_valuation.sample_size}, "
-          f"status={decision_valuation.status})")
-    print(f"Confirmation: second={confirmation.second_platform} "
-          f"rank={confirmation.second_percentile} confirms={confirmation.second_confirms} "
-          f"dollar_live={confirmation.dollar_live} world_live={confirmation.world_live} "
-          f"status={confirmation.status}")
-    if signal_state.held_reason:
-        print(f"HELD: {signal_state.candidate_decision} -- {signal_state.held_reason}")
-    signal = None
-    if signal_state.final_decision in ("BUY", "SELL"):
-        signal = {"signal": signal_state.final_decision, "new_alert_type": signal_state.final_decision, "reason": signal_state.reason or f"Final decision: {signal_state.final_decision}."}
+        signal_state = build_signal_state(premium=premium, fair_price=fair, lowest_price=lowest, markets=markets, previous_premium=previous_premium, thresholds=thresholds, last_alert=last_alert, snapshot_id=0, last_alert_at=_last_alert_time(state), valuation=decision_valuation.state, confirmation=confirmation)
+        print(f"Valuation: {decision_valuation.state} "
+              f"(rank {decision_valuation.percentile}, n={decision_valuation.sample_size}, "
+              f"status={decision_valuation.status})")
+        print(f"Confirmation: second={confirmation.second_platform} "
+              f"rank={confirmation.second_percentile} confirms={confirmation.second_confirms} "
+              f"dollar_live={confirmation.dollar_live} world_live={confirmation.world_live} "
+              f"status={confirmation.status}")
+        if signal_state.held_reason:
+            print(f"HELD: {signal_state.candidate_decision} -- {signal_state.held_reason}")
+        signal = None
+        if signal_state.final_decision in ("BUY", "SELL"):
+            signal = {"signal": signal_state.final_decision, "new_alert_type": signal_state.final_decision, "reason": signal_state.reason or f"Final decision: {signal_state.final_decision}."}
 
-    momentum = None
-    input_directions = None
-    try:
-        session = _read_session()
-        if session:
-            momentum = build_momentum_context(premium, session)
-            if is_scheduled:
-                input_directions = get_input_directions(world, usd, session)
-            session.close()
-    except Exception as e:
-        print(f"Momentum/Directions build failed: {e}")
-
-    baselines = None
-    # A scheduled BUY needs the RUN baseline too, for its message's move line. Resolved
-    # here, before this reading is saved, so the baseline is the previous scheduled
-    # reading rather than this one.
-    if not is_scheduled or signal_state.final_decision == "BUY":
+        momentum = None
+        input_directions = None
         try:
-            baselines = resolve_update_baselines(current_platform_avg=signal_state.platform_average, current_premium=premium)
-            print(f"UPDATE baselines: RUN={'OK' if baselines.run else 'N/A'} DAY={'OK' if baselines.day else 'N/A'}")
+            session = _read_session()
+            if session:
+                momentum = build_momentum_context(premium, session)
+                if is_scheduled:
+                    input_directions = get_input_directions(world, usd, session)
+                session.close()
         except Exception as e:
-            print(f"UPDATE baseline resolution failed: {e}")
+            print(f"Momentum/Directions build failed: {e}")
 
-    print("\nCALCULATE")
-    print("-" * 40)
-    for name in sorted(markets.keys()):
-        print(f" {name:<15} {markets[name]['price']:>15,.0f}")
-    print(" " + "-" * 32)
-    print(f" Fair Price: {fair:,.0f}")
-    print(f" Lowest: {lowest:,.0f}")
-    print(f" Premium: {premium:.2f}%")
-    if spread is not None:
-        print(f" Spread: {spread:,.0f} ({high_name} vs {low_name})")
+        baselines = None
+        # A scheduled BUY needs the RUN baseline too, for its message's move line. Resolved
+        # here, before this reading is saved, so the baseline is the previous scheduled
+        # reading rather than this one.
+        if not is_scheduled or signal_state.final_decision == "BUY":
+            try:
+                baselines = resolve_update_baselines(current_platform_avg=signal_state.platform_average, current_premium=premium)
+                print(f"UPDATE baselines: RUN={'OK' if baselines.run else 'N/A'} DAY={'OK' if baselines.day else 'N/A'}")
+            except Exception as e:
+                print(f"UPDATE baseline resolution failed: {e}")
 
-    history.append({"timestamp": now.isoformat(), "world_gold": world, "usd": usd, "fair_price": fair, "lowest_market": lowest, "premium": premium, "markets": {k: v["price"] for k, v in markets.items() if v["status"] == "OK"}})
-    state["history"] = history[-thresholds.get("history_limit", 30):]
-    if signal:
-        state["last_alert"] = signal["new_alert_type"]
-        state["alert_history"].append({"timestamp": now.isoformat(), "signal": signal["signal"], "premium": premium, "reason": signal["reason"]})
-    save_state(state)
+        print("\nCALCULATE")
+        print("-" * 40)
+        for name in sorted(markets.keys()):
+            print(f" {name:<15} {markets[name]['price']:>15,.0f}")
+        print(" " + "-" * 32)
+        print(f" Fair Price: {fair:,.0f}")
+        print(f" Lowest: {lowest:,.0f}")
+        print(f" Premium: {premium:.2f}%")
+        if spread is not None:
+            print(f" Spread: {spread:,.0f} ({high_name} vs {low_name})")
 
-    snapshot_id = None
-    try:
-        platform_prices = [{"platform_name": name, "price_irr": info["price"], "change_irr": None} for name, info in markets.items() if info.get("status") == "OK"]
-        snapshot_id = save_market_snapshot(timestamp=now, fair_price=fair, premium_percent=premium, world_gold_usd=world, usd_irr=usd, signal=signal_state.final_decision, confidence=None, platform_prices=platform_prices, collection_mode=collection_mode)
-        print("\nDB: Snapshot saved")
-    except Exception as e:
-        from persistence.spool import unreachable
-        if unreachable(e) and _hold_reading(now, fair, premium, world, usd, signal_state, platform_prices, collection_mode):
-            print(f"\nDB unreachable: the reading is held for later ({str(e).strip().splitlines()[0][:120]})")
-        else:
-            print(f"\nDB ERROR (snapshot): {e}")
+        history.append({"timestamp": now.isoformat(), "world_gold": world, "usd": usd, "fair_price": fair, "lowest_market": lowest, "premium": premium, "markets": {k: v["price"] for k, v in markets.items() if v["status"] == "OK"}})
+        state["history"] = history[-thresholds.get("history_limit", 30):]
+        if signal:
+            state["last_alert"] = signal["new_alert_type"]
+            state["alert_history"].append({"timestamp": now.isoformat(), "signal": signal["signal"], "premium": premium, "reason": signal["reason"]})
+        save_state(state)
 
-    if snapshot_id is not None:
+        snapshot_id = None
         try:
-            signal_state = replace(signal_state, snapshot_id=snapshot_id)
-            save_market_state(signal_state, valuation_context=_build_valuation_context(
-                premium, markets=markets, fair=fair, thresholds=thresholds))
-            print("DB: Market state saved")
+            platform_prices = [{"platform_name": name, "price_irr": info["price"], "change_irr": None} for name, info in markets.items() if info.get("status") == "OK"]
+            snapshot_id = save_market_snapshot(timestamp=now, fair_price=fair, premium_percent=premium, world_gold_usd=world, usd_irr=usd, signal=signal_state.final_decision, confidence=None, platform_prices=platform_prices, collection_mode=collection_mode)
+            print("\nDB: Snapshot saved")
         except Exception as e:
-            print(f"DB ERROR (market state): {e}")
+            from persistence.spool import unreachable
+            if unreachable(e) and _hold_reading(now, fair, premium, world, usd, signal_state, platform_prices, collection_mode):
+                print(f"\nDB unreachable: the reading is held for later ({str(e).strip().splitlines()[0][:120]})")
+            else:
+                print(f"\nDB ERROR (snapshot): {e}")
+
+        if snapshot_id is not None:
+            try:
+                signal_state = replace(signal_state, snapshot_id=snapshot_id)
+                save_market_state(signal_state, valuation_context=_build_valuation_context(
+                    premium, markets=markets, fair=fair, thresholds=thresholds))
+                print("DB: Market state saved")
+            except Exception as e:
+                print(f"DB ERROR (market state): {e}")
 
     if is_scheduled:
         try:
@@ -2281,7 +2283,8 @@ def main():
                     print(f"DB: Analysis snapshot {analysis_snapshot_id} created")
             except Exception as e:
                 print(f"DB ERROR (analysis snapshot): {e}")
-        _evaluate_deep_discount_push(markets, fair, state)
+        if premium is not None:
+            _evaluate_deep_discount_push(markets, fair, state)
         # state is saved above, before the analysis snapshot is built, so the armed
         # flag the push just set would be discarded without this. Left unsaved it
         # would read as unknown on every run, the gate would fail open every time,
@@ -2290,6 +2293,8 @@ def main():
         save_state(state)
         _refresh_mirror(now)
 
+    if premium is None:
+        return      # no reading to alert on or to show: /Update stays unanswered, as when no platform answers
     should_send_alert = bool(signal and signal["signal"] in ("BUY", "SELL") and email_cfg.get("send_alerts", False))
     if signal and signal["signal"] in ("BUY", "SELL") and not should_send_alert:
         # parked by the owner on 2026-10-18 (config email.send_alerts): computed and stored, not sent

@@ -2633,6 +2633,57 @@ class KPICoherence(unittest.TestCase):
         self.assertEqual(recheck(held({gallery: 90.0, "HoorGold": 91.0, "Ayyareh": 80.0})), [],
                          "no gram platform left: no premium to store")
 
+    def test_79_with_only_galleries_the_night_and_the_pulse_still_run(self):
+        """No gram platform: no premium, so no signal and no stored reading. A run-wide stop would also have cost the
+        day's NIGHT and the pulse, which need none. main() itself is run, with the outside world stood in for."""
+        import io
+        from contextlib import redirect_stdout
+        import main
+
+        called, state = [], {"history": [], "last_alert": None, "alert_history": []}
+
+        def note(name, result=None):
+            return lambda *a, **k: (called.append(name), result)[1]
+
+        stand_ins = {name: note(name) for name in (
+            "_flush_spool", "_service_watch", "_daric_from_node", "_standby_from_node", "_save_price_observations",
+            "_collect_tgju_candles", "_collect_room_inputs", "_keep_funds_reading", "_chart_pulse",
+            "_direction_precompute", "_paper_run", "_nightly_run", "_evaluate_deep_discount_push", "_refresh_mirror",
+            "save_market_snapshot", "save_market_state", "build_analysis_snapshot", "save_state",
+            "send_telegram_processing", "send_update_v1")}
+        stand_ins.update({
+            "load_state": lambda: state, "_nightly_on": lambda *a: True,
+            "run_news_ingestion": note("run_news_ingestion", {}),
+            "get_world_gold_price": lambda: 4000.0, "get_usd_sell_rate": lambda: 200_000.0,
+            "_recent_platform_history": lambda now: [],
+            "get_market_prices": lambda: {name: {"price": 250_000_000.0, "status": "OK"}
+                                          for name in ("HoorGold", "Parasteh")}})
+        real = {name: getattr(main, name) for name in stand_ins}
+        scheduled = os.environ.get("SCHEDULED_RUN")
+        try:
+            for name, value in stand_ins.items():
+                setattr(main, name, value)
+            for mode in ("true", "false"):
+                os.environ["SCHEDULED_RUN"] = mode
+                del called[:]
+                with redirect_stdout(io.StringIO()):
+                    main.main()
+                if mode == "true":
+                    for name in ("_chart_pulse", "_direction_precompute", "_paper_run", "_nightly_run",
+                                 "_refresh_mirror", "save_state"):
+                        self.assertIn(name, called)
+                for name in ("save_market_snapshot", "save_market_state", "build_analysis_snapshot",
+                             "_evaluate_deep_discount_push", "send_update_v1"):
+                    self.assertNotIn(name, called, mode)
+                self.assertEqual((state["history"], state["alert_history"]), ([], []), "no history entry")
+        finally:
+            for name, value in real.items():
+                setattr(main, name, value)
+            if scheduled is None:
+                os.environ.pop("SCHEDULED_RUN", None)
+            else:
+                os.environ["SCHEDULED_RUN"] = scheduled
+
 
 if __name__ == "__main__":
     print("=" * 55)
