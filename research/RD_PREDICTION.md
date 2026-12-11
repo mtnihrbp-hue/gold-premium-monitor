@@ -419,11 +419,7 @@ The power of E-12's rule, as the share of 100 simulations that pass:
 | Bands, B1 and B2 on T1 and T2 | 4 |
 | T3, if approved: c1, c3, c4, c5, c7 | 5 |
 
-**18 tests, or 23 with T3.**
-- At 5% luck each, the expected chance passes are about 0.9, or 1.15 with T3.
-- If the tests were independent, the chance that at least one passes by luck alone would be about 60% (69% with T3).
-  They are correlated, so the true figure is lower, but not small.
-- A single pass, read alone, is therefore weak evidence. This matters for the stop rule (8.6).
+**18 tests, or 23 with T3.** The size of each test is measured, not assumed (8.6).
 
 ### 8.6 Pass marks
 
@@ -432,11 +428,27 @@ The power of E-12's rule, as the share of 100 simulations that pass:
   500 circular shifts of the input by whole days. Shifting by whole days keeps the hour-of-day pattern.
 - Bands: the pinball score at 10% and 90% 2% or more below M0's in 2 of 3 periods, with the same luck test.
 
-**For the stop rule**, proposed. The main session decides.
-- An input counts as passing only if it passes on both T1 and T2, a replication.
-- The chance of a false pass falls to about 0.05² per input, about 2% over the 7 inputs.
-- Power at a true +5% skill is about 0.87 × 0.88 ≈ 77%; at +2% it is about 14-18%.
-- The alternative is E-12's rule on any one target. Its chance of a false pass is up to about 60% over the 18 tests.
+**The measured size** (`rd_te_size.py` → `research/data/rd_te/size.txt`). It uses `rd_te_power.py`'s harness
+unchanged, on the windows on hand, with no candidate input.
+- **A no-skill input** (AR noise with the target's persistence, 200 simulations) passes E-12's rule:
+  - on T1, 0.0% of the time (0 of 200; the 95% upper bound is 1.5%);
+  - on T2, 1.0% (2 of 200).
+  - The skill bar alone fails almost always, because a logistic fitted on noise scores below M0. The median pooled
+    skill is -0.4% on both targets.
+- **The hour of day as the input** knows nothing but the time of day. It does not pass:
+  - T1: skill +1.6 / +0.4 / +1.3%, luck 13%;
+  - T2: skill -3.1 / -0.5 / -0.3%, luck 47%.
+  - The shift by whole days keeps the hour, so the luck test does not reward seasonality.
+- **Over the 7 direction inputs per target**, assuming independent inputs (correlated inputs give less), the chance
+  of at least one false pass is 0% on T1, 7% on T2, and 7% on either.
+- **For the bands**, the size is measured with the same method before the look, once the band harness exists. If it
+  exceeds 10%, the band mark becomes the smallest bar with a measured size of 10% or less, fixed before the look.
+
+**For the stop rule.** An input passes if it passes E-12's rule on T1 or on T2.
+- The measured chance of a false pass is about 7% over the 14 direction tests.
+- The power at a true +2% is 32-43%; at +5%, 76-99% (8.4).
+- A replication on both targets would cut the size to about 0% but the power at +2% to about 14-18%. With the size
+  measured this low, replication is not needed, and it is not proposed.
 
 **What a pass buys.** Only a forward confirmation, under its own registration, with one look at a date fixed in
 advance. It does not buy a message line.
