@@ -11630,3 +11630,52 @@ drop at read time already covers (ecb4e9a).
 (`bubble_position.LARGE_MOVE_PERCENTILE`, `UNUSUAL_MOVE_PERCENTILE`). On 1,223 hourly changes: 50% normal, 28% large,
 22% unusual. Half of all moves are called large by construction, and the dollar catching up is labelled at the same rate
 (23 of 44). My recommendation: 80 / 95. It changes locked words' meaning, so it is held for the owner.
+
+### 128.7 NOW's preview, its wording through Groq, and the phone's three jobs (2026-12-12, overnight)
+
+**NOW** (Engineering, `sp-de-eng-now` 095d167, local; KPI 32/32, unit tests 23/23, compileall):
+- **The reference:** `repository.last_scheduled_reading`. `index_gap_on` reads the same row, so 18K, world, USD and the
+  discount's "then" come from one stored reading of the previous Tehran day. Tether stays on tgju at both ends.
+- **The fallback:** without that reading, the old tgju comparison runs, and the header names it.
+- **"−0.0%" prints as "0.0%".**
+- **Amendment ordered by me:** the reference is the day's last reading that carries WallGold, as `index_gap_on` read it
+  until now. The day's last reading is used only when none does. That keeps the discount's "then" when WallGold was
+  deferred at 21:00.
+- **Tests:** `kpi_coherence` 83-85.
+- **The preview on 12-11:**
+
+| | Before | After |
+|---|---|---|
+| 18K | −1.7% | −0.9% |
+| World | +0.4% | −0.3% |
+| USD | −0.0% | −0.8% |
+| Header | "NOW vs the close of 19 Azar" | "NOW vs 19 Azar, 21:01" |
+
+  The 18K change less fair's (+0.14 pp) and the discount's (+0.33 pp) now agree in sign.
+- **Groq** (probe-lens 29f8923):
+
+| What was reviewed | Qwen: clear / judgeable / useful |
+|---|---|
+| The block | 9 / 9 / 8 |
+| The header alone | 9 / 10 / 9 |
+| The fallback | 6 / 5 / 6 |
+
+  Qwen proposes "NOW vs our 19 Azar 21:01 reading"; for the fallback, both models want it said that our reading was not
+  available. gpt-oss-120b again read the toman figures as rial and asked for Gregorian dates, which the vocabulary rules
+  out.
+- **For the owner:** the header as "NOW vs our reading of 19 Azar, 21:01", and the fallback as "NOW vs tgju's close of
+  19 Azar (our own reading not available)". "(market, tgju)" stays (55).
+
+**The phone's three jobs** (Engineering, `sp-de-eng-phone` 86b96f0, local; KPI 32/32, unit tests 24/24 with
+`tests/test_node_extra.py`):
+- A new mode, `node.py --extra`, with its own cron line `7-59/15`, which never meets the other two.
+- What it reads:
+  - Nobitex's USDT/IRT: bid, ask, last and 5 levels each side, stored as served. Its unit is unverified, since Nobitex
+    cannot be reached from the workstation.
+  - Ayyareh, Invi and Milli, through production's own parsers.
+  - fipiran's 18 gold funds: units, issue and cancel NAV. One row per fund and record date; the records lag 2-5 days;
+    گوهر has no insCode.
+- The rows go through the spool to the existing INSERT. NEON MIGRATION REQUIRED = NO.
+- **Held for the owner's morning review:** `setup.sh` now writes three cron lines. Then come his steps on the phone:
+  `git pull`, `sh iran_node/setup.sh`, and `python iran_node/node.py --extra --test`, which settles Nobitex's unit.
+  `sp-d-iran-node` moves only after that.
