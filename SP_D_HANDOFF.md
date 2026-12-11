@@ -11110,3 +11110,44 @@ The merge the owner ordered on 11-10 was not done (112), and nothing else was co
 - **The forward test v2 is frozen and untouched.** It still tests exactly what was frozen, but the research edge it was chosen on is gone.
 - **Recommended:** let it run as a record, since it costs nothing and sends nothing, and do not start a corrected v3 of a rule that fails on aligned dates.
 - **R3, as a ranked fall risk,** is the candidate worth carrying forward.
+
+## 121. Track D's data map: what data exists, how far back, and how it checks (2026-12-11)
+
+The R&D assistant's map, `research/RD_DATA_MAP.md` sections 3-8 on `rd-orderflow` (052b2b9, pushed; code and notes only, data
+on this workstation). Checked by me: HistData's UDX files read 19,761 on 2017-01-02 and 24,677 on 2018-01-01 (the Dow's
+levels), 95.69 on 2019-01-01 (the dollar index). No verdict used UDX before 2019 (only the map and its check script read it).
+
+### 121.1 The blocks
+
+- **D1a, the funds' tape (TSETMC):** Tala from 2017-06, Ayyar from 2018-06, every trade and the book; verified sessions with
+  both: Tala 2,210, Ayyar 1,978. Against 18K on true dates: daily +0.67 / +0.70 (+0.31 on tgju's labels); the fund today
+  against 18K tomorrow +0.05; hourly since 2026-08-04 +0.60 at 1 hour. A proxy: the fund strays from its NAV (up to 1.55 in
+  2020) and its session has moved (Tala 09:03-13:03 in 2017, 12:00-17:59 in 2025-26).
+- **D1b, tgju's ticks:** today only; a date parameter is ignored. 2026-12-10's ticks equal tgju's daily candle exactly. An
+  intraday tgju history exists only if each day is saved that day: a scheduled job, the owner's call (121.2).
+- **D1c, the phone node:** daric 63 days, goldika and wallgold 33, TSETMC's live client types 36, every 15 minutes. Against
+  production's readings within 10 minutes: median gap 0.000-0.004%, 90th percentile at most 0.05%.
+- **D2, exchange Tether (Wallex, Ramzinex, Tabdeal):** minutes from 2023-01, Wallex hourly from 2018-12. Against tgju's Tether
+  0.19-0.28%; against bonbast ratio 0.999; against the dollar +0.74 to +0.82 in 2025-26, weak in 2020-22. Nobitex blocked from
+  here (the phone untested).
+- **D3, world factors:** HistData XAU one minute from 2017 (Kitco median gap 0.045%; daily moves +0.992 against tgju's ons),
+  with holes in Feb-Jul 2023 (69 of 77 Tuesday-Thursday days, hours from 10:00 UTC 33-83% filled) and March 2019 (9 of 12).
+  H3's 15-minute series carries the same holes: H3 only describes, but its Feb-Jul 2023 sessions are partial. **UDX (the
+  dollar index) is usable from 2019 only; 2017-18 is the Dow** (correlation with FRED's dollar +0.19 / +0.01). FRED: DGS10,
+  DGS2, DFII10, T10YIE and the broad dollar, daily.
+- **D4, Telegram (t.me/s):** betasahm1 to 2016-10, khabarfouri to 2018-06, bidarbourse to 2018-09; fundbase_ir holds post 1,
+  then nothing until 2024-01-20. **No first-seen time exists for Telegram:** production stores no post (`news_events` holds
+  none; the lens reads live and keeps nothing), so the post's own stamp is the only time. For the RSS sources production
+  stores, first-seen lags publication by a median of 25-53 minutes. A resumable fill back to 2017 is running (one page a
+  second, about 20 hours, stops at the STOP flag of `PROJECT_OPERATIONS.md` §20).
+- **D5, events:** FOMC 2014-2027 (8 scheduled a year, 4 unscheduled, 5 notation votes; announced after Tehran's session);
+  CPI and payroll dates from ALFRED (BLS refuses with 403), checked against two stored headlines; the release hour is not
+  in the list. The CBI has no calendar: its actions are events.
+
+### 121.2 For the owner
+
+- **A daily save of tgju's ticks** (18K, the dollar, Tether, world gold), after 23:00 Tehran. Recommended on this
+  workstation as a Windows task into the research data (not Neon: at about 45,000 ticks a day it would grow the free plan's
+  storage by tens of MB a month), included in the D: backup (119.6). It needs the owner's word: it is a new scheduled job.
+- No other block needs a decision. Next for R&D: the order flow on the verified sessions (condense, Q0, H2/H4/R24/R25 on
+  production's dates).
