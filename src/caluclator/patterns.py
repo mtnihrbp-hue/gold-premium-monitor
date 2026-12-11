@@ -6,9 +6,10 @@ up ... the system should be able to identify such moves technically".
 caluclator/chartist.py confirms swings at 3 x ATR(14), about 6% on 18K, and saw nothing of the September
 range, its test of the 20-day or the breakout of 2026-09-28. This reader works on 3% swings; its rules are
 research/rd_patterns.py's, unchanged, so their record on 18K (section 37.4, against a control) applies:
-the flag reached its target before its stop 14 times in 19 since 2014, against about 45 in 100 from any day;
+the flag reached its target before its stop 15 times in 20 since 2014, against about 48 in 100 from any day;
 breakouts and double bottoms about as often as any day in the uptrend; the bearish patterns rarely followed
-through. Calculators calculate: it reads prices and decides nothing.
+through. The record is on tgju's true dates with its Thursday fillers out (SP_D_HANDOFF.md 120.1, 124).
+Calculators calculate: it reads prices and decides nothing.
 """
 
 import numpy as np
@@ -20,19 +21,24 @@ INTO_RANGE = 0.08                  # a range follows a move of 8% or more
 EMA_NEAR = 0.01
 BREAK = 0.005
 FLAG_POLE, FLAG_POLE_DAYS = 0.08, 15
-FLAG_RECORD = (14, 19, 45)         # reached first, flags since 2014, the control's rate in 100 (section 37.4)
+FLAG_RECORD = (15, 20, 48)         # reached first, flags since 2014, the control's rate in 100 (37.4; 120.1, 124)
 
-# Each pattern's record on 18K, 2014-2026, from section 37.4: (patterns that reached their target before their
-# stop within 40 trading days, patterns counted, the same distances' rate from any day of the same era, in 100).
+# Each pattern's record on 18K, 2014-2026, from section 37.4, rechecked on aligned dates (120.1, 124):
+# (patterns that reached their target before their stop within 40 trading days, patterns counted, the same
+# distances' rate from any day of the same era, in 100).
 RECORD = {
     "FLAG": FLAG_RECORD,
-    "RANGE BREAKOUT": (30, 39, 70),
-    "RANGE BREAKDOWN": (12, 22, 44),
+    "RANGE BREAKOUT": (29, 39, 71),
+    "RANGE BREAKDOWN": (13, 24, 44),
     "DOUBLE BOTTOM": (19, 24, 69),
-    "DOUBLE TOP": (3, 12, 33),
-    "RISING WEDGE": (2, 41, 8),
-    "FALLING WEDGE": (4, 17, 39),
+    "DOUBLE TOP": (2, 11, 33),
+    "RISING WEDGE": (3, 37, 7),
+    "FALLING WEDGE": (4, 16, 39),
 }
+# Not marked although its record is not worse than any day's: the rising wedge is about 1 point above it, and the
+# whole of that is one case (3 of 37 against 7 in 100). It stays off the chart (decided under the owner's
+# delegation, 2026-12-11; SP_D_HANDOFF.md 124).
+NOT_MARKED = {"RISING WEDGE"}
 RATED_LIFT = 15    # points over the same distances from any day before a pattern's rate is shown (section 52)
 
 
@@ -49,16 +55,17 @@ def lift(kind):
 def shown(kind):
     """True when the pattern is marked on the chart: the EMA20 test (after it the next month ran a little
     stronger, section 37.4), and the recorded patterns that did not do worse than any day. The double top
-    and both wedges did worse and are not marked (owner, 2026-10-17); head and shoulders, the triangles and
+    and the falling wedge did worse and are not marked (owner, 2026-10-17), nor is the rising wedge (NOT_MARKED);
+    head and shoulders, the triangles and
     the triple tops and bottoms have 1-13 cases each on 18K, too few to rate. A mark describes; a rate in
     the caption needs RATED_LIFT (`rated`; the external audit's B7, SP_D_HANDOFF.md section 52)."""
     base = kind.replace(" (up)", "").replace(" (down)", "")
-    return base == "EMA20 TEST" or (lift(base) is not None and lift(base) > 0)
+    return base == "EMA20 TEST" or (base not in NOT_MARKED and lift(base) is not None and lift(base) > 0)
 
 
 def rated(kind):
     """True when the caption may give the pattern's record: it reached its target RATED_LIFT points or more
-    above any day. On the record only the flag: 14 of 19 against 45 in 100."""
+    above any day. On the record only the flag: 15 of 20 against 48 in 100."""
     return lift(kind) is not None and lift(kind) >= RATED_LIFT
 
 
