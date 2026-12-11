@@ -146,8 +146,8 @@ def _room(r):
 
 
 def _note(v):
-    if v.get("funds_line"):
-        return [NOTE.format("3 days since 2018, funds since 2017")]
+    # both records start in 2018: the funds' zone rates from the week of 2018-01-27, their data from 2017-07
+    # (measured, RD_DATA_MAP 2.3; the owner, 2026-12-11: "Fix it"; SP_D_HANDOFF.md 126)
     return [NOTE.format("since 2018")] if v.get("three_day") else []
 
 

@@ -11386,3 +11386,73 @@ US Federal Reserve's SR 11-7): an inventory, validation, monitoring, and use wit
    - A cross-check first; primary only if it holds. After the tick save.
    - Recommended: yes, as a study.
 8. **An external copy of the research data.** The owner's call.
+
+## 126. Three merges on 2026-12-11; the forward test v3's marks; the funds' wording in four rounds; the guardrail on contradictions
+
+### 126.1 Merged
+
+| Tag (main before) | What reached main | Main after |
+|---|---|---|
+| v1.52safe → a08b3fd | the funds' line B and the pattern record on aligned dates; the rising wedge unmarked; the docs of 120-124 | 0edea64 |
+| v1.53safe → 0edea64 | RSS ingestion parked (`config.news.enabled` false); the phone saves tgju's ticks from 23:30 Tehran; the decision map (125) | 03cb3e9 |
+| v1.54safe → 03cb3e9 | NIGHT's note says "since 2018" for both records; the guardrail in CLAUDE.md | this section's commit |
+
+- Before each merge: unit 22/22 or 23/23, KPI 32/32, compile OK, run locally on the merged tree.
+- `sp-d-iran-node` (what the phone pulls) took `iran_node/` from main 03cb3e9 (039c46f).
+- **The note:** "funds since 2017" was inaccurate.
+  - The funds' zone rates start with the week of 2018-01-27; their flow data starts 2017-07-30 (measured, RD_DATA_MAP 2.3).
+  - The note now reads "(since 2018)" on every night. The owner: "Fix it".
+
+### 126.2 The forward test v3: its marks are sized, and the owner chose (a)
+
+- **V3-E1:** X's error 5% below H's, judged at 18 months. A forecast without skill passes 4% of the time; one as good as the past passes 89%.
+- **V3-R3:** Brier skill at least +2% against M0, AND luck at most 5%, judged at 24 months. Without skill it passes 8% of the time; as good as the past, 49%. E-5's +5% is reported, not judged.
+  - At +5% alone, a forecast without skill passed 17-38% of the time, so it was not a mark.
+  - No R3 mark with a false-pass rate of 10% or less reaches 50% power within 36 months.
+- **Content:** E-1b and R3; the position "hold gold", since no position rule passes on aligned dates; E-8 logged as its state only, with no return (the fixed-income seed stops on 10-13); R10 dropped.
+- **v2:** writes one closing line on v3's first day. Its 33 lines are kept.
+- Built by the engineering assistant from RD_DATA_MAP 2.3.
+
+### 126.3 The funds' sentence, reworded over four rounds of review (the owner: "bring the rewording")
+
+The aim: the zone sentence measures the sellers' per-head amount against the buyers', not the money. "Selling no more than usual" sat under a 2,221B outflow.
+
+| Round | Form | gpt-oss / Qwen | Outcome |
+|---|---|---|---|
+| 1 | "Seller tickets vs buyer tickets: about usual..." | 4/2/3 and 8/9/7 | vague; asks for a number |
+| 2 | "higher than in 18 of the past 52 weeks" | 6/7/5 and 9/9/8 | gpt-oss read it inverted ("exceeded in only 18") |
+| 3 | "(past 52 weeks: higher in 34, lower in 18)" | 7/8/6 and 8/9/8 | both models misread the direction on some lines |
+| 4 | "(typical 1.64 over the past year): near usual" | 6/5/5 and 9/9/8 | read correctly by both on every line |
+
+**The rank forms are out:**
+- over three rounds, a reader model inverted them;
+- the typical form, as printed to one decimal, could contradict the zone in 14 of 132 middle-zone weeks;
+- **two decimals** (as both reviewers asked) separate the ratio from its typical value.
+
+Per zone:
+- SELLERS is never below its typical value, and CROWDED never above it, by the rank bounds (347 weeks, the engineering assistant).
+- The middle band reads "near usual".
+
+Proposed, for the owner's approval before it is built:
+
+```
+Sellers' per-head amount 1.52 times the buyers' (typical 1.64 over the past year): near usual.
+Sellers' per-head amount 1.66 times the buyers' (typical 1.63 over the past year): above usual, big holders are selling.
+Sellers' per-head amount 1.18 times the buyers' (typical 1.57 over the past year): well below usual, big buyers came in.
+Too early to call this week (it closes Wednesday). Last week (7-11 Azar), sellers' per-head amount was 1.66 times the buyers' (typical 1.63): above usual, big holders were selling.
+```
+
+### 126.4 The owner's answers to 125.4, and the guardrail
+
+- **Agreed:**
+  - recheck the room and Direction's waiting facts on aligned dates (R&D, now);
+  - take the galleries out of the stored premium (engineering);
+  - decide the decision layer on 2027-01-15;
+  - the claims register (design first);
+  - measure the morning readings (R&D);
+  - pause the outcome backfill (engineering);
+  - an external copy of the research data (the owner's USB drive).
+- **The phone as a server:** the extra jobs are built for it: Nobitex's Tether, the cross-check of Ayyareh, Invi and Milli, and fipiran if reachable.
+- **The guardrail (CLAUDE.md, "Decisions in force"):** the owner, 2026-12-11: "from now on, in order to avoid the decision regression drift, i guess we need to add a guardrail there, so anytime something is contradicting, then it comes to me to double check".
+  - A change that contradicts a decision in force goes to the owner before it is built. So do two decisions that contradict each other, and a decision that contradicts a measured result.
+  - Every session and assistant follows it.

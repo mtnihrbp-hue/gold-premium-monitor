@@ -232,6 +232,20 @@ cases need opposite fixes and look identical from the output side:
 
 See `LESSONS_LEARNED.md` sections 1-3, 13, 15 and 16.
 
+### Decisions in force
+
+The owner's decisions in force are listed in `SP_D_HANDOFF.md` 125.1 (to move into `PROJECT_MEMORY.md`). Check every
+change against them **before it is built**. Stop and take it to the owner first, with the decision, the conflict and the
+evidence, when any of these holds:
+- the change contradicts a decision in force;
+- the work finds two decisions in force that contradict each other;
+- a decision in force contradicts a measured result.
+
+This holds even when the fix looks obvious, for example a wrong date in locked wording. It holds for every session and
+every assistant; the assistants report such a conflict to the main session, which takes it to the owner (owner,
+2026-12-11: "anytime something is contradicting, then it comes to me to double check"; `SP_D_HANDOFF.md` 125-126). Ten
+such contradictions had built up silently before the rule.
+
 ### Non-negotiable invariants
 
 These are enforced throughout the codebase and its KPIs — do not collapse them when implementing or reviewing:

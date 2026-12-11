@@ -238,7 +238,8 @@ class TheWords(unittest.TestCase):
         self.assertLess(tuesday.index("Too early to call"), tuesday.index("The chances above"))
         self.assertLess(tuesday.index("The chances above"), tuesday.index("<b>THE EVENT</b>"))
         thursday = tn.build_nightly_message(view(nightly.funds_view(flows_for(THURSDAY, (1000, 400, 4000, 100)), THURSDAY)))
-        self.assertIn("(3 days since 2018, funds since 2017)", thursday)
+        self.assertIn("The chances above are historical rates (since 2018), not tonight's forecast.", thursday)
+        self.assertNotIn("since 2017", thursday)
         none = view(three=False)
         self.assertNotIn("The chances above", tn.build_nightly_message(none))
 
