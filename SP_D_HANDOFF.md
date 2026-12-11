@@ -11785,3 +11785,22 @@ drop at read time already covers (ecb4e9a).
 
 - 50/80 reproduces `rd_update_rank`, which checks the rebuild.
 - **My recommendation: 80 / 95.** "Large" then means about half a point within the hour, and "unusual" about one point.
+
+### 128.12 Forward test v3 built (Engineering, `sp-de-eng-fwd` f7996f5, local; KPI 32/32, unit tests 24/24 with `tests/test_forward_v3.py`)
+
+- **What runs:**
+  - `research/engine_today.py` is v3, per RD_DATA_MAP 2.3. It is built on the panel of true dates
+    (`research/tgju_dates.py`, `research/forward_inputs.py`). The panel equals R&D's `panel_prod` on all 3,397 days.
+  - The line carries X (E-1b's calm forecast), H and P (V3-E1's baselines), R3 and M0 (V3-R3), "hold gold", E-8's state as
+    a record, and the two coverage bands (reported, not judged). R10, world gold and the return are gone.
+  - The ledger is `shadow_ledger_v3.jsonl`. v2 takes one closing line on v3's first day.
+  - The calm history before the first line is made once, as `calm_forecasts_v3.json`.
+- **The scratch run for 12-10:** X 0.01381, H 0.01707, P 0.02304, R3 0.1157, M0 0.1283 (v2: X 0.01415, R3 0.1192).
+- **`forward-test.yml`:** reviewed and accepted by me. It commits both ledgers and keeps the new inputs with a line.
+  Triggers, guard, concurrency and permissions are unchanged.
+- **Production:** `main._calm_sigma` reads v3's ledger first and v2's until v3's exists (`kpi_coherence.test_86`). Without
+  it, NIGHT's 3-day line would turn unknown on v3's first day. This makes the merge order safe either way.
+- **Not built:** the evaluator for V3-E1 (18 months) and V3-R3 (24 months). R&D writes it against 2.3, well before the
+  dates.
+- **Held for the owner's morning review** with the other branches. At the merge, CLAUDE.md (`forward-test.yml`) and
+  PROJECT_OPERATIONS 18 name v3's ledger.
