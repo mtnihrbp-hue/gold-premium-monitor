@@ -10,8 +10,8 @@ wanting to buy a gold ring, so you need to see what normally the gold product pl
 The where-to-buy list and the BUY confirmation rest on the gram platforms. The product platforms are shown apart, as the
 bazaar's reference. The discount, its 30-day record and the deep-discount level rest on one gram platform, the index below.
 
-`market_snapshots.premium_percent` keeps every platform's single cheapest, as stored since July: it is the
-parked BUY engine's input, and changing it would split its series.
+`market_snapshots.premium_percent` is the cheapest gram platform's (owner, 2026-12-11; SP_D_HANDOFF.md 125.4 #4).
+Until then it was the cheapest of every platform, galleries included; the rows stored before keep that basis.
 
 One definition here, as `timeutil` holds the time and `tolerances` the bands.
 """

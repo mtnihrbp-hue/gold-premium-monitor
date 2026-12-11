@@ -11,6 +11,7 @@ from analysis.snapshot_builder import build_analysis_snapshot
 from collector.news.ingest import run_news_ingestion
 
 from caluclator.gold import calculate_fair_price, find_lowest_market_price, premium_percent
+from platforms import gram_markets
 from caluclator.signal_state import build_signal_state
 from caluclator.trends import get_trend_summary, get_market_spread
 from caluclator.momentum import build_momentum_context
@@ -407,6 +408,7 @@ def _recheck_held(session, entries):
     is written unchecked."""
     from caluclator.gold import premium_percent
     from caluclator.structure import evaluate_structure
+    from platforms import gram_markets
     from database.repository import get_recent_platform_prices
     from validation.data import MIN_WORKING_SOURCES, STALE_LOOKBACK_DAYS, defer_stale_quotes
 
@@ -427,14 +429,14 @@ def _recheck_held(session, entries):
             names = {name for name, _ in deferred}
             deferred_count += len(names)
             out_quotes |= {(name.lower(), ts) for name in names}
-            if len(valid) < MIN_WORKING_SOURCES:
+            if len(valid) < MIN_WORKING_SOURCES or not gram_markets(valid):
                 out_runs.add(ts)
                 skipped.add(id(e))
                 print(f"SPOOL re-check {ts:%Y-%m-%d %H:%M}: {len(valid)} platforms remain; the reading is dropped")
                 continue
             p["platform_prices"] = [pp for pp in p["platform_prices"] if pp["platform_name"] not in names]
             fair = snap["fair_price"]
-            snap["premium_percent"] = premium_percent(fair, min(v["price"] for v in valid.values()))
+            snap["premium_percent"] = premium_percent(fair, min(v["price"] for v in gram_markets(valid).values()))
             if p.get("state"):
                 structure = evaluate_structure(valid, fair)
                 p["state"].update({"structure_state": structure["state"],
@@ -2153,11 +2155,14 @@ def main():
         return
 
     lowest = find_lowest_market_price(markets)
-    if lowest is None:
+    # The premium rests on the gram platforms (SP-D 125.4 #4). `lowest` stays every platform's: UPDATE's MARKET rows
+    # print it beside a name taken from all of them.
+    gram_lowest = find_lowest_market_price(gram_markets(markets))
+    if gram_lowest is None:
         print("\nERROR: No market data available. Skipping.")
         return
 
-    premium = premium_percent(fair, lowest)
+    premium = premium_percent(fair, gram_lowest)
     trends = get_trend_summary(history)
     spread, high_name, low_name = get_market_spread(markets)
     previous_premium = history[-1].get("premium") if history else premium

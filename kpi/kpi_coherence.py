@@ -100,7 +100,7 @@ PRODUCTION_SHAPE = [0.83, 1.20, 1.55, 1.90, 2.10, 2.35, 2.50, 2.68, 2.80, 2.95,
                     4.20, 4.45, 4.70, 4.90, 5.05, 5.40]
 
 # The same market on the *stored* basis: premium_percent is computed from the single
-# cheapest platform, so it runs deeper -- -8.19% to -1.52% across all 438 rows. It is
+# cheapest gram platform (until 2026-12-11 of every platform, as these rows were), so it runs deeper -- -8.19% to -1.52% across all 438 rows. It is
 # a separate constant because the decision leg ranks the stored column while
 # every displayed figure comes from the trimmed basis, and feeding a classifier the
 # wrong one of the two is itself the divergence this file is about.
@@ -151,7 +151,7 @@ ACCEPTED = {
     },
     "displayed_gap_vs_stored_premium": {
         "what": "the discount shown to a reader (WallGold's price alone) against "
-                "market_snapshots.premium_percent (the single cheapest of every platform)",
+                "market_snapshots.premium_percent (the single cheapest gram platform)",
         "why": "Deliberate and long-standing. Changing the stored column "
                "invalidates 177 analysis snapshots and 525 outcome evaluations, "
                "so it is its own phase with its own backfill.",
@@ -2593,6 +2593,46 @@ class KPICoherence(unittest.TestCase):
         finally:
             (main._history_session, main.load_config, pt.resolve_push_thresholds, telegram_analyze.send_push,
              analyze_report.resolve_deep_zone) = saved
+    def test_78_the_stored_premium_never_takes_a_gallery_price(self):
+        """The owner, 2026-12-11 (SP_D_HANDOFF.md 125.4 #4): the galleries' prices enter no discount, and the stored
+        premium was the one place they still did. Both writers: the run, and the re-check of a held reading."""
+        import inspect as _inspect
+        import io
+        from contextlib import redirect_stdout
+        import main
+        from platforms import PRODUCT_PLATFORMS
+
+        run = _inspect.getsource(main.main)
+        self.assertIn("find_lowest_market_price(gram_markets(markets))", run)
+        self.assertIn("premium = premium_percent(fair, gram_lowest)", run)
+        self.assertEqual(run.count("premium_percent(fair"), 1, "one computation in the run")
+
+        gallery = sorted(PRODUCT_PLATFORMS)[0]
+        ts = datetime(2026, 10, 20, 8)
+
+        def held(prices):
+            return {"kind": "reading", "payload": {
+                "snapshot": {"timestamp": ts, "fair_price": 100.0, "premium_percent": None,
+                             "collection_mode": "scheduled"},
+                "platform_prices": [{"platform_name": n, "price_irr": p, "change_irr": None} for n, p in prices.items()]}}
+
+        def recheck(entry):
+            from database import repository
+            from validation import data as v
+            real_history, real_defer = repository.get_recent_platform_prices, v.defer_stale_quotes
+            repository.get_recent_platform_prices = lambda session, since: []
+            v.defer_stale_quotes = lambda valid, history, now, holds: [(valid.pop("Ayyareh") and "Ayyareh", "stale")]
+            try:
+                with redirect_stdout(io.StringIO()):
+                    return main._recheck_held(None, [entry])[0]
+            finally:
+                repository.get_recent_platform_prices, v.defer_stale_quotes = real_history, real_defer
+
+        kept = recheck(held({gallery: 90.0, "WallGold": 97.0, "Milli": 98.0, "Ayyareh": 80.0}))
+        self.assertAlmostEqual(kept[0]["payload"]["snapshot"]["premium_percent"], -3.0, msg="the cheapest gram, not 90")
+        self.assertEqual(recheck(held({gallery: 90.0, "HoorGold": 91.0, "Ayyareh": 80.0})), [],
+                         "no gram platform left: no premium to store")
+
 
 if __name__ == "__main__":
     print("=" * 55)
