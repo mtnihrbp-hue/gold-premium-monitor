@@ -11578,3 +11578,14 @@ R&D, 70 nights from 09-29 to 12-10 (printed % minus same-series %, absolute):
     Psiphon's live port.
   - Next: the message inventory, then R3's calibration.
   - The ticks-query commit is 2b6c1ed, not 66c4b53.
+
+### 128.4 The owner's answer (2026-12-11, 23:50)
+
+- **"option 1, agreed. go ahead with the preview".** NOW is to be computed on the same series: our own last scheduled
+  reading of the previous Tehran day, the same row as the discount's "then". When that row cannot be read, the
+  comparison falls back to tgju's close, and the header names it. Engineering builds it on `sp-de-eng-now` as a preview,
+  and the wording goes through Groq. Nothing merges before the owner sees it.
+- **"you have the system all to you for the next 9 hrs ... you can make decisions within the defined gaurdrails,
+  authorized, hold anything for me for tomorrow review if its critical and needs my personal go ahead, else do it."**
+  Held for his morning review: the gram branch (92382b2), the stale-morning branch (ecb4e9a) and the NOW preview.
+  Merges to main wait for him (a message's layout needs his review).
