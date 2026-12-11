@@ -239,7 +239,8 @@ chain writes (`calm_forecasts*.json`, `fall_risk.json`) stays in `research/data/
 
 ### 2.3 Forward test v3, the specification (draft, 2026-12-11; nothing built)
 
-**Status.** A draft for the main session and the owner. `engine_today.py`, `forward-test.yml` and `forward-ledger`
+**Status.** Accepted in substance by the main session (2026-12-11), with the size of each mark added below; for the
+owner. `engine_today.py`, `forward-test.yml` and `forward-ledger`
 are untouched until it is approved.
 
 **Selection on aligned data** (2.2 and `research/data/rd_dm/e12_{old,prod}.txt`). Every registered rule was re-run
@@ -287,8 +288,8 @@ R10 is dropped. It failed and only it used world gold. No other part of v3 chang
     monthly; it has no live feed the runner can read.
 - **GVZ and VIX:** `gvz_prev` and `vix_prev` stay the previous US close, as in v2.
 - **The fixed-income column (`fi`)** is empty after 2026-10-13: the seed stops there. It feeds only E-8's record line
-  (the return of the half in fixed income), not R3 or E-1b. Flagged, not fixed: v3 needs a live source for it, or
-  E-8's record logs its state without a return.
+  (the return of the half in fixed income), not R3 or E-1b. Accepted by the main session (2026-12-11): E-8's record
+  logs its state only, with no return.
 
 **Pass marks.** Each can fail without a single trade. Each is judged once, at a date fixed now, on the days from
 v3's first line whose outcome has closed by then. The probabilities come from `rd_v3_power.py`
@@ -319,12 +320,54 @@ v3's first line whose outcome has closed by then. The probabilities come from `r
   for a real reason, and choosing a better band now would be selection without a test.
 - Coverage is reported in v3's ledger, but it is not a pass mark. E-1's own error measure takes its place.
 
+**The size of each mark** (the main session, 2026-12-11; `rd_v3_size.py` → `research/data/rd_dm/v3_size.txt`).
+How often a forecast with no skill passes, on the same forward windows.
+- The no-skill forecasts keep the forecast's distribution and persistence but lose its timing. Each is shifted
+  circularly against the outcomes, by 82 or 81 shifts every 25 days:
+  - R3: (a) R3 shifted; (b) M0 + (R3 - M0) shifted.
+  - E-1: (a) X shifted; (b) H + (X - H) shifted, which is X's departure from H with no information in it.
+  - M0 alone and H alone score exactly 0 and never pass.
+- The size is the share of (shift, window) pairs that pass. Windows start monthly and overlap, so it is an average
+  over overlapping windows, not a count of independent trials.
+- "+ luck" adds a test inside the window: at most 5% of the window's own circular shifts of the forecast (all more
+  than the outcome's lag from zero) may score as well, as in L1's and E-12's rules. A window too short for 19 such
+  shifts cannot pass.
+
+| Mark | 6 months | 12 | 18 | 24 | 30 | 36 |
+|---|---|---|---|---|---|---|
+| R3 +5%, power | 53% | 64% | 67% | 72% | 63% | 54% |
+| R3 +5%, size (a) / (b) | 38 / 29% | 24 / 18% | 20 / 12% | 17 / 10% | 14 / 8% | 11 / 7% |
+| R3 +2%, power | 62% | 76% | 76% | 82% | 82% | 81% |
+| R3 +2%, size (a) / (b) | 43 / 34% | 33 / 23% | 28 / 18% | 25 / 15% | 22 / 13% | 18 / 12% |
+| R3 +2% + luck, power | 6% | 49% | 41% | **49%** | 39% | 43% |
+| R3 +2% + luck, size (a) / (b) | 2 / 2% | 13 / 10% | 9 / 7% | **8 / 6%** | 7 / 5% | 7 / 5% |
+| E-1 +5%, power | 75% | 86% | **89%** | 89% | 89% | 90% |
+| E-1 +5%, size (a) / (b) | 19 / 16% | 8 / 7% | **3 / 4%** | 2 / 2% | 1 / 1% | 0 / 1% |
+| E-1 +5% + luck, power | 40% | 51% | 61% | 70% | 88% | 89% |
+
+- **V3-E1 holds.** At +5% its size is 8% at 12 months and 4% at 18, with power 86% and 89%. Adding luck only costs
+  power.
+- **V3-R3 at +5% is not a mark.** A no-skill R3 passes 24% of the time at 12 months, 20% at 18 and 17% at 24. At +2%
+  it passes 25-33%. The base rate M0 is badly placed in many windows (a window with no 10% fall rewards any forecast
+  below M0), and R3's 40-day outcomes cluster: the real skill's 10th-90th percentile at 12 months runs from -3.6% to
+  +27.5%.
+- **The smallest stricter marks for R3**, under the worse of the two no-skill forecasts:
+  - size at most 10%:
+    - bar only: +15% at 12 months (power 31%), +12% at 18 (32%), +9% at 24 (29%), +6% at 36 (47%);
+    - bar + luck: +6% at 12 (38%), +2% at 18 (41%), **+2% at 24 (size 8%, power 49%)**.
+  - size at most 5%:
+    - bar only: +13% at 24 (24%), +10% at 36 (27%);
+    - bar + luck: +10% at 24 (26%), +7% at 36 (33%).
+- No R3 mark has size at most 10% and power of 50% or more within 36 months. If R3 is as good as its past, it is a
+  coin flip at best whether a fair mark confirms it.
+
 **Proposed judging dates.** They are counted from v3's first ledger line.
-- **V3-E1 at 12 months:** 86% if the past skill holds.
-- **V3-R3 at 24 months:** 72% at +5%. It is the owner's choice whether to keep E-5's bar (never 80% within 36
-  months) or judge at +2% (82% at 24). Lowering the bar after seeing this table is a change of the mark. I recommend
-  +5% as registered, with +2% reported.
-- The chance that a mark passes with no real skill was not measured here.
+- **V3-E1:** X's error 5% below H's, judged at **18 months** (size 4%, power 89%). At 12 months: size 8%, power 86%.
+- **V3-R3:** Brier skill +2% or more against M0 **and** luck at most 5% within the window, judged at **24 months**
+  (size 8%, power 49%).
+  - E-5's +5% bar alone is reported but not judged.
+  - The stricter choice, size at most 5%, is +10% and luck at 24 months (power 26%).
+  - The choice between them is the owner's.
 
 **v2.** Nothing argues against stopping it when v3 starts.
 - v2's last line (2026-12-10) is in state "gold", so no position is left open.
