@@ -381,6 +381,85 @@ counted from v3's first ledger line, on the days whose outcome has closed by the
 - Proposed: v2 writes one closing line ("stopped, superseded by v3") on the day v3 starts. Its 33 lines and v1's
   stay as they are.
 
+### 2.4 The room, the quant fit and Direction's waiting facts, re-run on aligned dates (2026-12-11)
+
+**How.**
+- Each script is re-run unchanged by `rd_dm_rerun.py`, with `RD_OVERLAY` per run, and only tgju's input is swapped:
+  - **old** is `tgju_history.json` as it is;
+  - **aligned** is production's fetch on true dates with the fillers out. World gold is unchanged.
+  - Both are cut at 2026-10-01, the file's end.
+- Outputs are in `research/data/rd_dm/recheck/`.
+- The room's brake reads `quant_D.npy`, which is indexed by tgju row:
+  - old uses the main repo's file;
+  - aligned rebuilds it with `rd_trade_more.py`'s own code.
+  - A control run that rebuilt it on old reproduces every old figure, so the refit's randomness moves nothing.
+- Production's live paths were also run on their own code (`git archive main src`). `analysis.room.member_leans` and
+  `replay`, and `analysis.direction.build_panel`, were given production's stored candles (`tgju_prod_raw.json`, tgju's
+  labels with the fillers) and then the corrected ones.
+
+**(1) The PAPER room.**
+
+| Claim (where) | Old (reproduces) | Aligned | Verdict |
+|---|---|---|---|
+| The room against holding per two years, lag 1, Afran windows from 2020, Daric (SP-D 53.2; `room.py` docstring, lines 38-42) | +4.7 to +7.2%, ahead 89-100%, worst -1.9% | **+1.7 to +5.0%, ahead 67-78%, worst -1.5%** | rule holds (beats holding), the size does not |
+| the same, lag 0 / lag 2 | +4.1 to +7.2% / +4.7 to +7.5% | +1.8 to +5.0% / +1.5 to +4.5% | the same |
+| Index windows from 2018, Daric, lag 1 | +4.4 to +6.8%, 85-96%, worst -9.4% | +1.8 to +5.3%, 67-78%, worst -12.5% | the same |
+| Afran, Goldika (2.37%), lag 1 | +3.0 to +5.0%, 83-100% | +0.4 to +4.0%, 56-72% | the same |
+| Index, Goldika, lag 1 | +1.8 to +4.6%, 70-85%, worst -14.7% | +0.6 to +3.2%, 56-70%, worst -18.7% | the same |
+| 53.2's verdict: "at lag 2 the room still beats holding in all four sets" | holds | **holds** (every median above 0) | holds |
+| The drafted account from 1403/07/14 (`render_room_drafts.py`, SP-D 27) | the room 901.4M against holding 823.3M | **the room 810.1M against holding 824.8M (-1.8%)** | **reverses** |
+
+- **The drafted account's gap comes from one trade pair.** On the old dates the room sold 13 g on 2025-03-28 and
+  bought 16 g back on 04-12, a gain of 3 g. On aligned dates that pair never happens.
+- **The 2026 trades are the same pair of round trips on both bases, a day apart at most:**
+  - old: 03-25 / 05-25 / 07-14 / 08-06;
+  - aligned: 03-24 / 05-25 / 07-13 / 08-08.
+- **The live room is not affected.** Production's own `member_leans` and `replay` were run on the raw and the
+  corrected candles, 2025-08-09 to 2026-10-03 (342 days), without the money-flow member, whose seed only an Iranian
+  address extends:
+  - Leans differ on fair gap 7 days, real dollar 4, world gold 60d 6, and no other member. The cause is the 250- and
+    500-day windows reaching back into the shifted span.
+  - The committee's view (60% or more out) differs on 1 day.
+  - **Postures and trade days are identical on all 342 days**, from either start.
+- The room's figures are not printed by any production message. They appear only in docstrings (`room.py` lines 38-42)
+  and in SP-D 53.2 ("the advisor's line reads 'typically 5% to 7%'").
+
+**The quant fit.**
+
+| Claim (where) | Old (reproduces) | Aligned | Verdict |
+|---|---|---|---|
+| Brake alone (model D), Daric, 2016-2023 / 2024-2026 (`paper.py` docstring: +13.1% / -0.7%) | +13.1% / -0.7% | +12.3% / -0.4% | holds |
+| Swing + brake, Daric (`paper.py`: x29.13 against x26.19, +11.2%; -7.0%) | x29.13, +11.2% / -7.0% | x28.75, +10.7% / -6.9% | holds |
+| Model D at kelly 1.0 (`quant.py` docstring: "beat holding by 13-18%, trailed by 0.7%"), `rd_quant.py` / `rd_quant_drivers.py` | +18.0% / -0.7% | +14.8% / -0.4%; +15.5% / -0.4% | holds |
+| The drivers' regimes trail holding (`rd_quant_drivers.py`) | -29.1% (2016-23) | -41.1% | holds |
+
+**(2) Direction's waiting facts.**
+- **Printed live** (`direction.py` CONVERT, `telegram_direction._buy_or_wait`). Production computes them each run from
+  its stored candles, 18K alone. Only the filler rows and the year grouping can move them.
+
+| As of | Production's candles | Corrected |
+|---|---|---|
+| 2026-10-16 | a 3% drop came 27 in 100; buying now 5.67% better; waiting cost more in **12 of 13** years | 26 in 100; 5.86%; **12 of 13** |
+| 2026-11-15 | 34 in 100; 1.37%; 12 of 13 | 34 in 100; 1.48%; 12 of 13 |
+| 2026-12-10 | 34 in 100; 1.35%; 12 of 13 | 35 in 100; 1.46%; 12 of 13 |
+
+  **Holds.** Every printed figure moves by 0.3 points or less.
+- **`rd_when_scenarios.py`** (SP-D 40.1), with carry, independent windows:
+
+| Rule | Old (reproduces) | Aligned | Verdict |
+|---|---|---|---|
+| wait for a 2% dip, 2014-2019 / 2020-2026 | +0.74% / +2.20% | +1.81% / +2.46% | COSTS, holds |
+| wait for a 3% dip | +0.82% / +2.01% | +1.52% / +2.75% | COSTS, holds |
+| wait for a 5% dip | +1.18% / +1.97% | +1.68% / +2.53% | COSTS, holds |
+| skip a falling knife | COSTS | MIXED | changes; not printed |
+| the engine's shape (deep and widening) | COSTS | MIXED (2014-2019 -0.46%) | changes; not printed |
+
+  Aligned, the windows fall from 68 + 95 to 67 + 87. The worst 2014-2019 window rises to +45.3% (2018's jump, which
+  the old windows missed).
+
+**(3) `rd_flow_spikes.py`** ("money top 2% leans up"): not printed by any production surface. A search of `main:src`
+finds no such line. SP-D 53.3 already found it "describes only" on the clean record from 2021-10-18. Not re-run.
+
 ## 3. D1: 18K intraday
 
 ### 3a. The funds' tape (TSETMC): Ayyar and Tala, every trade and the order book
