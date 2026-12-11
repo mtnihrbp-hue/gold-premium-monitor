@@ -17,6 +17,8 @@ FOOTER = "<i>Decision support, not an instruction to trade.</i>"
 
 
 def _signed(value):
+    if value is not None and round(value, 1) == 0:
+        return "0.0%"                    # no sign on zero: "-0.0%" and "+0.0%" say a direction that is not there
     return f"{value:+.1f}%".replace("-", "−") if value is not None else "n/a"
 
 

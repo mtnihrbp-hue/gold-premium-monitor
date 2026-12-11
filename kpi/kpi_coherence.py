@@ -2774,6 +2774,127 @@ class KPICoherence(unittest.TestCase):
         self.assertAlmostEqual(zone, fire, places=9, msg="ANALYZE and the push still read one number")
 
 
+    # -- NOW against our own reading (SP_D_HANDOFF.md 128) ----------------------------------------------------------
+
+    @staticmethod
+    def _now_session(days):
+        """An in-memory database with one scheduled reading per (UTC time, fair, world, usd Tomans, {platform: price})."""
+        from database.models import MarketSnapshot, PlatformPrice
+        engine = create_engine("sqlite:///:memory:")
+        Base.metadata.create_all(engine)
+        session = sessionmaker(bind=engine)()
+        for at, fair, world, usd, prices, *mode in days:
+            snap = MarketSnapshot(timestamp=at, fair_price=fair, premium_percent=-1.0, world_gold_usd=world, usd_irr=usd,
+                                  signal="WAIT", collection_mode=mode[0] if mode else "scheduled")
+            session.add(snap)
+            session.flush()
+            for name, price in prices.items():
+                session.add(PlatformPrice(snapshot_id=snap.id, platform_name=name, price_irr=price, timestamp=at))
+        session.commit()
+        return session
+
+    def test_83_the_18k_line_agrees_with_the_discount_on_which_way_it_moved(self):
+        """The defect of SP_D_HANDOFF.md 128.1: NOW's 18K was read against tgju's close and the discount against our own
+        reading, and 15 of 71 nights they disagreed. Both now start from the same stored reading, so on one platform
+        the 18K change less the fair price's change IS the discount's change, in sign and in size."""
+        from datetime import date
+        from analysis import lens
+        from analysis.direction import live_gold_price
+        from caluclator.gold import calculate_fair_price
+        from database import repository as repo
+        world0, usd0, world1, usd1 = 3724.60, 293200.0, 3713.89, 290900.0
+        fair0, fair1 = calculate_fair_price(world0, usd0) * 10, calculate_fair_price(world1, usd1) * 10
+        for wall1 in (fair1 * 0.975, fair1 * 0.995):                    # the discount widens, then narrows
+            session = self._now_session([(datetime(2026, 12, 10, 17, 31), fair0, world0, usd0, {"WallGold": fair0 * 0.98})])
+            reading = repo.last_scheduled_reading(session, date(2026, 12, 10))
+            ref = lens.reference_from(reading, date(2026, 12, 10), live_gold_price, "WallGold")
+            markets = {"WallGold": {"status": "OK", "price": wall1}}
+            m = lens.market_now(live_gold_price(markets), world1, usd1 * 10, {}, "2026-12-11", ref)
+            gap_now, gap_then = (wall1 / fair1 - 1) * 100, ref["index_gap"]
+            fair_pct = (fair1 / fair0 - 1) * 100
+            self.assertEqual(m["ref_source"], "reading")
+            self.assertAlmostEqual(m["world_pct"], (world1 / world0 - 1) * 100, places=9)
+            self.assertAlmostEqual(m["usd_pct"], (usd1 / usd0 - 1) * 100, places=9)
+            self.assertAlmostEqual((1 + m["price_pct"] / 100) / (1 + fair_pct / 100), (1 + gap_now / 100) / (1 + gap_then / 100),
+                                   places=9, msg="the 18K line and the discount move together")
+            self.assertEqual((m["price_pct"] - fair_pct) > 0, (gap_now - gap_then) > 0)
+            session.close()
+
+    def test_84_the_reference_row_is_the_row_the_discount_reads(self):
+        """One function reads the last scheduled reading of the day; NOW's reference and the discount's "then" both come
+        from it, so they cannot name different rows (an earlier reading, a user's, or another day's)."""
+        from datetime import date
+        import main
+        from analysis import lens
+        from analysis.direction import live_gold_price
+        from database import repository as repo
+        day = lambda h, m=0: datetime(2026, 12, 10, h, m)              # UTC; 21:01 Tehran is 17:31
+        session = self._now_session([
+            (day(9), 100.0, 3700.0, 290000.0, {"WallGold": 90.0, "Milli": 91.0}),
+            (day(17, 31), 200.0, 3724.6, 293200.0, {"WallGold": 190.0, "Milli": 191.0}),
+            (day(18, 5), 300.0, 3800.0, 299000.0, {"WallGold": 10.0}, "user"),
+            (datetime(2026, 12, 11, 5), 400.0, 3900.0, 300000.0, {"WallGold": 10.0})])         # the next Tehran day
+        reading = repo.last_scheduled_reading(session, date(2026, 12, 10))
+        self.assertEqual((reading["at"], reading["fair"], reading["world"], reading["usd"]), (day(17, 31), 200.0, 3724.6, 293200.0))
+        ref = lens.reference_from(reading, date(2026, 12, 10), live_gold_price, "WallGold")
+        self.assertAlmostEqual(ref["index_gap"], repo.index_gap_on(session, date(2026, 12, 10), "WallGold"))
+        self.assertAlmostEqual(ref["index_gap"], (190.0 / 200.0 - 1) * 100)
+        self.assertEqual(ref["usd"], 2932000.0)                         # rial, as the live figure
+        self.assertEqual(ref["price"], live_gold_price({"a": {"status": "OK", "price": 190.0}, "b": {"status": "OK", "price": 191.0}}))
+        self.assertIsNone(repo.last_scheduled_reading(session, date(2026, 12, 9)))
+        session.close()
+        # a last reading without the index price has no discount: not the earlier reading's
+        session = self._now_session([(day(9), 100.0, 3700.0, 290000.0, {"WallGold": 90.0, "Milli": 91.0}),
+                                     (day(17, 31), 200.0, 3724.6, 293200.0, {"Milli": 191.0})])
+        reading = repo.last_scheduled_reading(session, date(2026, 12, 10))
+        self.assertIsNone(repo.index_gap_on(session, date(2026, 12, 10), "WallGold"))
+        self.assertIsNone(lens.reference_from(reading, date(2026, 12, 10), live_gold_price, "WallGold")["index_gap"])
+        # a reading missing the world gold, the dollar or every price is no reference: never part reading, part tgju
+        for broken in (dict(reading, world=None), dict(reading, usd=None), dict(reading, prices={}), None):
+            self.assertIsNone(lens.reference_from(broken, date(2026, 12, 10), live_gold_price, "WallGold"))
+        session.close()
+        body = inspect.getsource(main._nightly_view)
+        self.assertIn("_stored_reference(today - timedelta(days=1))", body)
+        self.assertIn('then = reference["index_gap"]', body)
+        self.assertIn("reference=reference", body)
+
+    def test_85_when_the_reading_cannot_be_read_now_says_it_is_tgjus(self):
+        """The fallback is labelled, never silent: the header and the discount's "then" name what they are read against.
+        A zero change prints without a sign."""
+        from datetime import date
+        import main
+        from alerts import telegram_nightly as tn
+        from alerts.telegram_lens import _signed
+        from analysis import lens
+        from database import repository as repo
+        candles = {"geram18": [{"date": "2026-12-10", "close": 261_000_000.0}], "ons": [{"date": "2026-12-10", "close": 3725.0}],
+                   "price_dollar_rl": [{"date": "2026-12-10", "close": 2_932_000.0}]}
+        tgju = lens.market_now(258_800_000.0, 3713.89, 2_909_000.0, candles, "2026-12-11")
+        self.assertEqual((tgju["ref_source"], tgju["ref_date"]), ("tgju", "2026-12-10"))
+        text = "\n".join(tn._now({"market": tgju, "discount": {"now": -1.4, "then": -1.7, "index": "WallGold"}}))
+        self.assertIn("<b>NOW</b> vs tgju's close of ", text)
+        self.assertIn("(was 1.7% below at the close of ", text)
+        session = self._now_session([(datetime(2026, 12, 10, 17, 31), 263327333.73, 3724.6, 293200.0, {"WallGold": 258780000.0})])
+        ref = lens.reference_from(repo.last_scheduled_reading(session, date(2026, 12, 10)), date(2026, 12, 10),
+                                  __import__("analysis.direction", fromlist=["x"]).live_gold_price, "WallGold")
+        mine = lens.market_now(258_800_000.0, 3713.89, 2_909_000.0, candles, "2026-12-11", ref)
+        text = "\n".join(tn._now({"market": mine, "discount": {"now": -1.4, "then": ref["index_gap"], "index": "WallGold"}}))
+        self.assertIn("<b>NOW</b> vs 19 Azar, 21:01", text)
+        self.assertIn("(was 1.7% below at 19 Azar, 21:01)", text)
+        self.assertNotIn("tgju's close", text)
+        # the stored reference unreadable (no row, or a database that errors): None, and the run goes on
+        main._read_session, real = (lambda: session), main._read_session
+        try:
+            self.assertIsNone(main._stored_reference(date(2026, 12, 9)))
+            self.assertEqual(main._stored_reference(date(2026, 12, 10))["index_gap"], ref["index_gap"])
+            main._read_session = lambda: None
+            self.assertIsNone(main._stored_reference(date(2026, 12, 10)))
+        finally:
+            main._read_session = real
+        session.close()
+        for value, printed in ((0.0, "0.0%"), (-0.04, "0.0%"), (0.04, "0.0%"), (-0.9, "\u22120.9%"), (0.4, "+0.4%"), (None, "n/a")):
+            self.assertEqual(_signed(value), printed)
+
 if __name__ == "__main__":
     print("=" * 55)
     print("CROSS-CUTTING COHERENCE")

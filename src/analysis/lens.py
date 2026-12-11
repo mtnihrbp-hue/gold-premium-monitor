@@ -29,25 +29,50 @@ def _on_or_before(candles, day):
     return max(rows, key=lambda c: c["date"]) if rows else None
 
 
-def market_now(price, world, usd, candles, today):
-    """Now against tgju's last close before `today` (ISO). `candles` maps tgju's keys to their daily rows."""
-    ref = _on_or_before([c for c in candles.get("geram18") or () if c.get("date", "") < today], "9999")
-    if ref is None:
+def reference_from(reading, day, price_of, index_name):
+    """Yesterday's last scheduled reading as NOW's reference (SP_D_HANDOFF.md 128): the 18K price from its stored
+    platforms by `price_of` (the function tonight's figure uses), its world gold and its dollar (Tomans, stored; rial
+    here, as the live figure), and the gap of `index_name` in the same row. None when any of the three is missing:
+    a reference is never part reading, part tgju."""
+    if not reading or not reading.get("fair"):
         return None
-    day = ref["date"]
+    price = price_of({name: {"status": "OK", "price": p} for name, p in (reading.get("prices") or {}).items()})
+    world, usd = reading.get("world"), reading.get("usd")
+    if not (price and world and usd):
+        return None
+    index = (reading.get("prices") or {}).get(index_name)
+    return {"day": day.isoformat() if hasattr(day, "isoformat") else day, "at": reading["at"], "price": price,
+            "world": world, "usd": usd * 10, "fair": reading["fair"],
+            "index_gap": (index / reading["fair"] - 1) * 100 if index else None}
+
+
+def market_now(price, world, usd, candles, today, reference=None):
+    """Now against the reference: `reference` (reference_from: our own last reading of the day before), or, when it
+    could not be read, tgju's last close before `today` (ISO), the header naming it. `candles` maps tgju's keys to
+    their daily rows; Tether is tgju's at both ends either way."""
+    ref = _on_or_before([c for c in candles.get("geram18") or () if c.get("date", "") < today], "9999")
+    if reference is None and ref is None:
+        return None
+    day = reference["day"] if reference else ref["date"]
     w0, u0, t0 = (_on_or_before(candles.get(k), day) for k in ("ons", "price_dollar_rl", "crypto-tether-irr"))
+    if reference:
+        then = {"price": reference["price"], "world": reference["world"], "usd": reference["usd"]}
+        fair_then = reference["fair"]
+    else:
+        then = {"price": ref["close"], "world": w0 and w0["close"], "usd": u0 and u0["close"]}
+        fair_then = calculate_fair_price(w0["close"], u0["close"]) if w0 and u0 else None
     tether = max((c for c in candles.get("crypto-tether-irr") or () if c.get("close")), key=lambda c: c["date"],
                  default=None)
     history = [c["close"] for c in candles.get("tether_history") or () if c.get("close") and tether
                and c["date"] < tether["date"]]
     fair_now = calculate_fair_price(world, usd) if world and usd else None
-    fair_then = calculate_fair_price(w0["close"], u0["close"]) if w0 and u0 else None
-    return {"ref_date": day, "price": price, "world": world, "usd": usd,
+    return {"ref_date": day, "ref_source": "reading" if reference else "tgju", "ref_at": reference["at"] if reference else None,
+            "price": price, "world": world, "usd": usd,
             "tether": tether["close"] if tether else None,
-            "price_pct": pct(price, ref["close"]), "world_pct": pct(world, w0 and w0["close"]),
-            "usd_pct": pct(usd, u0 and u0["close"]), "tether_pct": pct(tether and tether["close"], t0 and t0["close"]),
+            "price_pct": pct(price, then["price"]), "world_pct": pct(world, then["world"]),
+            "usd_pct": pct(usd, then["usd"]), "tether_pct": pct(tether and tether["close"], t0 and t0["close"]),
             "tether_record": bool(tether and history and tether["close"] > max(history)),
-            "gap_now": pct(price, fair_now), "gap_then": pct(ref["close"], fair_then)}
+            "gap_now": pct(price, fair_now), "gap_then": pct(then["price"], fair_then)}
 
 
 def odds_view(odds, previous, today):
@@ -80,8 +105,10 @@ def read_flags(market, odds_shown, strikes):
     return flags
 
 
-def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None, fetch_odds=None, news=None):
-    """Everything the lens prints, read now. The fetchers default to tgju, Polymarket, the channels and Groq."""
+def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None, fetch_odds=None, news=None,
+               reference=None):
+    """Everything the lens prints, read now. The fetchers default to tgju, Polymarket, the channels and Groq.
+    `reference`: NOW's reference reading (reference_from); without it, tgju's last close."""
     from analysis.direction import live_gold_price
     from timeutil import local_date, local_now
 
@@ -110,7 +137,7 @@ def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None,
         def news():
             heads = news_lens.day_headlines(now)
             return news_lens.read(heads), len(heads)
-    market = market_now(live_gold_price(markets), world, usd, fetch_candles(), today.isoformat())
+    market = market_now(live_gold_price(markets), world, usd, fetch_candles(), today.isoformat(), reference)
     odds_shown, odds_state = odds_view(fetch_odds(now), previous_odds, today)
     picks, headlines = news()
     seed = case_library.load()

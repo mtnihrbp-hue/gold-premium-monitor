@@ -1681,20 +1681,37 @@ def save_nightly_message(session, local_date, sent_at, accepted, text, telegram_
     return True
 
 
-def index_gap_on(session, day, index_name):
-    """The gap on the index platform at the last scheduled reading of Tehran day `day`, in the sign of
-    bubble_position.signed_gap; None when that day has no such reading."""
+def last_scheduled_reading(session, day):
+    """The last scheduled reading of Tehran day `day`: when it was taken (UTC), its fair price, the world gold and the
+    dollar it stored (the dollar as stored, in Tomans), and the price of each platform it stored with a price.
+    None when that day has no scheduled reading. Only the columns used (Neon's transfer cap)."""
     from timeutil import TEHRAN_UTC_OFFSET
 
     start = datetime(day.year, day.month, day.day) - TEHRAN_UTC_OFFSET
-    row = (session.query(PlatformPrice.price_irr, MarketSnapshot.fair_price)
-           .join(MarketSnapshot, PlatformPrice.snapshot_id == MarketSnapshot.id)
-           .filter(MarketSnapshot.collection_mode == "scheduled", PlatformPrice.platform_name == index_name,
-                   MarketSnapshot.timestamp >= start, MarketSnapshot.timestamp < start + timedelta(days=1))
-           .order_by(MarketSnapshot.timestamp.desc()).first())
-    if row is None or not row[0] or not row[1]:
+    snap = (session.query(MarketSnapshot.id, MarketSnapshot.timestamp, MarketSnapshot.fair_price,
+                          MarketSnapshot.world_gold_usd, MarketSnapshot.usd_irr)
+            .filter(MarketSnapshot.collection_mode == "scheduled", MarketSnapshot.timestamp >= start,
+                    MarketSnapshot.timestamp < start + timedelta(days=1))
+            .order_by(MarketSnapshot.timestamp.desc()).first())
+    if snap is None:
         return None
-    return (float(row[0]) / float(row[1]) - 1) * 100
+    prices = (session.query(PlatformPrice.platform_name, PlatformPrice.price_irr)
+              .filter(PlatformPrice.snapshot_id == snap.id).all())
+    return {"at": snap.timestamp, "fair": float(snap.fair_price) if snap.fair_price else None,
+            "world": float(snap.world_gold_usd) if snap.world_gold_usd else None,
+            "usd": float(snap.usd_irr) if snap.usd_irr else None,
+            "prices": {name: float(price) for name, price in prices if price}}
+
+
+def index_gap_on(session, day, index_name):
+    """The gap on the index platform at the last scheduled reading of Tehran day `day`, in the sign of
+    bubble_position.signed_gap; None when that day has no such reading, or that reading has no index price. It reads
+    the same row as `last_scheduled_reading`, which NOW's reference uses (SP_D_HANDOFF.md 128)."""
+    reading = last_scheduled_reading(session, day)
+    price = ((reading or {}).get("prices") or {}).get(index_name)
+    if not price or not reading["fair"]:
+        return None
+    return (price / reading["fair"] - 1) * 100
 
 
 # -- DIRECTION (SP-D, SP_D_HANDOFF.md section 4) ------------------------------------------------

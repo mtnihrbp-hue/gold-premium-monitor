@@ -169,7 +169,7 @@ class TheNumbers(unittest.TestCase):
 class TheWords(unittest.TestCase):
     def test_11_the_locked_shape(self):
         text = tn.build_nightly_message(view(nightly.funds_view(flows_for(TUESDAY, (1000, 400, 4000, 100)), TUESDAY)))
-        order = [text.index(x) for x in ("GOLDPremium: NIGHT", "<b>NOW</b> vs the close of 18 Aban", "<b>NEXT 3 DAYS</b>",
+        order = [text.index(x) for x in ("GOLDPremium: NIGHT", "<b>NOW</b> vs tgju's close of 18 Aban", "<b>NEXT 3 DAYS</b>",
                                          "<b>GOLD FUNDS</b>", "<b>THE EVENT</b>", "<b>THE ROOM</b> (PAPER)", "Decision support")]
         self.assertEqual(order, sorted(order))
         self.assertIn("18K 25.16M (market, tgju): −1.5%", text)

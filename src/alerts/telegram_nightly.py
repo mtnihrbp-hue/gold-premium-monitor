@@ -12,7 +12,7 @@ from datetime import date
 from alerts.helpers import format_m_tomans_short as _m
 from alerts.telegram import _send
 from alerts.telegram_lens import FOOTER, _day, _event, _signed, _tomans, _vs
-from timeutil import persian_day
+from timeutil import persian_day, to_tehran
 
 TITLE = "<b>GOLDPremium: NIGHT</b>"
 MESSAGE_LIMIT = 4000                      # Telegram refuses a message over 4,096 characters
@@ -36,13 +36,19 @@ def _gap_words(value):
     return f"{abs(value):.1f}% {'above' if value > 0 else 'below'}"
 
 
-def _discount(d, ref):
+def _reading_of(m):
+    """'19 Azar, 21:01': the day and the Tehran time of our own reading NOW is read against."""
+    return f"{_day(m['ref_date'])}, {to_tehran(m['ref_at']):%H:%M}"
+
+
+def _discount(d, m):
     if d is None or d.get("now") is None:
         return f"Discount not read ({(d or {}).get('index', 'WallGold')})"
     side = "Premium" if d["now"] > 0 else "Discount"
     line = f"{side} {_gap_words(d['now'])} world price"
     if d.get("then") is not None:
-        line += f" (was {_gap_words(d['then'])} at the close of {_day(ref)})"
+        at = _reading_of(m) if m.get("ref_source") == "reading" else f"the close of {_day(m['ref_date'])}"
+        line += f" (was {_gap_words(d['then'])} at {at})"
     return line
 
 
@@ -50,13 +56,14 @@ def _now(v):
     m = v["market"]
     if not m:
         return ["<b>NOW</b>", "<i>tgju's closes could not be read.</i>"]
-    lines = [f"<b>NOW</b> vs the close of {_day(m['ref_date'])}",
+    head = _reading_of(m) if m.get("ref_source") == "reading" else f"tgju's close of {_day(m['ref_date'])}"
+    lines = [f"<b>NOW</b> vs {head}",
              _vs(f"18K {_m(m['price'])} (market, tgju)", m["price_pct"]) if m["price"] else "18K: the platforms could not be read",
              _vs(f"World gold ${m['world']:,.0f}", m["world_pct"]) if m["world"] else "World gold: not read",
              _vs(f"USD/IRR {_tomans(m['usd'])}", m["usd_pct"]) if m["usd"] else "USD/IRR: not read"]
     if m["tether"]:
         lines.append(_vs(f"Tether {_tomans(m['tether'])}", m["tether_pct"]) + (", the highest on record" if m["tether_record"] else ""))
-    lines.append(_discount(v.get("discount"), m["ref_date"]))
+    lines.append(_discount(v.get("discount"), m))
     return lines
 
 
