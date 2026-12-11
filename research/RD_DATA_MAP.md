@@ -1078,3 +1078,42 @@ trading days, the median against all days' median:
   - A stricter one: "18K's next month was weaker than usual on average, though not more than chance would give".
 - **"bullish / bearish since"** on the EMA cross: the cross's edge reversed out of sample in SP-D's own record. The
   words imply a direction with no evidence. A wording question for the owner.
+
+### 9.5 PAPER: the room's trade push and its 21:00 report, read from `alerts/telegram_paper.py`, `main.py` and `analysis/room.py` (2026-12-12)
+
+**Who sends what.**
+- Only the room pushes (`paper.ACCOUNTS`; `account.pushes`): `build_room_trade_message` on a trade, and
+  `build_room_report_message` at 21:00.
+- The analyst's `build_trade_message` and `build_report_message` are reached only by an account that pushes. None
+  does now.
+- The evening fallback (`build_evening_message`, sent only when Neon is out of reach) carries `pattern_lines`
+  (9.1a).
+
+**The trade push:**
+
+| Line | Computed as | Research | Verdict (date) |
+|---|---|---|---|
+| Bought / Sold N g at P on venue · day time | the trade at the venue's quote (`paper.VENUES`) | none | data |
+| Moved to Afran (fixed income): X ("Afran's last close, an estimate") / Paid from Afran: X | units × the fund's price | none | data, provenance stated |
+| Why: the members' reasons (`room.reasons`), or "the stock index turned up: back to gold early" | the committee: 8 members' leans weighted (`room.WEIGHTS`), out at `LEAVE` 0.60, back at `BACK` 0.30, on review days every `REVIEW_EVERY` 10 | 2.4 | **holds as a rule:** on aligned dates the live room's postures are identical on 342 of 342 days. The reasons name the leaning members and claim no outcome |
+| Kept in gold: N g; Back to gold: when the stock index turns up, or at the review on D | `SWING` 0.40; the stock-index rule (SP-D 24, 27) | none beyond the rule | a rule statement |
+| Total: X (this quarter ±y%) | `paper.Account.value`; the quarter's base | none | data |
+
+**The 21:00 report:**
+
+| Line | Computed as | Research | Verdict (date) |
+|---|---|---|---|
+| Phase: words, up / down from P on D | `caluclator/chartist` `PHASE_WORDS` and the last known pivot | SP-D 26: read from the chart alone the phase arrives late | description; **no evidence** as a timing signal (SP-D 26). Not rerun |
+| Posture: all in gold · N g (venue pays P a gram) / N g in gold, X in Afran | the account | none | data. Unlike NIGHT's room line (9.1), this line states the venue's price |
+| Today: bought / sold … / no trade | the day's trades | none | data |
+| Total: X · this quarter ±y% | value against the quarter's base | none | data |
+| Holding instead: ±z% | buy-and-hold's value against its base | none | data, a like-for-like comparison |
+| The room: N of M lean to fixed income, K to gold · next review D | `room.share_for_fixed_income` | 2.4 | description of the members' leans |
+| The gold funds' block (`demand_block`) | the same readings and words as Direction's GOLD DEMAND | 35.11 | definition, no forecast (9.4) |
+
+- **Not printed:** the room's replayed gains (`room.py` docstring: +4.7 to +7.2% against holding). They changed on
+  aligned dates (2.4: Afran / Daric at lag 1, +1.7 to +5.0%, ahead in 67-78%). The owner kept the docstring
+  (SP-D 127). No reader sees the figure.
+- **Open from 9.5:** none new.
+  - NIGHT's room line omits the cash (9.1); this report states the posture correctly.
+  - The phase line's lateness is recorded (SP-D 26) and the line claims no timing.
