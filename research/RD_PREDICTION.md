@@ -288,3 +288,158 @@ The residual is 0% in every row: fair value is exactly world gold times the doll
 - a direction chance cannot be given beyond the base rate;
 - a range can be given only as "about 80%", which held 74% in the latest month;
 - the news cannot enter.
+
+## 8. Track E, the next 3 hours of 18K: registration (draft, 2026-12-11; nothing run)
+
+**Status.** This is a draft, sent to the main session before any run. The power figures come from `rd_te_power.py`
+and `rd_te_band_se.py` (`research/data/rd_te/`). They plant synthetic signals into the real outcomes, so they use no
+input.
+
+**The stop rule** (the owner, 2026-12-11). Track E's end date is **2027-01-15**. If no input passes E-12's rule by
+then (8.6), the work on direction stops, and the effort goes to the size of the move and the fall risk.
+
+### 8.1 Targets and outcomes
+
+**T1, production's readings.**
+- 18K as Track C defines it (section 1): the median of the gram platforms read at both ends.
+- Origins every hour, 09:00-18:59 Tehran. A window ends at the first reading 170-190 minutes later.
+- From 2026-08-04. On hand: 858 windows on 102 days, up 40.4%.
+
+**T2, the phone's 15-minute WallGold.**
+- Origins every 15 minutes, at all hours. A window ends 165-195 minutes later.
+- From 2026-11-08. On hand: 2,628 windows on 33 days, up 48.5%.
+
+**T3, proposed to raise the power: the funds' 3-hour move.**
+- The funds are Tala and Ayyar; the price is the last trade of the minute.
+- It is a proxy for 18K. Q0 measured +0.70 daily and +0.60 hourly against 18K.
+- Origins every hour within the session, wherever origin + 3 hours ends inside it.
+- Sessions of at least 4 hours (Tala): 2017 82, 2018 103, 2021 87, 2022 12, 2025 175, 2026 181 (to 12-09). Ayyar
+  starts in 2018-06.
+- Its power has not been measured. It is measured, by the same planting method, only if T3 is approved.
+
+**The outcome.**
+- Direction: the end is higher than the origin. A tie counts as not higher, and the tie share is reported.
+- The band: the 10th and 90th percentiles of the 3-hour change.
+
+**The base M0.**
+- Direction: the training share of rises. It is also reported against the hour-of-day share.
+- The band: the empirical 10/90 band of the windows that ended in the trailing 20 days (T1) or 7 days (T2).
+
+### 8.2 The inputs, and what is known at the origin
+
+Every input is read at or before the origin's minute. An input known only after the origin is excluded: tgju's daily
+candle, the day's CBOE closes, and any news not yet stored by the origin.
+
+| Input | Definition | Its lag at the origin |
+|---|---|---|
+| c1 world gold | XAU's log change over the 60 minutes before the origin | T1: the same reading's world gold (Kitco), lag 0. T2: the last reading at or before the origin, lag up to about 60 min. HistData's minute file is a cross-check where it exists, ending 2026-11-13 for now. XAU is closed from Friday night to Sunday night UTC, so the input is missing then. |
+| c3 Tether | Tether's log change over the 60 minutes before, the median of Wallex, Ramzinex and Tabdeal minute closes | 1 minute, at all hours |
+| c4 catch-up | fair value's log change over the 180 minutes before, minus 18K's, where fair = XAU × Tether | as c1 and c3 |
+| c5 the gap | g = ln(18K / (XAU × Tether)), ranked among the trailing 30 days' origins. It is the slow lead of 2.1, a 22-day lag at the daily scale. | as c1 and c3 |
+| c6 the funds, same hour | the funds' log change over the 60 minutes before the origin, minus 18K's over the same 60 minutes. A same-hour input, not a lead: the funds' trades up to the origin minute. | 0-1 minute. Origins 12:00-17:59 on session days only; missing otherwise. |
+| cB the dollar | bonbast's change over the 3 hours before, only when live by production's rule (8.3) | the last reading at or before the origin |
+| c7 together | c1, c3, c4, c5 and c6 in one logistic (cB enters only where live) | the longest of its parts |
+
+**The bands.**
+- B1: M0's band scaled by Tether's realised volatility over the 3 hours before, relative to its trailing 20-day median.
+- B2: the same with world gold.
+
+**The model.** As Track C (section 1):
+- a logistic regression, L2, C = 1, on each input's rank among the training windows;
+- refitted every week, walk-forward;
+- a missing input gives that window M0's forecast. The window still counts, so every input is scored on the same
+  windows.
+
+### 8.3 Morning readings and yesterday's dollar (CLAUDE.md, the valuation leg)
+
+- **Measured** (RD_DATA_MAP 3d): 196 of 506 stored readings before 11:00 (39%) and 28 of 235 from 11:00 to 13:00
+  carry the previous day's dollar on a day when it later moved.
+- **cB** follows production's rule (`analysis/confirmation.py`):
+  - before 11:00 Tehran it is not live;
+  - from 11:00 to 13:00 it is live only if the dollar has moved since the last reading before 11:00;
+  - from 13:00 it is live.
+  - When cB is not live, the forecast is M0.
+- **Fair value in c4 and c5** uses Tether, which trades at all hours, not the stored dollar. A morning fair is
+  therefore not yesterday's.
+  - As a sensitivity line, the same is reported with bonbast's dollar where it is live.
+- **The target, 18K,** is read from the platforms. Production's deferral of stale quotes applies to it already.
+- **Every result is also reported by origin block**: before 11:00, 11:00-13:00, from 13:00. A pass that rests on the
+  morning block alone is named as such.
+
+### 8.4 Samples and power, per source
+
+**Sample at the look** (8.5): T1 about 125 days from 08-04 to 01-14, T2 about 68 days from 11-08 to 01-14.
+
+The power of E-12's rule, as the share of 100 simulations that pass:
+
+| True skill | T1 on hand | T1 at the look (about 30 more days) | T2 on hand | T2 at the look (about 30-60 more days) |
+|---|---|---|---|---|
+| +2% | 32% | 41% | 43% | 39-43% |
+| +5% | 87% | 76% | 88% | 87-99% |
+| +10% | 100% | 96% | 98% | 100% |
+
+- **Under 50% at a true +2% skill, on every source.** A +2% edge is more likely missed than found.
+- **The bands.** M0's coverage has a standard error of 3.5-4.7 points per period on T1 and 3.2-6.5 on T2.
+  - A true 80% band lands outside 75-85% with chance 12-44% per period.
+  - So coverage cannot be the mark. The bands are judged by the pinball score at 10% and 90% against M0, with
+    coverage reported.
+- **What would raise the power:**
+  1. T3, the funds' history from 2017 (above).
+  2. The daily save of tgju's 18K ticks, which waits for the owner. It is every tick at all hours, the same cadence
+     as T2, and it starts the day it is installed.
+  3. A longer T2. Each month adds about 2,800 windows (about 30 independent a day).
+
+### 8.5 Split, the look and the test count
+
+**The periods**, walk-forward. Each week is fitted on the windows that ended before it.
+- **T1:** trains on 08-04 to 08-31. P1 09-01 to 10-15, P2 10-16 to 11-15, P3 11-16 to 2027-01-14.
+- **T2:** trains on 11-08 to 11-16. P1 11-17 to 12-05, P2 12-06 to 12-25, P3 12-26 to 2027-01-14.
+- **T3, if approved:** walk-forward on 2017-2026. P1 2017-18, P2 2021-22, P3 2025-26. The first 3 months of P1 only
+  train.
+
+**One look, on 2027-01-15, on the data to 01-14.**
+- Nothing is run before it.
+- The data on hand was seen only in Track C, which used a1-a6 on T1: momentum, the dollar, world gold, catch-up with
+  the dollar, the gap's rank, and all together. Of these, c1, c5 and cB repeat in a new form, and their T1 result
+  is not new evidence. T2's P3 and T1's December are unseen.
+
+**Data needed for the look:**
+- the rd_pr cache from 12-10 to 01-14: production's readings and the phone's series. The main session reads these
+  from Neon. Columns only; under 2 MB.
+- exchange Tether minutes, fetched here directly;
+- the funds' tape through `rd_of`;
+- HistData's December, as a cross-check only.
+
+**The tests:**
+
+| Group | Tests |
+|---|---|
+| Direction, T1: c1, c3, c4, c5, c6, cB, c7 | 7 |
+| Direction, T2: the same | 7 |
+| Bands, B1 and B2 on T1 and T2 | 4 |
+| T3, if approved: c1, c3, c4, c5, c7 | 5 |
+
+**18 tests, or 23 with T3.**
+- At 5% luck each, the expected chance passes are about 0.9, or 1.15 with T3.
+- If the tests were independent, the chance that at least one passes by luck alone would be about 60% (69% with T3).
+  They are correlated, so the true figure is lower, but not small.
+- A single pass, read alone, is therefore weak evidence. This matters for the stop rule (8.6).
+
+### 8.6 Pass marks
+
+**Per test, E-12's rule.**
+- Direction: Brier skill of +2% or more against M0 in 2 of 3 periods, and luck below 5% over the pooled test, from
+  500 circular shifts of the input by whole days. Shifting by whole days keeps the hour-of-day pattern.
+- Bands: the pinball score at 10% and 90% 2% or more below M0's in 2 of 3 periods, with the same luck test.
+
+**For the stop rule**, proposed. The main session decides.
+- An input counts as passing only if it passes on both T1 and T2, a replication.
+- The chance of a false pass falls to about 0.05² per input, about 2% over the 7 inputs.
+- Power at a true +5% skill is about 0.87 × 0.88 ≈ 77%; at +2% it is about 14-18%.
+- The alternative is E-12's rule on any one target. Its chance of a false pass is up to about 60% over the 18 tests.
+
+**What a pass buys.** Only a forward confirmation, under its own registration, with one look at a date fixed in
+advance. It does not buy a message line.
+
+**If nothing passes.** The direction work stops on 2027-01-15. The effort moves to the size of the 3-hour move (the
+bands, which are scored in any case) and to the fall risk (R3, forward test v3).
