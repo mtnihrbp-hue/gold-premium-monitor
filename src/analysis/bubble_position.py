@@ -30,6 +30,7 @@ from datetime import datetime, timedelta
 from statistics import mean, median, pstdev
 from typing import List, Optional
 
+from analysis.morning_dollar import stale_times
 from caluclator.valuation import classify_valuation
 from database.models import MarketSnapshot, PlatformPrice
 from platforms import index_markets, is_index
@@ -281,6 +282,7 @@ def resolve_bubble_position(
             .order_by(MarketSnapshot.timestamp.asc())
             .all()
         )
+        stale = stale_times(session, window_start, reference_end)
     except Exception as e:
         print(f"Bubble position query failed: {e}")
         return _empty(window_days)
@@ -288,7 +290,7 @@ def resolve_bubble_position(
     pool = reference_readings(
         [(ts, mode, float(premium)) for ts, mode, premium in rows
          if premium is not None],
-        reference_end,
+        reference_end, stale,
     )
     values = [item[2] for item in pool]
     if not values:
@@ -439,12 +441,13 @@ def basis_series(session, window_start, now):
     return _basis_series(session, window_start, now)
 
 
-def reference_readings(series, reference_end):
+def reference_readings(series, reference_end, stale=()):
     """The one pool every deep-discount number is drawn from.
 
     Settled, because a reference that contains the reading being measured moves
     under it. Non-user, because pressing Update must not change the level being
-    read.
+    read. Without the readings in `stale`, the mornings that still carried
+    yesterday's dollar (analysis/morning_dollar.py).
 
     Deliberately not the scheduled-only pool that `resolve_relative_valuation` ranks
     against once its gate opens. Measured on 2026-09-21 the two pools put the 85th
@@ -454,7 +457,7 @@ def reference_readings(series, reference_end):
     has to match across surfaces, because the push acts on it.
     """
     return [item for item in series
-            if item[0] < reference_end and item[1] != "user"]
+            if item[0] < reference_end and item[1] != "user" and item[0] not in stale]
 
 
 def deep_discount_threshold(readings) -> Optional[float]:
@@ -553,11 +556,12 @@ def resolve_decision_valuation(
     try:
         series = stored_premium_series(
             session, reference_end - timedelta(days=window_days), now)
+        stale = stale_times(session, reference_end - timedelta(days=window_days), reference_end)
     except Exception as e:
         print(f"Decision valuation query failed: {e}")
         return result
 
-    pool = reference_readings(series, reference_end)
+    pool = reference_readings(series, reference_end, stale)
     values = sorted(item[2] for item in pool)
     result.sample_size = len(values)
     result.coverage_days = len({local_date(item[0]) for item in pool})
@@ -699,6 +703,7 @@ def resolve_relative_valuation(
         series = _basis_series(
             session, reference_end - timedelta(days=window_days), now
         )
+        stale = stale_times(session, reference_end - timedelta(days=window_days), reference_end)
     except Exception as e:
         print(f"Relative valuation query failed: {e}")
         return _basis_only(window_days, current, basis_price, prices)
@@ -709,7 +714,7 @@ def resolve_relative_valuation(
             return _empty_valuation(window_days)
         current = series[-1][2]
 
-    settled = [item for item in series if item[0] < reference_end]
+    settled = [item for item in series if item[0] < reference_end and item[0] not in stale]
 
     scheduled = [item for item in settled if item[1] == "scheduled"]
     scheduled_days = len({local_date(item[0]) for item in scheduled})
@@ -744,7 +749,7 @@ def resolve_relative_valuation(
     # Drawn from the shared pool at the shared rank, not from `values` above.
     # `values` is the ranking pool, which the scheduled gate will narrow; the
     # threshold must stay identical to the one ANALYZE prints and the push fires on.
-    result.deep_at = deep_discount_threshold(reference_readings(series, reference_end))
+    result.deep_at = deep_discount_threshold(reference_readings(series, reference_end, stale))
     result.status = "OK"
 
     if change_pp is not None:

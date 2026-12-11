@@ -435,7 +435,7 @@ class KPICoherence(unittest.TestCase):
         moves under the reading being measured, and the reader pressing Update must
         not move the level the decision engine is judged against."""
         source = inspect.getsource(bp.resolve_decision_valuation)
-        self.assertIn("reference_readings(series, reference_end)", source)
+        self.assertIn("reference_readings(series, reference_end, stale)", source)
         self.assertIn("local_date(now)", source)
 
     def test_17_the_leg_and_the_reader_rank_on_their_own_basis(self):
@@ -2718,6 +2718,60 @@ class KPICoherence(unittest.TestCase):
         push = _inspect.getsource(main._evaluate_deep_discount_push)
         self.assertIn("find_lowest_market_price(gram_markets(markets))", push)
         self.assertIn("for name, info in gram_markets(markets).items():", push)
+
+    def test_81_the_pools_leave_out_a_morning_that_carried_yesterdays_dollar(self):
+        """The owner, 2026-12-11 (SP_D_HANDOFF.md 125.2 #5): a reading before 13:00 whose dollar equals yesterday's,
+        on a day whose live dollar differs, stays stored and enters no pool. One rule, in analysis/morning_dollar.py."""
+        import ast
+        from analysis import confirmation, morning_dollar as md
+
+        def at(day, hour, minute=0):                      # a Tehran clock time, stored as UTC
+            return datetime(2026, 11, day, hour, minute) - timedelta(hours=3, minutes=30)
+
+        readings = [(at(1, 20), 100.0),
+                    (at(2, 6), 100.0), (at(2, 11), 100.0), (at(2, 12), 101.0), (at(2, 14), 101.0),
+                    (at(3, 6), 101.0), (at(3, 14), 101.0),                 # the dollar did not move that day
+                    (at(4, 10, 59), 101.0), (at(4, 12), 101.0), (at(4, 13), 102.0),
+                    (at(5, 9), 103.0), (at(5, 14), 104.0)]                 # moved already in the morning
+        self.assertEqual(md.stale_readings(readings),
+                         {at(2, 6), at(2, 11), at(4, 10, 59), at(4, 12)})
+        self.assertEqual((confirmation.DOLLAR_OPEN_HOUR, confirmation.DOLLAR_SETTLED_HOUR), (11, 13), "one definition")
+
+        series = [(at(2, 6), "scheduled", -3.0), (at(2, 12), "scheduled", -2.0), (at(2, 13), "user", -2.0)]
+        end = at(3, 0)
+        self.assertEqual(bp.reference_readings(series, end, md.stale_readings(readings)), series[1:2])
+
+        for path in (SRC / "analysis").glob("*.py"):          # every caller of the pool hands it the stale readings
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "reference_readings":
+                    self.assertEqual(len(node.args), 3, f"{path.name}:{node.lineno}")
+
+    def test_82_a_stale_morning_moves_no_deep_level(self):
+        """End to end on stored rows: when every morning carries yesterday's dollar, the deep-discount level ANALYZE
+        prints and the push fires on is drawn from the afternoons alone, and the mornings stay stored."""
+        from timeutil import local_date, to_tehran
+        _seed(_hourly(PRODUCTION_SHAPE * 3))
+        end = ar.to_utc(datetime.combine(ar.local_date(NOW), datetime.min.time()))
+        every = pt.resolve_push_thresholds(_test_get_session(), now=NOW).fire_at
+
+        session = _test_get_session()
+        rows = session.query(MarketSnapshot).order_by(MarketSnapshot.timestamp).all()
+        first_day = local_date(rows[0].timestamp)
+        for row in rows:                       # each day's dollar is new; a morning still shows the day before's
+            day = (local_date(row.timestamp) - first_day).days
+            row.usd_irr = 230_000.0 + 1_000.0 * (day - (1 if to_tehran(row.timestamp).hour < 13 else 0))
+        session.commit()
+        series = bp.basis_series(session, end - timedelta(days=30), NOW)
+        afternoons = [item for item in series if to_tehran(item[0]).hour >= 13]
+        stored = session.query(MarketSnapshot).count()
+        session.close()
+
+        fire = pt.resolve_push_thresholds(_test_get_session(), now=NOW).fire_at
+        self.assertAlmostEqual(fire, bp.deep_discount_threshold(bp.reference_readings(afternoons, end)), places=9)
+        self.assertNotAlmostEqual(fire, every, places=6, msg="the mornings moved the level before")
+        self.assertEqual(stored, len(rows), "they stay stored")
+        zone = ar.resolve_deep_zone(_test_get_session(), current_gap=-3.0, now=NOW).threshold
+        self.assertAlmostEqual(zone, fire, places=9, msg="ANALYZE and the push still read one number")
 
 
 if __name__ == "__main__":

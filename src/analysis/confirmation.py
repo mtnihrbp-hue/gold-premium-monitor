@@ -39,6 +39,7 @@ from analysis.bubble_position import (
     reference_readings,
     signed_gap,
 )
+from analysis.morning_dollar import DOLLAR_OPEN_HOUR, DOLLAR_SETTLED_HOUR, stale_times
 from caluclator.valuation import classify_valuation
 from database.models import MarketSnapshot, PlatformPrice
 from platforms import gram_markets, is_gram
@@ -52,8 +53,6 @@ from timeutil import local_date, to_tehran, to_utc
 # between the open and 13:00 it carries today's only if the rate has moved since the
 # open; from 13:00 an unmoved rate is taken as the day's rate, since a flat dollar on
 # a quiet day (Fridays, and one Wednesday) is a real rate, not a missing update.
-DOLLAR_OPEN_HOUR = 11
-DOLLAR_SETTLED_HOUR = 13
 
 
 @dataclass
@@ -159,9 +158,10 @@ def _check_second_platform(session, markets, fair_price, thresholds, now, result
     # The same settled, non-user window the valuation leg ranks against (SP-C.7,
     # SP-C.15), so the two ranks can only disagree because the platforms do.
     reference_end = to_utc(datetime.combine(local_date(now), datetime.min.time()))
-    series = second_gap_series(
-        session, reference_end - timedelta(days=DEFAULT_WINDOW_DAYS), reference_end)
-    values = sorted(item[2] for item in reference_readings(series, reference_end))
+    window_start = reference_end - timedelta(days=DEFAULT_WINDOW_DAYS)
+    series = second_gap_series(session, window_start, reference_end)
+    stale = stale_times(session, window_start, reference_end)
+    values = sorted(item[2] for item in reference_readings(series, reference_end, stale))
     if len(values) < MIN_OBSERVATIONS:
         return
     result.second_percentile = _percentile_of(gap, values)

@@ -34,6 +34,7 @@ from analysis.bubble_position import (
     reference_readings,
     signed_gap,
 )
+from analysis.morning_dollar import stale_times
 from timeutil import local_date, to_utc
 # One definition each, at the src root. These existed under four names in four
 # modules until SP-C.16; see `tolerances.py`.
@@ -172,8 +173,9 @@ def _settled_series(session, now, window_days):
     because pressing Update must not change the number being read.
     """
     reference_end = to_utc(datetime.combine(local_date(now), datetime.min.time()))
-    series = basis_series(session, reference_end - timedelta(days=window_days), now)
-    return reference_readings(series, reference_end)
+    window_start = reference_end - timedelta(days=window_days)
+    series = basis_series(session, window_start, now)
+    return reference_readings(series, reference_end, stale_times(session, window_start, reference_end))
 
 
 def _percentile(sorted_values, percentile):
