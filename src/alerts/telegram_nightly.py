@@ -22,13 +22,14 @@ LATER = "<i>These numbers are from now. Only the 21:00 report is recorded and sc
 # reviewed by the second AI (SP_D_HANDOFF.md 111.5), approved by the owner (115); after the funds, so the ceasefire's
 # real-money odds below it are not called past rates
 NOTE = "<i>The chances above are historical rates ({}), not tonight's forecast. We are tracking accuracy from 19 Aban.</i>"
-# who is selling, in a week and in the week before; "big holders among them": they are the same individuals (105.4)
-NOW_WORDS = {"SELLERS": "Big holders among them are selling this week.",
-             "BUYERS": "Big holders among them are selling no more than usual this week.",
-             "CROWDED": "Big buyers crowded in this week."}
-LAST_WORDS = {"SELLERS": "big holders among them were selling",
-              "BUYERS": "big holders among them sold no more than usual",
-              "CROWDED": "big buyers crowded in"}
+# what the sellers' per-head amount against the buyers' says, for this week and for the week before; it measures the
+# per-head amounts, not the money (SP_D_HANDOFF.md 126.3, reviewed in four rounds)
+NOW_WORDS = {"SELLERS": "above usual, big holders are selling",
+             "BUYERS": "near usual",
+             "CROWDED": "well below usual, big buyers came in"}
+LAST_WORDS = {"SELLERS": "above usual, big holders were selling",
+              "BUYERS": "near usual",
+              "CROWDED": "well below usual, big buyers came in"}
 
 
 def _gap_words(value):
@@ -124,13 +125,19 @@ def _funds(v):
         lines.append(f"Per head: sellers {f['sell_head'] / 1e7:,.0f}M toman, buyers {f['buy_head'] / 1e7:,.0f}M")
     if line:
         verb = f"{line['chance']}% to {line['side']} to {_m(line['level'])} ({_signed(line['level_pct'])})"
-        lines.append(f"{NOW_WORDS[line['zone']]} Next trade week vs {_base_words(line['base'], v.get('pull'))}: "
+        lines.append(f"Sellers' per-head amount {f['ratio']:.2f} times the buyers' (typical {f['typical']:.2f} over the "
+                     f"past year): {NOW_WORDS[line['zone']]}. "
+                     f"Next trade week vs {_base_words(line['base'], v.get('pull'))}: "
                      f"{line['lower']}% to close lower (typical {line['typical_lower']}%); {verb}.")
-    elif f["last_zone"]:
-        first, last = f["last_week"]
-        lines.append(f"Too early to call this week. Last week ({_plain_span(first, last)}), {LAST_WORDS[f['last_zone']]}.")
     else:
-        lines.append("Too early to call this week.")
+        # "it closes Wednesday" only while it has not closed: a closed week can still have no call (under three
+        # sessions, or no 3-day line)
+        early = "Too early to call this week" + ("" if f["closed"] else " (it closes Wednesday)") + "."
+        if f["last_zone"]:
+            first, last = f["last_week"]
+            early += (f" Last week ({_plain_span(first, last)}), sellers' per-head amount was {f['last_ratio']:.2f} "
+                      f"times the buyers' (typical {f['last_typical']:.2f}): {LAST_WORDS[f['last_zone']]}.")
+        lines.append(early)
     return lines
 
 

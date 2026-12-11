@@ -108,6 +108,14 @@ def funds_view(flows, today):
     def power_rank(days, before):
         return _rank([_stats(flows, weeks[w])["power"] for w in before[-TRAIL:]], _stats(flows, days)["power"])
 
+    def per_head(days, before):
+        """The sellers' per-head amount over the buyers' in `days`, and the middle of that ratio over the weeks the
+        zone is ranked in (SP_D_HANDOFF.md 126.3)."""
+        def ratio(of):
+            stats = _stats(flows, of)
+            return stats["sell_head"] / stats["buy_head"]
+        return ratio(days), st.median(ratio(weeks[w]) for w in before[-TRAIL:])
+
     last = past[-1]
     last_zone = _zone(power_rank(weeks[last], past[:-1]))
     history = past[-TRAIL:]
@@ -115,6 +123,8 @@ def funds_view(flows, today):
             "today_missing": today.weekday() in FUND_DAYS and today not in weeks.get(this_key, ()),
             "today": today, "finished": today.weekday() not in FUND_DAYS, "sessions": [], "n": 0, "zone": None}
     view["closed"] = view["finished"] or (today.weekday() == WEDNESDAY and today in weeks.get(this_key, ()))
+    if last_zone:
+        view["last_ratio"], view["last_typical"] = per_head(weeks[last], past[:-1])
     sessions = weeks.get(this_key, [])
     now = _stats(flows, sessions) if sessions else None
     if now is None:
@@ -128,6 +138,8 @@ def funds_view(flows, today):
                  "buyers_word": _buyers_word(_rank([s["buyers"] for s in first], now["buyers"]))})
     if view["closed"] and n >= MIN_SESSIONS:   # the record's rates are a whole week's: on the third session 36%, not 46% (111.1)
         view["zone"] = _zone(power_rank(sessions, past))
+        if view["zone"]:
+            view["ratio"], view["typical"] = per_head(sessions, past)
         if view["finished"]:            # the record's 3-day chance reads the last fund week that has ended (102.1)
             view["chance_zone"] = view["zone"]
     return view

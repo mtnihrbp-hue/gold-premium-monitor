@@ -10,6 +10,7 @@ evening's fallback.
 import math
 import os
 import re
+import statistics
 import sys
 import unittest
 from datetime import date, datetime, timedelta
@@ -141,7 +142,7 @@ class TheNumbers(unittest.TestCase):
         self.assertIsNone(nightly.funds_line(f, nightly.three_day_line(1e8, SIGMA, None)))
         text = " ".join(tn._funds(view(f)))
         self.assertIn("this week so far", text)
-        self.assertIn("Too early to call this week.", text)
+        self.assertIn("Too early to call this week (it closes Wednesday). Last week (", text)
         self.assertNotIn("to close lower", text)
 
     def test_10c_wednesday_needs_its_own_session(self):
@@ -199,11 +200,40 @@ class TheWords(unittest.TestCase):
     def test_15_too_early_names_last_week(self):
         sunday = date(2026, 11, 8)
         f = nightly.funds_view(flows_for(sunday), sunday)
-        f["last_zone"] = "SELLERS"
+        f.update(last_zone="SELLERS", last_ratio=1.664, last_typical=1.625)
         text = "\n".join(tn._funds(view(f)))
-        self.assertIn("Too early to call this week. Last week (", text)
-        self.assertIn("big holders among them were selling", text)
+        self.assertIn("Too early to call this week (it closes Wednesday). Last week (", text)
+        self.assertIn("sellers' per-head amount was 1.66 times the buyers' (typical 1.62): above usual, big holders "
+                      "were selling.", text)
         self.assertIn("Sunday's not read yet", text)
+
+    def test_15b_the_funds_sentence_measures_the_per_head_amounts(self):
+        """SP_D_HANDOFF.md 126.3: the sellers' per-head amount over the buyers', beside its middle value over the
+        weeks the zone is ranked in. A week that has closed without a call is not said to close on Wednesday."""
+        flows = flows_for(THURSDAY, this_week=(1000, 400, 4000, 100))
+        f = nightly.funds_view(flows, THURSDAY)
+        weeks = {}
+        for day in sorted(flows):
+            weeks.setdefault(nightly.week_of(day), []).append(day)
+        ratios = {}
+        for key, days in weeks.items():
+            bv, bc, sv, sc = (sum(flows[d][k] for d in days) for k in range(4))
+            ratios[key] = (sv / sc) / (bv / bc)
+        past = [ratios[k] for k in sorted(ratios) if k < nightly.week_of(THURSDAY)]
+        self.assertAlmostEqual(f["ratio"], ratios[nightly.week_of(THURSDAY)])
+        self.assertAlmostEqual(f["typical"], statistics.median(past[-nightly.TRAIL:]))
+        self.assertAlmostEqual(f["last_ratio"], past[-1])
+        self.assertAlmostEqual(f["last_typical"], statistics.median(past[:-1][-nightly.TRAIL:]))
+        line = nightly.funds_line(f, nightly.three_day_line(1e8, SIGMA, None))
+        v = view(f, zone=None)
+        v["funds_line"] = line
+        text = "\n".join(tn._funds(v))
+        self.assertIn(f"Sellers' per-head amount {f['ratio']:.2f} times the buyers' (typical {f['typical']:.2f} over the "
+                      "past year): above usual, big holders are selling. Next trade week vs ", text)
+        v["funds_line"] = None                                       # closed, but no 3-day line
+        closed = "\n".join(tn._funds(v))
+        self.assertIn("Too early to call this week. Last week (", closed)
+        self.assertNotIn("closes Wednesday", closed)
 
     def test_16_the_vocabulary(self):
         text = tn.build_nightly_message(view(nightly.funds_view(flows_for(TUESDAY, (1000, 400, 4000, 100)), TUESDAY)))
