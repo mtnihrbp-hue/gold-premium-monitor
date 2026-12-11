@@ -11853,3 +11853,31 @@ drop at read time already covers (ecb4e9a).
   - Late lines: by my decision under the owner's overnight authority, the primary verdict counts only lines committed by
     the end of the Tehran day after their date. The result with late lines is printed beside it and judges nothing. It
     is re-frozen at the new commit.
+
+### 128.15 The outcome backfill's pause; the claims register's design (Engineering)
+
+**The backfill pause** (`sp-de-eng-backfill` 9a623aa + 0305ed0, local; KPI 32/32, unit tests 23/23;
+`kpi_pre_sp_c13` 27-28, `kpi_coherence.test_89`):
+- `config.analysis_wing.outcome_backfill` false stops two things: the hourly re-asking of unresolved horizons, and the
+  re-ask after a spool write-back.
+- The snapshot, its regime, the decision engine and each snapshot's first evaluation still run.
+- Nothing a reader sees reads outcomes.
+- The note in the config says how to resume past 168 h.
+- Agreed by the owner in 126.4. Held with the other branches.
+
+**The claims register**, my rulings on Engineering's design:
+- **Two layers.**
+  - RD_DATA_MAP 9 stays R&D's prose.
+  - `kpi/claims_register.json` holds only the claims with a research verdict or a measured basis (9.8, 10 to start).
+    Each entry gives the surface, the printed text, the renderer function, the constants and their values, the evidence
+    (R&D's commit on `rd-orderflow` and the data's sha256, recorded, not checked on main), the verdict, its date and the
+    map reference.
+- **A KPI in `kpi_coherence`:**
+  - each renderer's function is frozen by its ast source;
+  - each constant is checked by value, through an import;
+  - the printed text must still be in its renderer;
+  - a changed source fails until R&D re-verifies, and `kpi/freeze_claim.py` re-freezes it (it never writes a verdict).
+- **An open line does not fail.** A no-evidence or changed line still printed is listed as "open, held for the owner". An
+  unmarked one fails.
+- **No coverage regex.**
+- **Built on `sp-de-eng-claims`. The merge waits for the owner.**
