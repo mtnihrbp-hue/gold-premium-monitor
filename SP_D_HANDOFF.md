@@ -11679,3 +11679,32 @@ drop at read time already covers (ecb4e9a).
 - **Held for the owner's morning review:** `setup.sh` now writes three cron lines. Then come his steps on the phone:
   `git pull`, `sh iran_node/setup.sh`, and `python iran_node/node.py --extra --test`, which settles Nobitex's unit.
   `sp-d-iran-node` moves only after that.
+
+### 128.8 The pulse and Direction in the claims register (R&D, RD_DATA_MAP 9.3 5157fe6, 9.4 e5ab46e)
+
+**The pulse:**
+- "15 of 20 past flags ... from any day 48 in 100" holds. The chance of 15 or more at 48 in 100 is 1.3%. By era:
+  2014-2020 2.5%; 2021-2026 17%, not distinguishable alone. "Within 2 months" is a median of 58 calendar days.
+- One label, two figures: in the pulse, "(market, tgju)" means tgju's own close. In NIGHT and Direction it means the
+  platforms' median ×1.0019.
+
+**Direction:**
+- LEVELS ("held 10 days N in 100") hold within 2 points. BUY NOW OR WAIT holds (2.4).
+- **WATCH, "After past breaks, 18K's next month was weaker than usual, by 1 to 6 points" (35.11): CHANGED.** On aligned
+  dates:
+
+| Cell | Gap behind all days | Breaks | Random draws as weak or weaker |
+|---|---|---|---|
+| 18K 2014-2023 | 0.8 points | 25 | 26% |
+| 18K 2024-2026 | 2.7 points | 6 | 28% |
+| Dollar 2014-2023 | 1.3 points | 30 | 12% |
+| Dollar 2024-2026 | 2.0 points | 8 | 32% |
+
+  The direction holds in all four, and none clears chance.
+- "20D EMA X% above the 50D EMA: bullish / bearish since D": no evidence. The cross's edge reversed out of sample (SP-D's
+  own record).
+- **Held for the owner (contradiction rule). My recommendations:**
+  - WATCH: "weaker than usual on average, though no more than chance would give". The smaller "1 to 3 points" would
+    still imply an edge the record does not show.
+  - The EMA line: keep the distance (data) and drop "bullish / bearish".
+  - The label: rename it in the pulse, a low priority.
