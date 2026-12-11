@@ -987,3 +987,34 @@ Spread; the footnotes):
   - The signal confirmation already knows when the dollar is today's (`analysis/confirmation.py`). Whether UPDATE
     should say so is the owner's call.
 - **"a large move" for any move above the median.** A wording question for the owner; the measured shares are above.
+
+### 9.3 The pulse (06:00 push on a flag breakout), read from `alerts/telegram_pulse.py` and `main._chart_pulse` (2026-12-12)
+
+**When it is sent.**
+- Once a Tehran day, at the 06:00 run, on yesterday's completed tgju close (`persistence/candle_cache.direct`).
+- Only for a **flag**: `PUSHED = ("FLAG",)`, owner 2026-11-08 (SP-D 104.5).
+- A box breakout or breakdown is no longer pushed. Its branch of `build_pulse_message` is not reached.
+- A break undone by the next close is not pushed (SP-D 60).
+- Each event is sent once.
+
+| Line | Computed as | Research | Verdict (date) |
+|---|---|---|---|
+| GOLDPremium: BREAKOUT · day, time | `TITLES` | none | data |
+| 18K closed out of a flag on X: close (market, tgju) | tgju geram18's daily close | none | data. **"(market, tgju)" names tgju's own close here, while NIGHT uses the same words for the platforms' median × 1.0019 (9.1).** Two figures under one label |
+| Target T while above S | the flag's pole height over the breakout level; the stop is the range's low (`patterns.read`, SP-D 37.4) | the target and stop are the rule's; RD_ORDERFLOW 6.8 | holds as a rule, no separate claim |
+| "15 of 20 past flags got there within 2 months; from any day 48 in 100" | `FLAG_RECORD` (15, 20, 48) | RD_ORDERFLOW 6.8; SP-D 120.1, 124 | **changed, corrected** (was 14 of 19 against 45). Below (2026-12-12) |
+
+**The flag's record, read once more for this line** (production's aligned series, to 2026-12-10):
+- **The chance alone.** With any day's 48 in 100, 15 or more of 20 has a binomial chance of 1.3%.
+  - By era: 6 of 8 against 35 in 100 is 2.5%; 9 of 12 against 57 in 100 is 17%.
+  - Since 2021 the flag alone does not clear chance. The whole record does.
+- **Ahead of the control in both eras** (6.8). On 20 cases the lift of +26.9 points is wide: a reader is told a
+  rate on 20 flags in 12 years, about 1.7 a year.
+- **"Within 2 months"** is the record's 40 tgju rows: a median of 58 calendar days since 2014 (10th/90th 49 / 64);
+  since 2024, 50 days (47 / 57). It holds as "within about 7 to 8 weeks".
+- **Verdict:** holds as corrected. A past rate beside any day's, as the line says; no forecast is claimed.
+
+**Open from 9.3:**
+- The label "(market, tgju)" means two different figures in two messages (9.1, 9.3).
+- The 2021-2026 era alone is not distinguishable from chance (17%). The line prints only the whole record. Whether
+  to say so is the owner's call.
