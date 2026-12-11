@@ -11708,3 +11708,32 @@ drop at read time already covers (ecb4e9a).
     still imply an edge the record does not show.
   - The EMA line: keep the distance (data) and drop "bullish / bearish".
   - The label: rename it in the pulse, a low priority.
+
+### 128.9 The message inventory is complete (R&D, RD_DATA_MAP 9.5-9.8, 36a28df and 85a5ec3)
+
+- **PAPER (9.5):** nothing new. The room's "Why" holds: its postures are identical on aligned dates (2.4). The replayed
+  gains are not printed.
+- **SERVICE (9.6) contradicts decisions in force.** Confirmed by me in `alerts/telegram_service.py`:
+  - **Line 56, "Paused: ANALYZE, the discount push, the room's report ...", and line 80, "... work again":** the push
+    (11-08) and the BUY signal (10-18) are parked by the owner. The room's text is replaced by NIGHT, and /Analyze works
+    without the database. A reader is told that parked parts are paused by an outage.
+  - **Line 54, "Working: UPDATE, DIRECTION, the 21:00 chart":** the 21:00 message is NIGHT.
+  - **Line 104, "the discount needs three":** `service.MIN_PLATFORMS = 3`, while the discount rests on WallGold alone (106).
+    A WallGold outage with the others answering sends no notice. It was missing in 2 of 528 scheduled readings since
+    11-08, each once, under `CONFIRM_RUNS` 2, so no notice has been missed.
+- **/Analyze (9.7):**
+  - a pull at 10:00 is titled NIGHT;
+  - close-to-close rates are printed on an intraday base, with "not scored" but not "the rates are for a close";
+  - a pull before 11:00 can carry yesterday's dollar;
+  - any exception reads "the database is out of reach".
+- **9.8, the owner's queue from the register:**
+  - NOW's base, the room's cash and the chart's "now" (9.1);
+  - the touch caption (9.1a);
+  - the stale dollar on UPDATE's own reading, and "a large move" (9.2);
+  - "(market, tgju)" naming two figures (9.3);
+  - WATCH and "bullish / bearish" (9.4);
+  - SERVICE (9.6);
+  - /Analyze's base and failure words (9.7).
+- **All are held for the owner.** My recommendation: SERVICE first after NOW, because it tells readers things that are
+  false. A WallGold outage should notify (one platform, `CONFIRM_RUNS` 2); "Paused" should list only what an outage
+  stops; parked parts should not be named.
