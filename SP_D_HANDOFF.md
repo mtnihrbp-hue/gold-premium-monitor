@@ -11804,3 +11804,22 @@ drop at read time already covers (ecb4e9a).
   dates.
 - **Held for the owner's morning review** with the other branches. At the merge, CLAUDE.md (`forward-test.yml`) and
   PROJECT_OPERATIONS 18 name v3's ledger.
+
+### 128.13 /Analyze's base hour (R&D, 9b20c6b)
+
+- **On 64 nights since 09-29, the hours score alike:**
+
+| Base hour | "Higher" (printed 60%) | Above the floor (printed 90%), 39 nights on the ledger's sigma |
+|---|---|---|
+| 10:00 | 34% | 92% |
+| 13:00 | 34% | 92% |
+| 17:00 | 36% | 90% |
+| 21:00 | 42% | 92% |
+
+  The intraday gap is 4-5 nights on about 21 independent windows: within chance.
+- **No long record of an intraday base exists for 18K.** tgju's candles carry no time. The proxy of the funds' trade tape
+  is not run; it is not needed for the wording.
+- **Seen in passing:** "higher" from the 21:00 base was 42% against the printed 60% on this falling stretch. The month
+  review judges it on the nightly record (98.x, 111.2); it is no finding here.
+- **For the owner:** an /Analyze pull at another hour says "the rates are for the 21:00 close". That matches the evidence.
+  It is a wording change, so it is held for him.
