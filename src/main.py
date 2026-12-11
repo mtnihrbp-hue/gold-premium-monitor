@@ -389,7 +389,10 @@ def _reevaluate_after_write_back(config):
     """A write-back can bring the observation an evaluation was waiting for, however old its target: every
     unresolved horizon in the window is asked once more (SP_D_HANDOFF.md section 104). Never raises."""
     try:
-        from analysis.outcome_evaluator import backfill_outcome_evaluations
+        from analysis.outcome_evaluator import backfill_outcome_evaluations, outcome_backfill_on
+        if not outcome_backfill_on(config):
+            print("Outcome backfill after the write-back: parked by config (analysis_wing.outcome_backfill)")
+            return
         print(f"Outcome backfill after the write-back: {backfill_outcome_evaluations(config=config, retry_all=True)} evaluation(s)")
     except Exception as e:  # noqa: BLE001
         print(f"Outcome backfill after the write-back failed: {e}")

@@ -2951,6 +2951,38 @@ class KPICoherence(unittest.TestCase):
             requests.get = real
         self.assertEqual([u.rsplit("_", 1)[1] for u in main.FORWARD_LEDGERS], ["v3.jsonl", "v2.jsonl"])
 
+    def test_89_the_outcome_backfill_is_paused_by_config_and_only_by_config(self):
+        """The owner, 2026-12-11 (SP_D_HANDOFF.md 125.4 #6, 126.4): the outcome backfill, the run's longest stage, is paused
+        until the decision layer is decided. One switch, analysis_wing.outcome_backfill, read by both callers; absent, it
+        runs as before; the first evaluation of each new snapshot and what is stored are untouched. The builder end to end is
+        kpi_pre_sp_c13 test_27 and test_28."""
+        import main
+        from analysis import outcome_evaluator as oe
+        from analysis import snapshot_builder as sb
+        cfg = json.loads((REPO / "config" / "config.json").read_text(encoding="utf-8"))
+        wing = cfg["analysis_wing"]
+        self.assertIs(wing["outcome_backfill"], False)
+        for word in ("STOPS", "STILL RUNS", "2027-01-15", "125.4 #6", "true brings it back"):
+            self.assertIn(word, wing["outcome_backfill_parked_2026_12_11"], word)
+        self.assertEqual((wing["interpretation"], wing["candles"], wing["forecasts"]), (False, False, False))
+        for config, on in ((None, True), ({}, True), ({"analysis_wing": {}}, True),
+                           ({"analysis_wing": {"outcome_backfill": True}}, True), ({"analysis_wing": {"outcome_backfill": False}}, False),
+                           (cfg, False)):
+            self.assertIs(oe.outcome_backfill_on(config), on, config if config is None or len(str(config)) < 80 else "config.json")
+        calls = []
+        real = oe.backfill_outcome_evaluations
+        oe.backfill_outcome_evaluations = lambda **kwargs: calls.append(kwargs) or 0
+        try:
+            main._reevaluate_after_write_back(cfg)
+            self.assertEqual(calls, [], "parked: a write-back asks nothing again")
+            main._reevaluate_after_write_back({})
+            self.assertEqual([c.get("retry_all") for c in calls], [True], "absent: as before")
+        finally:
+            oe.backfill_outcome_evaluations = real
+        src = inspect.getsource(sb.build_analysis_snapshot)
+        self.assertLess(src.index("run_outcome_evaluation_for_snapshot(snapshot_id"), src.index("outcome_backfill_on(config)"),
+                        "the first evaluation of each new snapshot is not behind the switch")
+
 if __name__ == "__main__":
     print("=" * 55)
     print("CROSS-CUTTING COHERENCE")

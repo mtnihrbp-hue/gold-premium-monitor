@@ -441,10 +441,11 @@ def build_analysis_snapshot(
         # collection began. The backfill revisits earlier snapshots whose horizons are
         # now reachable; it is idempotent and skips any horizon already COMPLETE.
         try:
-            from analysis.outcome_evaluator import backfill_outcome_evaluations
-            resolved = backfill_outcome_evaluations(config=config)
-            if resolved:
-                print(f" Outcome backfill: {resolved} evaluation(s) resolved")
+            from analysis.outcome_evaluator import backfill_outcome_evaluations, outcome_backfill_on
+            if outcome_backfill_on(config):
+                resolved = backfill_outcome_evaluations(config=config)
+                if resolved:
+                    print(f" Outcome backfill: {resolved} evaluation(s) resolved")
         except Exception as e:
             print(f"Outcome backfill failed: {e}")
 

@@ -333,6 +333,30 @@ class KPIPreSPC13(unittest.TestCase):
         rec = build_dataset_record(snap_id)
         self.assertIsNotNone(rec)
 
+    # --- KPI-27/28: the outcome backfill switch (SP_D_HANDOFF.md 125.4 #6, 126.4) ---
+    def _build_counting_backfill(self, config):
+        from analysis import outcome_evaluator
+        calls, real = [], outcome_evaluator.backfill_outcome_evaluations
+        outcome_evaluator.backfill_outcome_evaluations = lambda **kwargs: calls.append(kwargs) or 0
+        try:
+            snap_id = build_analysis_snapshot(config=config)
+        finally:
+            outcome_evaluator.backfill_outcome_evaluations = real
+        return snap_id, calls
+
+    def test_27_a_paused_backfill_leaves_the_snapshot_and_its_first_evaluation(self):
+        from database.models import OutcomeEvaluation
+        snap_id, calls = self._build_counting_backfill({"analysis_wing": {"outcome_backfill": False}})
+        self.assertGreater(snap_id, 0)
+        self.assertEqual(calls, [], "paused: nothing is asked again")
+        horizons = {e.horizon_hours for e in self.session.query(OutcomeEvaluation).filter_by(analysis_snapshot_id=snap_id)}
+        self.assertEqual(horizons, {1, 6, 24}, "the new snapshot's first evaluation is still made")
+
+    def test_28_absent_the_backfill_runs_as_before(self):
+        snap_id, calls = self._build_counting_backfill({})
+        self.assertGreater(snap_id, 0)
+        self.assertEqual(len(calls), 1)
+
 
 def run_kpi():
     loader = unittest.TestLoader()

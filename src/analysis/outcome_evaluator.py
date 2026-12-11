@@ -357,6 +357,12 @@ def evaluate_snapshot(
         session.close()
 
 
+def outcome_backfill_on(config: Optional[Dict] = None) -> bool:
+    """Whether the outcome backfill runs: config analysis_wing.outcome_backfill, absent meaning it does (SP_D_HANDOFF.md
+    125.4 #6, 126.4: paused by the owner on 2026-12-11). Only the callers ask; the function itself always works."""
+    return bool(((config or {}).get("analysis_wing") or {}).get("outcome_backfill", True))
+
+
 def backfill_outcome_evaluations(
     hours: int = 168,
     horizons: Optional[List[int]] = None,
