@@ -3080,6 +3080,105 @@ class KPICoherence(unittest.TestCase):
         self.assertNotIn("&", "".join(build_message("database", "down", {"since": now.isoformat()}, now, config={"nightly": {"send": True}}).split()),
                          "no bare HTML character in the notice")
 
+    # ------------------------------------------------------------------
+    # The claims register (kpi/claims_register.json, SP_D_HANDOFF.md 125.4 #3, 128.15)
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _claims():
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import freeze_claim
+        return freeze_claim, freeze_claim.load()
+
+    def test_90_the_claims_register_is_whole_and_a_changed_line_is_corrected_or_open(self):
+        fc, register = self._claims()
+        self.assertEqual(fc.problems_shape(register), [])
+        ids = {c["id"] for c in register["claims"]}
+        # RD_DATA_MAP 9.8's ten printed claims: the register cannot shrink without this test saying so
+        self.assertTrue({"three_day_chances", "funds_week_rates", "since_2018", "pattern_record", "ema_touch_caption",
+                         "wait_for_a_dip", "line_held_ten_days", "watch_after_breaks", "ema_cross_words",
+                         "deep_discount_rank"} <= ids)
+        for c in fc.open_claims(register):
+            self.assertTrue(c["open_ref"])                         # held for the owner, and the section says so
+
+    def test_91_a_renderer_changed_after_its_verdict_fails_until_it_is_refrozen(self):
+        fc, register = self._claims()
+        self.assertEqual(fc.problems_frozen(register), [])
+
+    def test_92_the_constants_behind_a_verdict_keep_the_values_it_was_given_on(self):
+        fc, register = self._claims()
+        self.assertEqual(fc.problems_constants(register), [])
+
+    def test_93_the_words_a_verdict_covers_are_still_printed_by_their_renderer(self):
+        fc, register = self._claims()
+        self.assertEqual(fc.problems_printed(register), [])
+
+    def test_94_the_register_checks_fail_when_they_should(self):
+        import copy
+        import tempfile
+        fc, register = self._claims()
+        # a function is hashed by its text: a changed line moves it, line endings and trailing blanks do not
+        body = "def f(x):\n    return x + 1\n\n\ndef g():\n    return 'a'\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "m.py")
+            def hashed(text, newline="\n"):
+                with open(path, "w", encoding="utf-8", newline=newline) as f:
+                    f.write(text)
+                return fc.function_hash(path, "f")
+            base = hashed(body)
+            self.assertEqual(hashed(body, "\r\n"), base)
+            self.assertEqual(hashed(body.replace("x + 1\n", "x + 1   \n")), base)
+            self.assertEqual(hashed(body.replace("'a'", "'b'")), base)              # another function: not this one
+            self.assertNotEqual(hashed(body.replace("x + 1", "x + 2")), base)
+            with self.assertRaises(LookupError):
+                fc.function_hash(path, "missing")
+
+        def added(check, mutated):
+            """What the check says about the mutated register and did not say about the real one: the controls
+            stand on their own, whatever state the real register is in."""
+            before = check(register)
+            return [p for p in check(mutated) if p not in before]
+
+        def broken(edit):
+            r = copy.deepcopy(register)
+            edit(r["claims"][0], r)
+            return r
+        claim = register["claims"][0]
+        # a renderer that moved after the verdict names the claim, the file and the verdict's date
+        out = added(fc.problems_frozen, broken(lambda c, r: c["renderers"][0].update(sha256="0" * 64)))
+        self.assertEqual(len(out), 1)
+        self.assertIn(claim["id"], out[0])
+        self.assertIn(claim["renderers"][0]["file"], out[0])
+        self.assertIn(claim["verdict_date"], out[0])
+        # a constant that moved
+        out = added(fc.problems_constants, broken(lambda c, r: c["constants"][0].update(value=-1)))
+        self.assertEqual(len(out), 1)
+        self.assertIn(claim["constants"][0]["name"], out[0])
+        # words that are no longer printed
+        out = added(fc.problems_printed, broken(lambda c, r: c["renderers"][0]["contains"].append("words nobody prints")))
+        self.assertEqual(len(out), 1)
+        self.assertIn("words nobody prints", out[0])
+        # the shape: a changed line neither corrected nor open, an open line that points nowhere, an unknown
+        # verdict, a missing field
+        changed = next(c for c in register["claims"] if c["verdict"] == "changed" and c["status"] == "closed")
+        def idx(r):
+            return r["claims"].index(next(c for c in r["claims"] if c["id"] == changed["id"]))
+        r = copy.deepcopy(register)
+        r["claims"][idx(r)].pop("corrected_in")
+        self.assertEqual(len(added(fc.problems_shape, r)), 1)
+        r = copy.deepcopy(register)
+        r["claims"][idx(r)].update(status="open", open_ref="999.9")
+        self.assertEqual(len(added(fc.problems_shape, r)), 1)
+        r = copy.deepcopy(register)
+        r["claims"][0]["verdict"] = "probably"
+        self.assertEqual(len(added(fc.problems_shape, r)), 1)
+        r = copy.deepcopy(register)
+        del r["claims"][0]["verdict_date"]
+        self.assertEqual(len(added(fc.problems_shape, r)), 1)
+        # an open line is listed, a closed one is not
+        self.assertEqual({c["id"] for c in fc.open_claims(register)},
+                         {c["id"] for c in register["claims"] if c["status"] == "open"})
+
     # -- the message sheet the owner approved on 2026-12-12 (SP_D_HANDOFF.md 129.8) -----------
 
     def test_95_the_touch_caption_claims_nothing_about_what_follows(self):
@@ -3207,7 +3306,6 @@ class KPICoherence(unittest.TestCase):
         self.assertEqual(night.NOW_WORDS["BUYERS"], "near or a little below usual")
         self.assertEqual(night.LAST_WORDS["BUYERS"], "near or a little below usual")
 
-
 if __name__ == "__main__":
     print("=" * 55)
     print("CROSS-CUTTING COHERENCE")
@@ -3216,6 +3314,12 @@ if __name__ == "__main__":
         print(f"  accepted divergence: {key}")
         print(f"      {entry['what']}")
         print(f"      recorded in {entry['doc'][0]} ({entry['doc'][1]})")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import freeze_claim
+    for claim in freeze_claim.open_claims(freeze_claim.load()):
+        print(f"  open claim, held for the owner: {claim['id']} ({claim['verdict']}, {claim['surface']})")
+        print(f"      {claim['printed']}")
+        print(f"      recorded in SP_D_HANDOFF.md ({claim['open_ref']}); RD_DATA_MAP {claim['map_ref']}")
     print()
     suite = unittest.TestLoader().loadTestsFromTestCase(KPICoherence)
     result = unittest.TextTestRunner(verbosity=2).run(suite)

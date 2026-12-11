@@ -23,6 +23,7 @@ and they differed. The superseded files are in `archive/`.
 | `skills/` | How an agent works here: engineering, onboarding, sprints, and the specialist rules |
 | `sql/neon_schema.sql` | The target schema |
 | `sql/neon_migration_*.sql` | Incremental migrations for the live database |
+| `kpi/claims_register.json` | The printed claims that carry a research verdict, each with its renderer, constants, R&D's evidence and verdict (`kpi_coherence` 90-94; `kpi/freeze_claim.py` re-freezes it, never a verdict). Owner: the main session; verdicts: R&D, whose prose stays in `RD_DATA_MAP.md` section 9 on `rd-orderflow` |
 | `src/`, `tests/`, `kpi/`, CI | Executable evidence, which outranks every document |
 
 ## Archive

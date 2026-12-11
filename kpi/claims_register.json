@@ -1,0 +1,697 @@
+{
+  "schema": 1,
+  "about": "The printed claims that carry a research verdict (RD_DATA_MAP.md 9.8, rd-orderflow). Owner: the main session; verdicts: R&D. The prose stays in RD_DATA_MAP 9. The KPI (kpi_coherence 90-94) checks what main holds: the renderer's text, the constants' values, the printed words. Evidence scripts and data live on rd-orderflow; their commit and sha256 are recorded, not checked here. Re-freeze with kpi/freeze_claim.py after R&D re-verifies; a verdict is never written by the tool.",
+  "evidence_recorded": {
+    "branch": "rd-orderflow",
+    "head": "84bc258",
+    "on": "2026-12-12",
+    "by": "Engineering",
+    "note": "script commit = the last commit touching the script; data sha256 = the file in R&D's worktree on that date. R&D confirms or corrects."
+  },
+  "claims": [
+    {
+      "id": "three_day_chances",
+      "surface": "NIGHT, /Analyze",
+      "printed": "18K, 3 days from now: 60% to close higher; 90% to close above X",
+      "map_ref": "9.1",
+      "verdict": "holds",
+      "verdict_note": "59.6% -> 60.1% from 2018 over 2,182 days; the floor 89.5% from 2018, out of sample 90.7%",
+      "verdict_date": "2026-12-11",
+      "verdict_by": "R&D",
+      "status": "closed",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_dm_recheck_three_day.py",
+            "commit": "6719b66"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/rd_dm/recheck_three_day.txt",
+            "sha256": "5549b46587efcc604913623dadc95de06057cbe0f9394d3cfce4db209472860a"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_nightly.py",
+          "function": "_next",
+          "contains": [
+            "to close higher",
+            "to close above"
+          ],
+          "sha256": "51016e61e33479f670f7aa7dc6d925e1cb6ddcff0f76e7cc82231dc6688d063f"
+        },
+        {
+          "file": "src/analysis/nightly.py",
+          "function": "three_day_line",
+          "contains": [
+            "chance_higher",
+            "chance_above"
+          ],
+          "sha256": "6598c07f4f8017c02724b37509099d66afe28273c25daeee76ee42a21160cf7c"
+        }
+      ],
+      "constants": [
+        {
+          "module": "analysis.nightly",
+          "name": "CHANCE_HIGHER",
+          "value": 60
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "CHANCE_ABOVE_FLOOR",
+          "value": 90
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "Q_LOW",
+          "value": -1.11
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "Q_HIGH",
+          "value": 1.89
+        }
+      ],
+      "frozen_on": "2026-12-12",
+      "freeze_log": [
+        {
+          "on": "2026-12-12",
+          "note": "first freeze: the current sp-de code against R&D's 9.8"
+        }
+      ]
+    },
+    {
+      "id": "funds_week_rates",
+      "surface": "NIGHT",
+      "printed": "The funds' week: 48 / 35 / 39 to close lower, typical 41; 23 / 30 / 19 to reach the level",
+      "map_ref": "9.1",
+      "verdict": "changed",
+      "verdict_note": "28.0 -> 35.2 (buyers' week), typical 38.1 -> 41.3, rechecked on aligned dates; describes only",
+      "verdict_date": "2026-12-11",
+      "verdict_by": "R&D",
+      "status": "closed",
+      "corrected_in": [
+        "120.1",
+        "124"
+      ],
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_dm_recheck_funds.py",
+            "commit": "6719b66"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/rd_dm/recheck_funds.txt",
+            "sha256": "99a9f25f8ab0338fa3416f9c0ff056692eaff910f823216cb9715e7519f11a61"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_nightly.py",
+          "function": "_funds",
+          "contains": [
+            "to close lower (typical"
+          ],
+          "sha256": "209c82dd7884e06ee4d57b9957f56bff99583166f2359d2185c265a77d97286b"
+        },
+        {
+          "file": "src/analysis/nightly.py",
+          "function": "funds_line",
+          "contains": [
+            "typical_lower"
+          ],
+          "sha256": "6399ed1e155ad9d352d0977531306bee40dbfa3185a3a91de3733d4059ff28a3"
+        }
+      ],
+      "constants": [
+        {
+          "module": "analysis.nightly",
+          "name": "WEEK_RECORD",
+          "value": {
+            "SELLERS": [
+              48,
+              "drop",
+              23
+            ],
+            "BUYERS": [
+              35,
+              "rise",
+              30
+            ],
+            "CROWDED": [
+              39,
+              "drop",
+              19
+            ]
+          }
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "TYPICAL_LOWER",
+          "value": 41
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "SELLERS_BELOW",
+          "value": 40
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "BUYERS_BELOW",
+          "value": 80
+        }
+      ],
+      "frozen_on": "2026-12-12",
+      "freeze_log": [
+        {
+          "on": "2026-12-12",
+          "note": "first freeze: the current sp-de code against R&D's 9.8"
+        }
+      ]
+    },
+    {
+      "id": "since_2018",
+      "surface": "NIGHT",
+      "printed": "historical rates (since 2018), not tonight's forecast",
+      "map_ref": "9.1",
+      "verdict": "holds",
+      "verdict_note": "weeks counted from 2018-01-27; flow data from 2017-07-30; holds after SP-D 126's correction",
+      "verdict_date": "2026-12-11",
+      "verdict_by": "R&D",
+      "status": "closed",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_dm_recheck_three_day.py",
+            "commit": "6719b66"
+          },
+          {
+            "path": "research/rd_dm_recheck_funds.py",
+            "commit": "6719b66"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/rd_dm/recheck_three_day.txt",
+            "sha256": "5549b46587efcc604913623dadc95de06057cbe0f9394d3cfce4db209472860a"
+          },
+          {
+            "path": "data/rd_dm/recheck_funds.txt",
+            "sha256": "99a9f25f8ab0338fa3416f9c0ff056692eaff910f823216cb9715e7519f11a61"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_nightly.py",
+          "function": "_note",
+          "contains": [
+            "since 2018"
+          ],
+          "sha256": "7944cf4a4e22c183ca0730837813150694d5d38abb9a28731f28ce04f8ea5517"
+        }
+      ],
+      "constants": [
+        {
+          "module": "alerts.telegram_nightly",
+          "name": "NOTE",
+          "value": "<i>The chances above are historical rates ({}), not tonight's forecast. We are tracking accuracy from 19 Aban.</i>"
+        }
+      ],
+      "frozen_on": "2026-12-12",
+      "freeze_log": [
+        {
+          "on": "2026-12-12",
+          "note": "first freeze: the current sp-de code against R&D's 9.8"
+        }
+      ]
+    },
+    {
+      "id": "pattern_record",
+      "surface": "NIGHT's chart, the pulse",
+      "printed": "Flag: 15 of 20 past flags got there within 2 months; from any day 48 in 100; box and pattern marks",
+      "map_ref": "9.1, 9.3",
+      "verdict": "changed",
+      "verdict_note": "the flag 14 / 19, 45 -> 15 / 20, 48; breakout 30 / 39 against 70 -> 29 / 39 against 71; breakdown 12 / 22, 44 -> 13 / 24, 44. The flag beats chance overall (1.3%), not since 2021 alone (17%)",
+      "verdict_date": "2026-12-11",
+      "verdict_by": "R&D",
+      "status": "closed",
+      "corrected_in": [
+        "120.1",
+        "124"
+      ],
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_dm_pattern_record.py",
+            "commit": "4b17f9a"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/rd_dm/pattern_record.txt",
+            "sha256": "0668b808d4d7cf5d97955bc18d9f5f67c19b583f9cfdd8950fec6051361a14f5"
+          },
+          {
+            "path": "data/rd_dm/pattern_record.json",
+            "sha256": "1d88b8d5f9a59483820c2b50dad26fba70c84217f44c2848f6835fc2dd024b90"
+          },
+          {
+            "path": "data/rd_dm/tgju_prod_18k.json",
+            "sha256": "22c82ba8a3527d95eb57b5116a141db01230d8887d5ae0fb868b8e03e8beac43"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_pulse.py",
+          "function": "build_pulse_message",
+          "contains": [
+            "past flags got there within 2 months"
+          ],
+          "sha256": "2ba24cb60b86423619bcbf16b35156418dce6acfabcc795a2872358e1418474f"
+        },
+        {
+          "file": "src/caluclator/patterns.py",
+          "function": "shown",
+          "contains": [
+            "RATED_LIFT"
+          ],
+          "sha256": "53a5c9a4526f0c871a9da6571dc3a3be03f7c97800554ee42c8a8b87b83a1364"
+        }
+      ],
+      "constants": [
+        {
+          "module": "caluclator.patterns",
+          "name": "FLAG_RECORD",
+          "value": [
+            15,
+            20,
+            48
+          ]
+        },
+        {
+          "module": "caluclator.patterns",
+          "name": "RECORD",
+          "value": {
+            "FLAG": [
+              15,
+              20,
+              48
+            ],
+            "RANGE BREAKOUT": [
+              29,
+              39,
+              71
+            ],
+            "RANGE BREAKDOWN": [
+              13,
+              24,
+              44
+            ],
+            "DOUBLE BOTTOM": [
+              19,
+              24,
+              69
+            ],
+            "DOUBLE TOP": [
+              2,
+              11,
+              33
+            ],
+            "RISING WEDGE": [
+              3,
+              37,
+              7
+            ],
+            "FALLING WEDGE": [
+              4,
+              16,
+              39
+            ]
+          }
+        },
+        {
+          "module": "caluclator.patterns",
+          "name": "NOT_MARKED",
+          "value": [
+            "RISING WEDGE"
+          ]
+        },
+        {
+          "module": "caluclator.patterns",
+          "name": "RATED_LIFT",
+          "value": 15
+        }
+      ],
+      "frozen_on": "2026-12-12",
+      "freeze_log": [
+        {
+          "on": "2026-12-12",
+          "note": "first freeze: the current sp-de code against R&D's 9.8"
+        }
+      ]
+    },
+    {
+      "id": "ema_touch_caption",
+      "surface": "the evening fallback's caption (PAPER); the chart's mark",
+      "printed": "Touched the 20D EMA ... (after such bounces the next month was a little stronger than usual)",
+      "map_ref": "9.1a",
+      "verdict": "holds",
+      "verdict_note": "holds against all days (+1.94% against +1.74%; +5.49% against +3.71%), no edge against its own uptrend (uptrend days ran +2.61% and +6.13%)",
+      "verdict_date": "2026-12-11",
+      "verdict_by": "R&D",
+      "status": "open",
+      "open_ref": "128.5",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_dm_ema_test.py",
+            "commit": "fdc270b"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/rd_dm/ema_test.txt",
+            "sha256": "c9c60746c1eba7d79e67fd9547d9045dc80adb2f5bb224680ed88aee8b67d7de"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_paper.py",
+          "function": "pattern_lines",
+          "contains": [
+            "a little stronger than usual"
+          ],
+          "sha256": "62c683628bad6e3a98afb4d5eb56dc5d8654dfb4b41b80cfdc86f5c739f2ce44"
+        }
+      ],
+      "constants": [],
+      "frozen_on": "2026-12-12",
+      "freeze_log": [
+        {
+          "on": "2026-12-12",
+          "note": "first freeze: the current sp-de code against R&D's 9.8"
+        }
+      ]
+    },
+    {
+      "id": "wait_for_a_dip",
+      "surface": "Direction",
+      "printed": "BUY NOW OR WAIT: waiting for a 3% drop came N in 100; buying now was X% better",
+      "map_ref": "9.4",
+      "verdict": "holds",
+      "verdict_note": "on aligned dates 12-10: 35 in 100, 1.46%, 12 of 13 years (printed 34, 1.35%)",
+      "verdict_date": "2026-12-11",
+      "verdict_by": "R&D",
+      "status": "closed",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_when_scenarios.py",
+            "commit": "4edb48e"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/tgju_history.json",
+            "sha256": "0c660cf8b723d8972f2b69d279320076ba3826af3de8c4b8af7b233d12c7cea9"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_direction.py",
+          "function": "_buy_or_wait",
+          "contains": [
+            "Waiting for a",
+            "buying now was",
+            "waiting cost more in"
+          ],
+          "sha256": "77f472078277b9e6b7e4cb9dcadc8c1b3a09d0a55bea520da0133b65bcfa9c3f"
+        }
+      ],
+      "constants": [
+        {
+          "module": "analysis.direction",
+          "name": "DIP_PCT",
+          "value": 3.0
+        }
+      ],
+      "frozen_on": "2026-12-12",
+      "freeze_log": [
+        {
+          "on": "2026-12-12",
+          "note": "first freeze: the current sp-de code against R&D's 9.8"
+        }
+      ]
+    },
+    {
+      "id": "line_held_ten_days",
+      "surface": "Direction",
+      "printed": "Resistance level P: broken within 10 days N in 100; Support level P: held 10 days N in 100",
+      "map_ref": "9.4",
+      "verdict": "holds",
+      "verdict_note": "every point of LINE_HELD_PCT moves by 2 or less on aligned dates",
+      "verdict_date": "2026-12-12",
+      "verdict_by": "R&D",
+      "status": "closed",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_chart_accuracy.py",
+            "commit": "f4a40cc"
+          },
+          {
+            "path": "research/rd_dm_direction_lines.py",
+            "commit": "e5ab46e"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/rd_dm/direction_lines.txt",
+            "sha256": "00b8d823c397af4710fc50a59235e2390209d4cb17039f38fcfab82a25a92a5d"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_direction.py",
+          "function": "_levels",
+          "contains": [
+            "broken within 10 days",
+            "held 10 days"
+          ],
+          "sha256": "1362efb0a26b09c918ac751a2cb031e52ed99e1064da4fb74bbb30e929a97e6a"
+        }
+      ],
+      "constants": [
+        {
+          "module": "analysis.direction",
+          "name": "LINE_HELD_PCT",
+          "value": {
+            "support": [
+              [
+                1,
+                60
+              ],
+              [
+                2,
+                73
+              ],
+              [
+                3,
+                81
+              ],
+              [
+                5,
+                90
+              ],
+              [
+                8,
+                95
+              ],
+              [
+                10,
+                97
+              ]
+            ],
+            "resistance": [
+              [
+                1,
+                39
+              ],
+              [
+                2,
+                49
+              ],
+              [
+                3,
+                59
+              ],
+              [
+                5,
+                74
+              ],
+              [
+                8,
+                86
+              ],
+              [
+                10,
+                90
+              ]
+            ]
+          }
+        }
+      ],
+      "frozen_on": "2026-12-12",
+      "freeze_log": [
+        {
+          "on": "2026-12-12",
+          "note": "first freeze: the current sp-de code against R&D's 9.8"
+        }
+      ]
+    },
+    {
+      "id": "watch_after_breaks",
+      "surface": "Direction",
+      "printed": "After past breaks, 18K's next month was weaker than usual, by 1 to 6 points.",
+      "map_ref": "9.4",
+      "verdict": "changed",
+      "verdict_note": "on aligned dates 1 to 3 points (0.8-2.7 on medians) and no cell is distinguishable from random days (luck 11-32%)",
+      "verdict_date": "2026-12-12",
+      "verdict_by": "R&D",
+      "status": "open",
+      "open_ref": "128.8",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_dm_direction_lines.py",
+            "commit": "e5ab46e"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/rd_dm/direction_lines.txt",
+            "sha256": "00b8d823c397af4710fc50a59235e2390209d4cb17039f38fcfab82a25a92a5d"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_direction.py",
+          "function": "_watch",
+          "contains": [
+            "After past breaks, 18K's next month was weaker than usual, by 1 to 6 points."
+          ],
+          "sha256": "0e7089f8beaf5263891167a47d12dfedc2d6ad6f1a9c1a2ac2d00453aa929aba"
+        }
+      ],
+      "constants": [],
+      "frozen_on": "2026-12-12",
+      "freeze_log": [
+        {
+          "on": "2026-12-12",
+          "note": "first freeze: the current sp-de code against R&D's 9.8"
+        }
+      ]
+    },
+    {
+      "id": "ema_cross_words",
+      "surface": "Direction",
+      "printed": "20D EMA X% above the 50D EMA: bullish / bearish since D",
+      "map_ref": "9.4",
+      "verdict": "no evidence",
+      "verdict_note": "the EMA 20/50 cross's edge reversed out of sample (SP-D's own record); not rerun on aligned dates",
+      "verdict_date": "2026-12-12",
+      "verdict_by": "R&D",
+      "status": "open",
+      "open_ref": "128.8",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_ema_cross.py",
+            "commit": "5b187de"
+          }
+        ],
+        "data": []
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_direction.py",
+          "function": "_trend",
+          "contains": [
+            "bullish",
+            "bearish"
+          ],
+          "sha256": "5e740bf90cb86cbe83d93d387f072a10f7b446573fd00559a80d66264786a967"
+        }
+      ],
+      "constants": [],
+      "frozen_on": "2026-12-12",
+      "freeze_log": [
+        {
+          "on": "2026-12-12",
+          "note": "first freeze: the current sp-de code against R&D's 9.8"
+        }
+      ]
+    },
+    {
+      "id": "deep_discount_rank",
+      "surface": "UPDATE (and the parked push)",
+      "printed": "Deep discount: If X% or more (30D)",
+      "map_ref": "9.2",
+      "verdict": "no evidence",
+      "verdict_note": "a rank over the settled 30 days, no outcome claim; moved by the stale morning readings, which the owner's drop at read time covers (ecb4e9a)",
+      "verdict_date": "2026-12-12",
+      "verdict_by": "R&D",
+      "status": "closed",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_update_rank.py",
+            "commit": "0cfb519"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/rd_dm/update_rank.txt",
+            "sha256": "a92e2fd7e9e1dbe2b6decd786a0aafc5fc3621997df3621380e4116e6dd80926"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_update_v1.py",
+          "function": "_build_the_number",
+          "contains": [
+            "Deep discount"
+          ],
+          "sha256": "42a82211c8cf45b0fca8841edb6b521da1d0d7bb3deb8a558e3cfb8444e29283"
+        }
+      ],
+      "constants": [
+        {
+          "module": "analysis.bubble_position",
+          "name": "DEEP_DISCOUNT_PERCENTILE",
+          "value": 85
+        }
+      ],
+      "frozen_on": "2026-12-12",
+      "freeze_log": [
+        {
+          "on": "2026-12-12",
+          "note": "first freeze: the current sp-de code against R&D's 9.8"
+        }
+      ]
+    }
+  ]
+}
