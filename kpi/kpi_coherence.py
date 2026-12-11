@@ -2311,10 +2311,10 @@ class KPICoherence(unittest.TestCase):
         self.assertIn("environment: production", production)
         self.assertNotIn("forward", production, "production's workflow does not start it")
         engine = (REPO / "research" / "engine_today.py").read_text(encoding="utf-8")
-        self.assertIn('FROZEN = ("E-8 candidate v2, frozen 2026-11-04', engine, "a change to the rule opens a new version")
-        self.assertIn('"shadow_ledger_v2.jsonl"', engine, "version 2 writes a ledger of its own; version 1's is closed")
+        self.assertIn('FROZEN = ("Forward test v3, frozen 2026-12-11', engine, "a change to the rule opens a new version")
+        self.assertIn('"shadow_ledger_v3.jsonl"', engine, "version 3 writes a ledger of its own; versions 1 and 2 are closed")
         self.assertIn("asof=g4.cpi_asof_carried", engine)
-        self.assertIn("cp research/data/shadow_ledger_v2.jsonl ledger/data/", flow)
+        self.assertIn("cp research/data/shadow_ledger_v3.jsonl research/data/shadow_ledger_v2.jsonl ledger/data/", flow)
         import importlib.util
         from datetime import date as _date
         spec = importlib.util.spec_from_file_location("rd_windows_read", REPO / "research" / "rd_windows_read.py")
@@ -2909,6 +2909,47 @@ class KPICoherence(unittest.TestCase):
         session.close()
         for value, printed in ((0.0, "0.0%"), (-0.04, "0.0%"), (0.04, "0.0%"), (-0.9, "\u22120.9%"), (0.4, "+0.4%"), (None, "n/a")):
             self.assertEqual(_signed(value), printed)
+
+    def test_86_the_nightly_three_day_line_reads_version_3s_ledger_and_survives_the_switch(self):
+        """NIGHT's 3-day line takes 18K's forecast volatility from the forward test's latest line. Version 3 (RD_DATA_MAP.md
+        2.3) writes its own ledger and gives version 2's one closing line with no forecast: the reader takes version 3's
+        ledger when it exists and version 2's until then, so it never reads a closing line."""
+        import requests
+        import main
+        now = datetime(2026, 12, 12, 17, 31)
+        v2 = json.dumps({"date": "2026-12-10", "calm_daily_vol": 0.014})
+        closing = json.dumps({"date": "2026-12-11", "closed": "stopped, superseded by v3"})
+        v3 = json.dumps({"date": "2026-12-11", "calm_daily_vol": 0.02})
+
+        class Answer:
+            def __init__(self, text):
+                self.text = text
+
+            def raise_for_status(self):
+                pass
+
+        real = requests.get
+        try:
+            def serve(files):
+                def get(url, timeout=None):
+                    for name, body in files.items():
+                        if url.endswith(f"shadow_ledger_{name}.jsonl"):
+                            return Answer(body)
+                    raise requests.ConnectionError("404")
+                return get
+            requests.get = serve({"v2": v2})                                         # before version 3 starts
+            self.assertAlmostEqual(main._calm_sigma(now), 0.014)
+            requests.get = serve({"v2": v2 + "\n" + closing, "v3": v3})              # after: v3's, never the closing line
+            self.assertAlmostEqual(main._calm_sigma(now), 0.02)
+            requests.get = serve({"v2": v2 + "\n" + closing})                        # v3 not served yet: unknown, not a crash
+            self.assertIsNone(main._calm_sigma(now))
+            requests.get = serve({})                                                 # neither served
+            self.assertIsNone(main._calm_sigma(now))
+            requests.get = serve({"v3": v3.replace("2026-12-11", "2026-12-01")})     # too old
+            self.assertIsNone(main._calm_sigma(now))
+        finally:
+            requests.get = real
+        self.assertEqual([u.rsplit("_", 1)[1] for u in main.FORWARD_LEDGERS], ["v3.jsonl", "v2.jsonl"])
 
 if __name__ == "__main__":
     print("=" * 55)

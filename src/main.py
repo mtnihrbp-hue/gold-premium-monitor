@@ -1551,8 +1551,8 @@ def _lens_run(markets, world, usd, now, state, config=None):
 
 # -- the nightly message (SP_D_HANDOFF.md 104.5, 105.4, 106.3, 109) -------------------------------------------------
 
-FORWARD_LEDGER = ("https://raw.githubusercontent.com/mtnihrbp-hue/gold-premium-monitor/forward-ledger/"
-                  "data/shadow_ledger_v2.jsonl")
+FORWARD_LEDGERS = tuple("https://raw.githubusercontent.com/mtnihrbp-hue/gold-premium-monitor/forward-ledger/data/"
+                        f"shadow_ledger_{version}.jsonl" for version in ("v3", "v2"))   # version 3's first (RD_DATA_MAP.md 2.3)
 CALM_MAX_AGE_DAYS = 5       # an older line is not tonight's risk: the 3-day line then says unknown
 
 
@@ -1563,13 +1563,20 @@ def _nightly_on(config=None):
 
 def _calm_sigma(now):
     """18K's forecast daily volatility, the forward test's latest line (the branch forward-ledger, read from the
-    public repository; PROJECT_OPERATIONS.md section 18). None when unread or too old."""
+    public repository; PROJECT_OPERATIONS.md section 18): version 3's ledger once it exists, version 2's until then (its
+    last line is a closing line, without a forecast, once version 3 has started). None when unread or too old."""
     from datetime import date as _date
     import requests
     from timeutil import local_date
     try:
-        response = requests.get(FORWARD_LEDGER, timeout=20)
-        response.raise_for_status()
+        for url in FORWARD_LEDGERS:
+            try:
+                response = requests.get(url, timeout=20)
+                response.raise_for_status()
+                break
+            except Exception:  # noqa: BLE001 -- the other version's ledger
+                if url == FORWARD_LEDGERS[-1]:
+                    raise
         line = json.loads(response.text.strip().splitlines()[-1])
         if (local_date(now) - _date.fromisoformat(line["date"])).days > CALM_MAX_AGE_DAYS:
             print(f"NIGHTLY: the forward test's last line is {line['date']}, too old")

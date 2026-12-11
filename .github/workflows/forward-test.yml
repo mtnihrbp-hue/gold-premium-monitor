@@ -1,7 +1,9 @@
 name: Forward test
 
 # The forward test's daily line (SP_D_HANDOFF.md sections 79, 82, 83, 89.3, 90 and 94): research/engine_today.py,
-# the E-8 candidate frozen on 2026-10-30, version 2 from 2026-11-04, scored on each closed Tehran day before its
+# version 3 from the day the owner starts it (RD_DATA_MAP.md 2.3, frozen 2026-12-11: E-1b's calm forecast and E-5's R3 on
+# the panel of true dates, hold gold, E-8's line as a record only). Versions 1 and 2 (the E-8 candidate frozen on
+# 2026-10-30) stay in their ledgers, version 2 with one closing line. Scored on each closed Tehran day before its
 # outcome exists. Its inputs and its ledger live on the branch forward-ledger, and each day's line is one commit
 # there: the commit's time is the public record that the line came before its outcome. It needs no secret (tgju,
 # CBOE and the IMF are public) and writes only to that branch.
@@ -65,19 +67,21 @@ jobs:
           cp ledger/data/* research/data/
           python research/engine_today.py
 
-      # The inputs are kept only with a new line, so the branch holds what that line was scored from. Version 2's
-      # ledger is shadow_ledger_v2.jsonl; version 1's, shadow_ledger.jsonl, closed at 2026-11-03 (section 94).
+      # The inputs are kept only with a new line, so the branch holds what that line was scored from: tgju's series, the
+      # production fetch of 18K and the dollar, the calm forecasts made before the first line (once), CBOE and the IMF.
+      # Version 3's ledger is shadow_ledger_v3.jsonl. Version 2's, shadow_ledger_v2.jsonl, takes one closing line on
+      # version 3's first day and no other change; version 1's, shadow_ledger.jsonl, closed at 2026-11-03 (section 94).
       - name: Commit it to the ledger
         run: |
-          cp research/data/shadow_ledger_v2.jsonl ledger/data/
+          cp research/data/shadow_ledger_v3.jsonl research/data/shadow_ledger_v2.jsonl ledger/data/
           cd ledger
-          git add -N data/shadow_ledger_v2.jsonl
-          if git diff --quiet data/shadow_ledger_v2.jsonl; then echo "No new line: nothing committed."; exit 0; fi
-          for f in tgju_more.json gvz.csv vix.csv macro.json; do cp "../research/data/$f" data/; done
+          git add -N data/shadow_ledger_v3.jsonl
+          if git diff --quiet data/shadow_ledger_v3.jsonl; then echo "No new line: nothing committed."; exit 0; fi
+          for f in tgju_more.json tgju_prod_raw.json calm_forecasts_v3.json gvz.csv vix.csv macro.json; do cp "../research/data/$f" data/; done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
-          day=$(tail -n 1 data/shadow_ledger_v2.jsonl | python -c "import json, sys; print(json.load(sys.stdin)['date'])")
-          git commit -q -m "The forward test's line for $day, version 2 (main ${GITHUB_SHA::7})"
+          day=$(tail -n 1 data/shadow_ledger_v3.jsonl | python -c "import json, sys; print(json.load(sys.stdin)['date'])")
+          git commit -q -m "The forward test's line for $day, version 3 (main ${GITHUB_SHA::7})"
           git push -q origin "HEAD:${LEDGER_BRANCH}"
           git log --oneline -1
