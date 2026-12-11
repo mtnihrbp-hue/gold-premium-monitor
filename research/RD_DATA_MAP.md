@@ -1117,3 +1117,82 @@ trading days, the median against all days' median:
 - **Open from 9.5:** none new.
   - NIGHT's room line omits the cash (9.1); this report states the posture correctly.
   - The phase line's lateness is recorded (SP-D 26) and the line claims no timing.
+
+### 9.6 SERVICE (a push when a service stops or returns; Status's line), read from `alerts/telegram_service.py` and `analysis/service.py` (2026-12-12)
+
+No research claim: every line reports the state of a service. It is checked here against the decisions in force,
+because its words describe what else works.
+
+| Line | Source | Against the decisions in force | Verdict (date) |
+|---|---|---|---|
+| The database is out of reach since T (its free monthly limit) · Expected back: the 1st | `service` "database"; `QUOTA` | none | data |
+| Working: UPDATE, DIRECTION, the 21:00 chart | constant | since 2026-11-08 the 21:00 message is NIGHT (`config.nightly.send`), which says "unknown" for its parts that need the database | **out of date:** names the chart, not NIGHT |
+| Paused: ANALYZE, the discount push, the room's report[, BUY signals] | constant | **the discount push is parked** (`config.push.deep_discount` false, owner 2026-11-08, SP-D 104.5, 106). **BUY signals are parked** (`config.email.send_alerts` false, owner 2026-10-18, SP-D 50). **The room's report's text was replaced by NIGHT.** /Analyze is now NIGHT's pull and works without the database, its database parts unknown | **contradicts three decisions in force:** a reader is told that parked features are paused by the outage, and so would run otherwise |
+| The database is back … ANALYZE, the push and the room's report work again | constant | as above | **contradicts the same decisions** |
+| Kept meanwhile: N readings, M news items … | the spool | RSS ingestion parked since SP-D 119.6 (`config.news.enabled` false): the news count stays 0 | data |
+| World gold has not updated since T; its last price is used. The world price and the discount may be off | `service` "world gold" | none | data |
+| The dollar rate is unavailable since T; the discount is not computed | `service` "dollar" | none. A stale dollar is not an outage: bonbast answers with yesterday's rate (3d), so no notice is sent | data; the stale morning dollar is out of its scope (9.2) |
+| The data collector in Iran has sent nothing since T. Not arriving: Daric's price and the gold funds' data | `service` "phone" | none | data |
+| Only N of M platforms answered since T; the discount needs three | `MIN_PLATFORMS` 3; the docstring says "UPDATE's discount is the mean of the three cheapest" | **the discount rests on WallGold alone** (owner 2026-11-08, SP-D 106; CLAUDE.md's valuation basis). It needs WallGold, not three | **contradicts a decision in force.** A WallGold outage with others answering sends no notice while the discount is not computed. Measured in rd_pr, scheduled readings since 11-08: WallGold missing in 2 of 528 (11-20 and 11-23, 07:01 Tehran), each once, under `CONFIRM_RUNS` 2. No missed notice so far |
+
+**Open from 9.6:**
+- Reported under the contradiction rule (2026-12-12): the parked push, the parked BUY signals, the replaced room report
+  and the three-platform rule against the WallGold basis.
+- The wording fix is the owner's: what is parked should not be called paused.
+
+### 9.7 /Analyze (a reader's pull), read from `main._send_nightly_pull` and `alerts/telegram_nightly.py` (2026-12-12)
+
+**What it sends.**
+- With `config.nightly.send` true (since 2026-11-08), /Analyze sends **NIGHT's message, computed now**
+  (`_nightly_view(..., pull=True)`).
+- It is never recorded or scored (SP-D 104.5).
+- The old ANALYZE (`alerts/telegram_analyze.py`) is reached only with `nightly.send` false. Its
+  `build_unavailable_message` is still sent when the pull fails.
+- Every line of 9.1 applies, with these differences:
+
+| Line | Computed as | Research | Verdict (date) |
+|---|---|---|---|
+| GOLDPremium: NIGHT · day, HH:MM | the title, at any hour | none | data. **A pull at 10:00 is titled NIGHT** |
+| "Early look. Only the 21:00 report is recorded and scored." (before 21:00) / "These numbers are from now. …" | `EARLY`, `LATER` | SP-D 104.5 | holds as stated |
+| NOW vs the close of the last tgju day | as 9.1, at the hour of the pull | `rd_night_basis.py` (9.1); 3d | **mixed basis, as 9.1, and worse in the morning:** before 11:00, on a stale-dollar day (39% of readings before 11:00, 3d), the USD line, the discount and the implied fair carry yesterday's dollar against tgju's close of yesterday. Not measured separately: the pulls are not recorded |
+| NEXT 3 DAYS: "3 days from now vs X now: 60% to close higher; 90% to close above F" | `three_day_line` on the live figure of the hour | the record is close to close (102.1, 111.2; RD_ORDERFLOW 6.9) | **no evidence for an intraday base.** The 60% and 90% were measured from a day's close to the close 3 trading days on. From a price at 10:00 the horizon and the base differ. The pull's head says it is not scored; it does not say the rates are for a close |
+| GOLD FUNDS, NOTE, THE EVENT, THE ROOM | as 9.1 | as 9.1 | as 9.1 |
+| (on failure) "GOLDPremium: ANALYZE … The record is in the database, which is out of reach right now" | `build_unavailable_message`, sent on **any** exception in the pull | none | **wrong cause possible:** sent for any failure (a collector, Telegram, the view), not only the database's |
+
+**Open from 9.7:**
+- The 3-day and the funds' rates are close-to-close records, printed on an intraday base at the hour of the pull.
+- A pull before 11:00 can carry yesterday's dollar.
+- The failure message names the database for any failure.
+- All three are wording questions for the owner. None changes a number.
+
+### 9.8 Where the register stands (2026-12-12)
+
+Every reader surface is listed: NIGHT and its chart (9.1, 9.1a), UPDATE (9.2), the pulse (9.3), Direction (9.4),
+PAPER (9.5), SERVICE (9.6), /Analyze (9.7).
+
+**Printed research claims and their verdicts on aligned data:**
+
+| Claim | Surface | Verdict |
+|---|---|---|
+| 60% higher in 3 days; 90% above the floor | NIGHT, /Analyze | **holds** (60.1%, 89.5%) |
+| The funds' week: 48 / 35 / 39 lower, typical 41; 23 / 30 / 19 at the level | NIGHT | **changed, corrected** (SP-D 120.1, 124); describes only |
+| "since 2018" | NIGHT | **holds** after SP-D 126 |
+| The pattern record; the flag 15 of 20 against 48 | chart, pulse | **changed, corrected**; the flag beats chance overall (1.3%), not since 2021 alone (17%) |
+| The 20-day EMA touch, "the next month a little stronger" | the evening fallback's caption; the chart's mark | **holds against all days, no edge** against its own uptrend (9.1a) |
+| Waiting for a dip: 3% came N in 100; waiting cost more in 12 of 13 years | Direction | **holds** (2.4) |
+| A line this far away held 10 days N in 100 | Direction | **holds** (within 2 points) |
+| After a 50-day break, the next month weaker by 1 to 6 points | Direction | **changed:** 1 to 3, none beyond chance |
+| EMA 20/50 "bullish / bearish" | Direction | **no evidence** (the edge reversed out of sample) |
+| Deep discount at the 85th percentile | UPDATE (and the parked push) | a rank, no outcome claim; moved by the stale morning readings (3d; the owner's drop decision) |
+
+**Data lines with a basis or wording defect** (no research claim, but the number or its words mislead):
+- NIGHT's NOW block: mixed basis, contradicting its own discount line on 14 of 70 nights (9.1).
+- NIGHT's room line drops the cash (9.1).
+- The chart's "now" is Daric's sell price (9.1).
+- "(market, tgju)" carries two figures (9.3).
+- UPDATE before 11:00 is on yesterday's dollar with no caveat (9.2).
+- "a large move" means above the median (9.2).
+- SERVICE's paused / working list and its three-platform rule against the decisions in force (9.6).
+- /Analyze's close-to-close rates printed on an intraday base, and its failure message (9.7).
+
+All of it was reported to the main session for the owner. Nothing in production was changed.

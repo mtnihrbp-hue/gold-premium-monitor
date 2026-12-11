@@ -958,8 +958,8 @@ fetcher after its current file.
    owner; the live room unaffected); the morning readings (3d).
 5. Frozen 2026-12-11: Track E's registration (RD_PREDICTION.md 8). Nothing runs before the look on 2027-01-15; the
    main session exports the Neon increment that day with 8.5's SQL.
-6. Next: the message inventory, RD_DATA_MAP 9. NIGHT and its chart done (9.1, 2026-12-11, with `rd_night_basis.py`);
-   next UPDATE, the pulse, Direction, PAPER's pushes, SERVICE, /Analyze; then R3's calibration.
+6. The message inventory, RD_DATA_MAP 9: done 2026-12-12, every surface (9.1-9.7, summary 9.8).
+   Next: R3's calibration (reliability bins, in-sample and out-of-sample, aligned e8_prod).
    The Telegram fill was restarted 2026-12-11 on Psiphon's port 52860 (`python research/rd_dm_telegram_fill.py 52860`);
    after a proxy drop, wait and resume the same way, never loop.
 7. Neon: never read directly; queries go through the main session (2026-12-11). The `rd_pr` cache stays in use.
