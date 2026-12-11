@@ -38,12 +38,37 @@ def _count(n, one, many):
     return f"{n:,} {one if n == 1 else many}"
 
 
+def _database_parts(config, mirror_built):
+    """What a database outage leaves working, and what it pauses, read from the config: a part the owner parked, or a
+    message another replaced, is never named (SP_D_HANDOFF.md 128.9). Returns (working, [(paused, note)])."""
+    config = config or {}
+    night = bool((config.get("nightly") or {}).get("send"))
+    push = bool((config.get("push") or {}).get("deep_discount"))
+    buy = bool((config.get("email") or {}).get("send_alerts")) and not mirror_built
+    if night:
+        working = ["UPDATE", "DIRECTION", "NIGHT", "ANALYZE"]
+        paused = [("the gold funds' week and the room in NIGHT and ANALYZE", "they read unknown")]
+    else:
+        working = ["UPDATE", "DIRECTION", "the 21:00 chart"]
+        paused = [("ANALYZE", None), ("the room's report", None)]
+    if push:
+        paused.append(("the discount push", None))
+    if buy:
+        paused.append(("BUY signals", None))
+    return working, paused
+
+
+def _and(items):
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
 def build_message(name, change, record, now, kept=None, left=None, mirror_built=False, held_for_review=False,
-                  held_kinds=()):
+                  held_kinds=(), config=None):
     """The push for one service's change. `kept` and `left` count the spool's held writes by kind
     ({"reading": n, "news": n}): kept while the database was out of reach, and still to be written.
     `held_for_review`: none is written back by itself; `held_kinds`: these kinds are not (config
-    spool.write_back, SP-D sections 70 and 73)."""
+    spool.write_back, SP-D sections 70 and 73). `config`: what the owner has switched on, which decides what the
+    database notices name."""
     local = to_tehran(now)
     lines = [f"{TITLE} · {persian_day(local.date())}, {local:%H:%M}"]
     since = datetime.fromisoformat(record["since"]) if record.get("since") else now
@@ -51,9 +76,9 @@ def build_message(name, change, record, now, kept=None, left=None, mirror_built=
         quota = QUOTA in (record.get("reason") or "")
         lines.append(f"The database is out of reach since {_at(since, now)}"
                      + (" (its free monthly limit)." if quota else "."))
-        lines.append("Working: UPDATE, DIRECTION, the 21:00 chart.")
-        paused = ["ANALYZE", "the discount push", "the room's report"] + ([] if mirror_built else ["BUY signals"])
-        lines.append("Paused: " + ", ".join(paused) + ".")
+        working, paused = _database_parts(config, mirror_built)
+        lines.append("Working: " + ", ".join(working) + ".")
+        lines.append("Paused: " + ", ".join(p + (f" ({note})" if note else "") for p, note in paused) + ".")
         lines.append("Prices and news are still collected and kept.")
         if quota:
             lines.append(f"Expected back: {persian_day(to_tehran(_first_of_next_month(now)).date())}.")
@@ -77,7 +102,8 @@ def build_message(name, change, record, now, kept=None, left=None, mirror_built=
             else:
                 lines.append(f"Kept meanwhile, now written: {what}." if not waiting
                              else f"Kept meanwhile: {what}; {_count(waiting, 'more is', 'more are')} still being written.")
-        lines.append("ANALYZE, the push and the room's report work again.")
+        again = _and([p for p, _ in _database_parts(config, mirror_built)[1]])
+        lines.append(again[0].upper() + again[1:] + " work again.")
     elif name == "world gold" and change == "down":
         if record.get("reason") == "fallback":
             lines.append(f"World gold has not updated since {_at(since, now)}; its last price is used.")
@@ -92,6 +118,11 @@ def build_message(name, change, record, now, kept=None, left=None, mirror_built=
     elif name == "dollar":
         start = datetime.fromisoformat(record["was_since"]) if record.get("was_since") else since
         lines.append(f"The dollar rate is updating again, {_after(start, now)}.")
+    elif name == "wallgold" and change == "down":
+        lines.append(f"WallGold's price is unavailable since {_at(since, now)}; the discount is not computed.")
+    elif name == "wallgold":
+        start = datetime.fromisoformat(record["was_since"]) if record.get("was_since") else since
+        lines.append(f"WallGold's price is updating again, {_after(start, now)}.")
     elif name == "phone" and change == "down":
         lines.append(f"The data collector in Iran has sent nothing since {_at(since, now)}.")
         lines.append("Not arriving: Daric's price and the gold funds' data.")
@@ -101,11 +132,11 @@ def build_message(name, change, record, now, kept=None, left=None, mirror_built=
         lines.append(f"The data collector in Iran is working again, {_after(start, now)}.")
     elif name == "platforms" and change == "down":
         lines.append(f"Only {record.get('count', 0)} of {record.get('total', 0)} platforms answered since "
-                     f"{_at(since, now)}; the discount needs three.")
+                     f"{_at(since, now)}; the where-to-buy list needs three.")
     else:
         start = datetime.fromisoformat(record["was_since"]) if record.get("was_since") else since
-        lines.append(f"The platforms answer again: {record.get('count', 0)} of {record.get('total', 0)}, "
-                     f"{_after(start, now)}.")
+        lines.append(f"The where-to-buy list has its platforms again: {record.get('count', 0)} of "
+                     f"{record.get('total', 0)}, {_after(start, now)}.")
     return "\n".join(lines)
 
 
@@ -117,7 +148,8 @@ def status_line(state, now):
         since = _at(datetime.fromisoformat(rec["since"]), now) if rec.get("since") else "now"
         out.append({"database": "the database out of reach", "world gold": "world gold not live",
                     "dollar": "the dollar rate unavailable",
-                    "platforms": "too few platforms answering",
+                    "wallgold": "WallGold's price unavailable",
+                    "platforms": "too few platforms for the where-to-buy list",
                     "phone": "the data collector in Iran silent"}[name] + f" since {since}")
     return "Service: all working." if not out else "Service: " + "; ".join(out) + "."
 

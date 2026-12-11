@@ -1501,8 +1501,9 @@ class KPICoherence(unittest.TestCase):
         from analysis import service
         from alerts.telegram_service import build_message, status_line
         quota = "Your project has exceeded the data transfer quota. Upgrade your plan to increase limits."
-        markets = {f"P{k}": {"status": "OK"} for k in range(9)}
+        markets = dict({f"P{k}": {"status": "OK"} for k in range(9)}, WallGold={"status": "OK"})
         held_since = datetime(2026, 10, 13, 17, 30)                       # 21:00 Tehran
+        config = {"nightly": {"send": True}, "push": {"deep_discount": False}, "email": {"send_alerts": False}}
         t = [datetime(2026, 10, 16, 12, 30) + timedelta(hours=k) for k in range(6)]
         state = {}
 
@@ -1520,12 +1521,16 @@ class KPICoherence(unittest.TestCase):
         back = run(t[4], True)
         self.assertEqual([(n, c) for n, c, _ in back], [("database", "back")])
 
-        down_text = build_message("database", "down", changes[0][2], t[1])
+        down_text = build_message("database", "down", changes[0][2], t[1], config=config)
         self.assertIn("The database is out of reach since 21 Mehr, 21:00 (its free monthly limit).", down_text)
-        self.assertIn("Working: UPDATE, DIRECTION, the 21:00 chart.", down_text)
-        self.assertIn("Paused: ANALYZE, the discount push, the room's report, BUY signals.", down_text)
+        self.assertIn("Working: UPDATE, DIRECTION, NIGHT, ANALYZE.", down_text)
+        self.assertIn("Paused: the gold funds' week and the room in NIGHT and ANALYZE (they read unknown).", down_text)
         self.assertIn("Expected back: 10 Aban.", down_text)
-        self.assertNotIn("BUY signals", build_message("database", "down", changes[0][2], t[1], mirror_built=True),
+        for parked in ("BUY signals", "the discount push", "the room's report"):
+            self.assertNotIn(parked, down_text, "a part the owner parked, or a message another replaced, is never named")
+        switched_on = dict(config, push={"deep_discount": True}, email={"send_alerts": True})
+        self.assertIn("the discount push, BUY signals.", build_message("database", "down", changes[0][2], t[1], config=switched_on))
+        self.assertNotIn("BUY signals", build_message("database", "down", changes[0][2], t[1], mirror_built=True, config=switched_on),
                          "with the record mirror the confirmation runs, so BUY signals are not paused")
         back_text = build_message("database", "back", back[0][2], datetime(2026, 11, 1, 2, 30),
                                   kept={"reading": 290, "observation": 3000, "news": 6100}, left={})
@@ -1540,7 +1545,7 @@ class KPICoherence(unittest.TestCase):
         self.assertIn("World gold has not updated since 17:00; its last price is used.",
                       build_message("world gold", "down", world, t[2]))
         few = {"since": t[1].isoformat(), "was_since": None, "count": 2, "total": 11}
-        self.assertIn("Only 2 of 11 platforms answered since 17:00; the discount needs three.",
+        self.assertIn("Only 2 of 11 platforms answered since 17:00; the where-to-buy list needs three.",
                       build_message("platforms", "down", few, t[2]))
         self.assertEqual(status_line({}, t[0]), "Service: all working.")
         self.assertEqual(status_line({"database": {"ok": False, "since": held_since.isoformat()}}, t[1]),
@@ -1577,7 +1582,7 @@ class KPICoherence(unittest.TestCase):
             ts.send_service = sent.append
             main.save_state = saved.append
             state = {}
-            markets = {f"P{k}": {"status": "OK"} for k in range(9)}
+            markets = dict({f"P{k}": {"status": "OK"} for k in range(9)}, WallGold={"status": "OK"})
             out = io.StringIO()
             with redirect_stdout(out):
                 for hour in (12, 13, 14):
@@ -2370,7 +2375,7 @@ class KPICoherence(unittest.TestCase):
         from analysis import service
         from alerts.telegram_service import build_message, status_line
         last = datetime(2026, 11, 8, 1, 0)                                # 04:30 Tehran
-        markets = {f"P{k}": {"status": "OK"} for k in range(8)}
+        markets = dict({f"P{k}": {"status": "OK"} for k in range(7)}, WallGold={"status": "OK"})
         state = {}
 
         def run(when, seen_last=last):
@@ -2982,6 +2987,92 @@ class KPICoherence(unittest.TestCase):
         src = inspect.getsource(sb.build_analysis_snapshot)
         self.assertLess(src.index("run_outcome_evaluation_for_snapshot(snapshot_id"), src.index("outcome_backfill_on(config)"),
                         "the first evaluation of each new snapshot is not behind the switch")
+
+    def test_87_a_wallgold_outage_is_announced_on_its_own_and_the_notices_name_only_what_is_on(self):
+        """SP_D_HANDOFF.md 128.9. The discount rests on WallGold's price alone (106), so its outage is a service of its own,
+        under the same two-run rule, with a notice when it returns; the where-to-buy list's three platforms keep their own
+        rule and name. A database outage names what it stops from the config: a part the owner parked, or a message
+        another replaced, is not named; NIGHT and ANALYZE are."""
+        import main
+        from analysis import service
+        from alerts.telegram_service import build_message, status_line
+        self.assertEqual((service.WHERE_TO_BUY_MIN, service.CONFIRM_RUNS), (3, 2))
+        self.assertFalse(hasattr(service, "MIN_PLATFORMS"))
+        t = [datetime(2026, 12, 12, 8, 0) + timedelta(hours=k) for k in range(8)]
+        state = {}
+
+        def run(when, wall):
+            markets = {f"P{k}": {"status": "OK"} for k in range(7)}
+            if wall is not None:
+                markets["WallGold"] = {"status": wall}
+            return service.update(state, service.observe(4150.0, False, 270_000.0, markets, True, "", None), when)
+
+        self.assertEqual(run(t[0], "OK"), [])
+        self.assertEqual(run(t[1], "ERROR: timeout"), [], "one run is not enough")
+        down = run(t[2], "ERROR: timeout")
+        self.assertEqual([(n, c) for n, c, _ in down], [("wallgold", "down")], "seven others answer: no platforms notice")
+        self.assertEqual(down[0][2]["since"], t[1].isoformat(), "dated from the first run that saw it")
+        self.assertEqual(run(t[3], "ERROR: timeout"), [], "announced once")
+        text = build_message("wallgold", "down", down[0][2], t[2])
+        self.assertIn("WallGold's price is unavailable since 12:30; the discount is not computed.", text)
+        self.assertEqual(status_line(state, t[3]), "Service: WallGold's price unavailable since 12:30.")
+        self.assertEqual(run(t[4], "OK"), [], "one run is not enough")
+        back = run(t[5], "OK")
+        self.assertEqual([(n, c) for n, c, _ in back], [("wallgold", "back")])
+        self.assertIn("WallGold's price is updating again, after 4 hours.", build_message("wallgold", "back", back[0][2], t[5]))
+        gone = service.observe(4150.0, False, 270_000.0, {f"P{k}": {"status": "OK"} for k in range(7)}, True, "")
+        self.assertFalse(gone["wallgold"]["ok"], "no WallGold row at all is an outage too")
+        few = service.observe(4150.0, False, 270_000.0, {"WallGold": {"status": "OK"}, "A": {"status": "OK"}}, True, "")
+        self.assertEqual((few["wallgold"]["ok"], few["platforms"]["ok"]), (True, False), "the two rules are independent")
+        everything = (REPO / "src" / "analysis" / "service.py").read_text(encoding="utf-8") + \
+            (REPO / "src" / "alerts" / "telegram_service.py").read_text(encoding="utf-8")
+        self.assertNotIn("the discount needs three", everything)
+        self.assertNotIn("discount is the mean of the three cheapest", everything)
+
+        with open(REPO / "config" / "config.json", encoding="utf-8") as f:
+            config = json.load(f)
+        record = {"since": t[0].isoformat(), "was_since": None, "reason": ""}
+        today = build_message("database", "down", record, t[2], config=config)
+        self.assertTrue(config["nightly"]["send"] and not config["push"]["deep_discount"] and not config["email"]["send_alerts"])
+        self.assertIn("Working: UPDATE, DIRECTION, NIGHT, ANALYZE.", today)
+        for parked in ("BUY signals", "the discount push", "the room's report", "the 21:00 chart"):
+            self.assertNotIn(parked, today, parked)
+        back_text = build_message("database", "back", {"since": t[2].isoformat(), "was_since": t[0].isoformat()}, t[2], config=config)
+        self.assertIn("The gold funds' week and the room in NIGHT and ANALYZE work again.", back_text)
+        self.assertNotIn("the push", back_text)
+        old_world = dict(config, nightly={"send": False})
+        self.assertIn("Working: UPDATE, DIRECTION, the 21:00 chart.", build_message("database", "down", record, t[2], config=old_world))
+        self.assertIn("Paused: ANALYZE, the room's report.", build_message("database", "down", record, t[2], config=old_world))
+        self.assertIn("config=load_config()", inspect.getsource(main._service_watch), "the notices read the switches as they are")
+
+    def test_88_what_the_notice_says_a_database_outage_leaves_is_what_it_leaves(self):
+        """The notice promises NIGHT and ANALYZE keep working and only the funds' week and the room read unknown. Run the
+        message's own view with no database session at all and see it."""
+        import main
+        from alerts import telegram_nightly as tn
+        from analysis import lens
+        now = datetime(2026, 12, 12, 17, 31)
+        market = {"ref_date": "2026-12-11", "price": 258_800_000.0, "world": 3713.89, "usd": 2_909_000.0, "tether": 2_990_000.0,
+                  "price_pct": -0.9, "world_pct": -0.3, "usd_pct": -0.8, "tether_pct": 0.0, "tether_record": False,
+                  "gap_now": -1.4, "gap_then": -1.7}
+        real = (lens.build_view, main._read_session, main._calm_sigma)
+        try:
+            lens.build_view = lambda *a, **k: {"at": now, "market": market, "odds": [], "news": None, "headlines": 0,
+                                               "odds_state": {}}
+            main._read_session = lambda: None
+            main._calm_sigma = lambda n: 0.014
+            markets = {"WallGold": {"status": "OK", "price": 256_860_000.0}, "Milli": {"status": "OK", "price": 256_640_000.0}}
+            view = main._nightly_view(markets, 3713.89, 290_900.0, now)
+            text = tn.build_nightly_message(view)
+        finally:
+            lens.build_view, main._read_session, main._calm_sigma = real
+        self.assertIsNone(view["funds"])
+        self.assertIsNone(view["room"])
+        self.assertIsNotNone(view["three_day"], "the 3-day line does not need the database")
+        self.assertIn("<b>NOW</b>", text)
+        self.assertIn("<b>NEXT 3 DAYS</b>", text)
+        self.assertIn("<b>GOLD FUNDS</b>", text)
+        self.assertIn("Unknown tonight", text, "the funds' week and the room say unknown, as the notice says")
 
 if __name__ == "__main__":
     print("=" * 55)

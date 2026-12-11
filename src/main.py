@@ -1393,7 +1393,8 @@ def _service_watch(state, now, world, world_from_fallback, usd, raw_markets):
             send_service(build_message(name, change, rec, now, kept=database.get("kept") if on_db else None,
                                        left=kinds if on_db else None, mirror_built=mirror.built_at() is not None,
                                        held_for_review=on_db and not _write_back_on(),
-                                       held_kinds=(set(WRITE_BACK_KINDS) - _write_back_kinds()) if on_db else ()))
+                                       held_kinds=(set(WRITE_BACK_KINDS) - _write_back_kinds()) if on_db else (),
+                                       config=load_config()))
             print(f"SERVICE: {name} {change}, announced")
             if on_db and change == "back":
                 database.pop("kept", None)

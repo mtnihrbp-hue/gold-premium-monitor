@@ -5,11 +5,12 @@ The owner, 2026-10-16: "the user should be informed of any possible outage, it c
 through the status command as we have on tlgrm or a push msg"; then "go ahead with the outage notice".
 Telegram's Status reported the latest GitHub run, and every run of the Neon outage finished green.
 
-Five services, seen by every scheduled run right after it collects:
+Six services, seen by every scheduled run right after it collects:
   database     Neon answers
   world gold   a live quote, not the stored fallback
   dollar       bonbast answered
-  platforms    at least three platforms answered: UPDATE's discount is the mean of the three cheapest
+  wallgold     WallGold's price answered: the discount rests on it alone (SP_D_HANDOFF.md section 106)
+  platforms    at least three platforms answered: the where-to-buy list shows three
   phone        the phone in Iran read something within the hour (SP_D_HANDOFF.md section 104)
 
 A change is announced once, when two scheduled runs in a row agree (CONFIRM_RUNS), so one failed read
@@ -20,12 +21,14 @@ sends nothing.
 
 from datetime import datetime, timedelta
 
+from platforms import INDEX_PLATFORM
+
 CONFIRM_RUNS = 2
-MIN_PLATFORMS = 3          # the where-to-buy list needs three platforms
+WHERE_TO_BUY_MIN = 3       # the where-to-buy list needs three platforms; the discount does not (WallGold alone)
 # Two hourly runs must agree, so a notice comes two to three hours into a silence (KPI Ea-9: two hours). The phone reads
 # every 15 minutes, and since 11-01 its longest gap while alive was 90 minutes, once.
 PHONE_SILENT_MINUTES = 60
-SERVICES = ("database", "world gold", "dollar", "platforms", "phone")
+SERVICES = ("database", "world gold", "dollar", "wallgold", "platforms", "phone")
 
 
 def observe(world, world_from_fallback, usd, raw_markets, database_ok, database_reason="", first_held=None,
@@ -40,7 +43,8 @@ def observe(world, world_from_fallback, usd, raw_markets, database_ok, database_
         "world gold": {"ok": world is not None and not world_from_fallback,
                        "reason": "fallback" if world is not None else "none"},
         "dollar": {"ok": usd is not None},
-        "platforms": {"ok": working >= MIN_PLATFORMS, "count": working, "total": len(raw_markets or {})},
+        "wallgold": {"ok": ((raw_markets or {}).get(INDEX_PLATFORM) or {}).get("status") == "OK"},
+        "platforms": {"ok": working >= WHERE_TO_BUY_MIN, "count": working, "total": len(raw_markets or {})},
     }
     if phone_last is not None and now is not None:
         seen["phone"] = {"ok": now - phone_last <= timedelta(minutes=PHONE_SILENT_MINUTES),
