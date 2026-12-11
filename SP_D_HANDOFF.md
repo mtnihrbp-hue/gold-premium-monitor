@@ -11589,3 +11589,17 @@ R&D, 70 nights from 09-29 to 12-10 (printed % minus same-series %, absolute):
   authorized, hold anything for me for tomorrow review if its critical and needs my personal go ahead, else do it."**
   Held for his morning review: the gram branch (92382b2), the stale-morning branch (ecb4e9a) and the NOW preview.
   Merges to main wait for him (a message's layout needs his review).
+
+### 128.5 The 20-day average's touch: no edge of its own (R&D, RD_DATA_MAP 9.1a, fdc270b)
+
+- **The caption:** "after such bounces the next month was a little stronger than usual" (37.4).
+- **Against all days it holds on aligned dates:**
+  - 2014-2020: 93 touches, +1.94% against +1.74%;
+  - 2021-2026: 69 touches, +5.49% against +3.71%.
+  - 37.4 had counted 2013 into 2014-2020's base, so that era's lift was +0.11 pp, not +0.42.
+- **Against the uptrend days the touch is drawn from, there is no edge:** uptrend days ran +2.61% and +6.13%, both above
+  the touches. Random uptrend draws beat the touches' median 87% and 63% of the time.
+- **Where it reaches a reader:** only `telegram_paper.pattern_lines`, in the evening fallback, which is sent only when
+  Neon is out of reach. NIGHT's chart draws the mark without the claim.
+- **Held for the owner** (a locked caption against a measured result). My recommendation is (c): drop the parenthesis,
+  and the mark keeps describing.
