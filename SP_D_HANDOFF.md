@@ -11456,3 +11456,29 @@ Too early to call this week (it closes Wednesday). Last week (7-11 Azar), seller
 - **The guardrail (CLAUDE.md, "Decisions in force"):** the owner, 2026-12-11: "from now on, in order to avoid the decision regression drift, i guess we need to add a guardrail there, so anytime something is contradicting, then it comes to me to double check".
   - A change that contradicts a decision in force goes to the owner before it is built. So do two decisions that contradict each other, and a decision that contradicts a measured result.
   - Every session and assistant follows it.
+
+## 127. The room and Direction's waiting facts on aligned dates; the owner keeps the room (2026-12-11)
+
+From the R&D assistant: RD_DATA_MAP 2.4, 1fa43dc on `rd-orderflow`. Each script was re-run unchanged, with only tgju
+swapped, both cut at 2026-10-01; every old figure reproduces. It was reported under the guardrail of 126.4, because it
+contradicts the measurement the room was approved on.
+
+- **The room's size** (`rd_room_lag`, 53.2), median over holding per two years, at lag 1:
+  - Afran/Daric: +4.7 to +7.2% → **+1.7 to +5.0%**; ahead 89-100% → 67-78%.
+  - Index/Daric: +4.4 to +6.8% → +1.8 to +5.3%.
+  - Afran/Goldika: +3.0 to +5.0% → +0.4 to +4.0%.
+  - Index/Goldika: +1.8 to +4.6% → +0.6 to +3.2%.
+  - 53.2's verdict, "at lag 2 the room still beats holding in all four sets", **holds**. The size does not.
+- **The drafted account** (SP-D 27, from 1403/07/14): 901.4M against holding's 823.3M → **810.1M against 824.8M (-1.8%)**.
+  It reverses on one pair of trades, a sale on 2025-03-28 and a buy-back on 04-12, which exists only on the old dates.
+- **The live room is not affected.** Production's own `member_leans` and replay, on its stored candles and on the
+  corrected ones, from 2025-08-09 to 2026-10-03: the committee differs on one day, and the postures and trade days are
+  identical on all 342 days.
+- **The quant fit holds, smaller:** model D at Kelly 1 goes from +18.0% to +14.8 / +15.5%. The brake alone goes from +13.1% to +12.3%.
+- **Direction's waiting facts hold.** Production computes them live, from 18K alone:
+  - "waiting cost more in 12 of 13 years" is unchanged;
+  - the 2%, 3% and 5% drops still cost (40.1).
+  Two unprinted verdicts move from COSTS to MIXED.
+- **`rd_flow_spikes`:** printed nowhere; it has been "describes only" since 53.3.
+- **No message prints the room's size or the drafted account.** Checked by me on main's src: only `room.py`'s docstring.
+- **The owner, 2026-12-11: "yes keep the room".** The docstring now gives the aligned figures. The room runs as before.

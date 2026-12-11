@@ -40,6 +40,11 @@ to +5.7% against holding per two years, ahead in 83-100% of the two-year windows
 (section 49, the saffron fund removed): +4.1 to +7.2%, ahead in 83-100%, worst -3.7% (-10.2% from 2018);
 section 33's +5.0 to +9.0% counted the saffron fund, which carried most of the member's measured gain.
 With the trade a day after the decision, as production trades: +4.7 to +7.2% (section 53.2).
+Those figures were measured on tgju's dailies dated a day early before 2025-08. Re-run unchanged on true dates
+(RD_DATA_MAP 2.4; SP_D_HANDOFF.md 127): Afran/Daric at lag 1 +1.7 to +5.0%, ahead in 67-78%, worst -1.5%; at lag 2
+the room still beats holding in all four sets. Section 27's drafted account reverses: 810.1M against holding's
+824.8M (-1.8%). The live room's postures and trade days are identical on both bases (342 days). Kept by the owner,
+2026-12-11.
 """
 
 from bisect import bisect_right
