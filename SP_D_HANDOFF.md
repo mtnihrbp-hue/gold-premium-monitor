@@ -11758,3 +11758,30 @@ drop at read time already covers (ecb4e9a).
 - **R3 is printed nowhere.** v3's frozen marks are unaffected.
 - **For the owner:** before R3 is ever printed as "N% chance of a 10% fall", it must pass this calibration check too.
   Until then, only a rank, or nothing. That is a new condition, so it is held for him.
+
+### 128.11 NOW's preview replayed independently; the move label's thresholds measured (R&D, 5d3accd)
+
+**NOW** (`sp-de-eng-now` 095d167 and f81cbff, read with `git show`):
+- **Built:** the reference was built on 70 of 71 nights.
+- **Contradictions:** 6 of 70, against 14 under main. Only 1 is beyond 0.1 pp (10-18). All six are the platforms'
+  median against WallGold alone, not a mix of series.
+- **The chosen row:** on all 70 nights, the 21:0x run.
+- **`require=`** has not applied in this span: WallGold was missing in 2 of 528 readings, both at 07:01.
+- **The one night it cannot build:** 10-15. 10-14 has no scheduled reading (Neon's suspension), so it falls back to tgju,
+  labelled.
+- **Notes:**
+  - "(market, tgju)" now names a figure whose base is our own reading (9.3);
+  - Tether is still tgju against tgju;
+  - on a morning /Analyze pull, a stale dollar shows as USD 0.0%, which is honest about the input.
+
+**The move label, by threshold pair** (1,223 hourly changes; the 44 dollar catch-ups are counted apart):
+
+| Large from / unusual from | Normal / large / unusual | Median size of large / unusual | Catch-ups normal / large / unusual |
+|---|---|---|---|
+| 50 / 80 (production) | 50 / 28 / 22% | 0.28 / 0.60 pp | 21 / 10 / 13 |
+| 75 / 95 | 74 / 20 / 6% | 0.51 / 0.94 pp | 31 / 8 / 5 |
+| 80 / 95 | 78 / 16 / 6% | 0.55 / 0.94 pp | 31 / 8 / 5 |
+| 90 / 98 | 88 / 9 / 3% | 0.71 / 1.12 pp | 36 / 6 / 2 |
+
+- 50/80 reproduces `rd_update_rank`, which checks the rebuild.
+- **My recommendation: 80 / 95.** "Large" then means about half a point within the hour, and "unusual" about one point.
