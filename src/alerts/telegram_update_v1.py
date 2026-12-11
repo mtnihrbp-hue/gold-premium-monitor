@@ -179,6 +179,7 @@ def _build_market(world, usd, fair, platform_avg, lowest, highest, spread, premi
     run = baselines.run
     day = baselines.day
     seven = baselines.seven_day
+    platform_avg = platform_avg or None      # the structure gives 0 under two gram platforms: say unknown, not 0
     lines = [_update_sep(), "<b>MARKET</b>", _update_sep()]
 
     # "Today" rather than "Day", matching the vs Today row in THE NUMBER. The two
@@ -245,7 +246,7 @@ def _build_market(world, usd, fair, platform_avg, lowest, highest, spread, premi
     ))
 
     lines.append("<pre>" + "\n".join(rows) + "</pre>")
-    structure = format_market_structure(markets, fair) if markets else None
+    structure = format_market_structure(gram_markets(markets), fair) if markets else None
     if structure:
         lines.append(f"<b>Lowest</b>   {structure['low_name']}  {format_m_tomans(lowest)}")
         lines.append(f"<b>Highest</b>  {structure['high_name']}  {format_m_tomans(highest)}")

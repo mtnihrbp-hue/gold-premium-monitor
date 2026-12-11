@@ -15,6 +15,7 @@ from alerts.helpers import (
     format_timestamp,
     SEPARATOR,
 )
+from platforms import gram_markets
 
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
@@ -178,7 +179,7 @@ def _format_momentum_section(momentum, current_premium):
 
 
 def _format_structure_section(markets, fair_price):
-    structure = format_market_structure(markets, fair_price)
+    structure = format_market_structure(gram_markets(markets), fair_price)
     if not structure:
         return ""
     lines = [SEPARATOR, "<b>MARKET STRUCTURE</b>", SEPARATOR, ""]

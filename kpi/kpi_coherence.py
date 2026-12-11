@@ -2604,7 +2604,7 @@ class KPICoherence(unittest.TestCase):
 
         run = _inspect.getsource(main.main)
         self.assertIn("find_lowest_market_price(gram_markets(markets))", run)
-        self.assertIn("premium = premium_percent(fair, gram_lowest)", run)
+        self.assertIn("premium = premium_percent(fair, lowest)", run)
         self.assertEqual(run.count("premium_percent(fair"), 1, "one computation in the run")
 
         gallery = sorted(PRODUCT_PLATFORMS)[0]
@@ -2683,6 +2683,41 @@ class KPICoherence(unittest.TestCase):
                 os.environ.pop("SCHEDULED_RUN", None)
             else:
                 os.environ["SCHEDULED_RUN"] = scheduled
+
+    def test_80_lowest_highest_and_spread_are_the_gram_platforms(self):
+        """The owner, 2026-12-11: the three places the galleries were still mixed in with the gram platforms --
+        UPDATE's MARKET rows, the market structure (the engine's leg and the stored platform fields) and the parked
+        push's lowest -- take the gram platforms only. The legacy fallback message's structure block with them."""
+        import inspect as _inspect
+        from types import SimpleNamespace
+        import main
+        from alerts import telegram, telegram_update_v1
+        from caluclator.structure import evaluate_structure
+
+        markets = {name: {"status": "OK", "price": price * 1e6} for name, price in
+                   (("HoorGold", 200.0), ("Milli", 250.0), ("WallGold", 252.0), ("Parasteh", 300.0))}
+        got = evaluate_structure(markets, 260e6)
+        self.assertEqual((got["platform_low"], got["platform_high"], got["platform_average"], got["platform_spread"],
+                          got["platforms_below_fair"]), (250e6, 252e6, 251e6, 2e6, 2))
+
+        none = SimpleNamespace(xau_usd=None, usd_irr=None, fair_price=None, platform_average=None, cheap_basis=None,
+                               cheap_basis_gap=None)
+        block = telegram_update_v1._build_market(
+            4000.0, 1.0, 260e6, 251e6, 250e6, 252e6, 2e6, -3.8, SimpleNamespace(run=None, day=None, seven_day=none),
+            markets=markets)
+        fallback = telegram._format_structure_section(markets, 260e6)
+        for text in (block, fallback):
+            self.assertIn("Milli", text)
+            self.assertIn("WallGold", text)
+            self.assertNotIn("HoorGold", text)
+            self.assertNotIn("Parasteh", text)
+
+        run = _inspect.getsource(main.main)
+        self.assertIn("find_lowest_market_price(gram_markets(markets))", run)
+        self.assertIn("get_market_spread(gram_markets(markets))", run)
+        push = _inspect.getsource(main._evaluate_deep_discount_push)
+        self.assertIn("find_lowest_market_price(gram_markets(markets))", push)
+        self.assertIn("for name, info in gram_markets(markets).items():", push)
 
 
 if __name__ == "__main__":

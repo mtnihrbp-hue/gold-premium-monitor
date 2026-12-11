@@ -5,9 +5,12 @@ Deterministic, no ML.
 
 from typing import Dict, Any
 
+from platforms import gram_markets
+
 
 def evaluate_structure(markets: Dict[str, Any], fair_price: float) -> dict:
-    """Evaluate market structure from platform prices.
+    """Evaluate market structure from the gram platforms' prices; the galleries are shown apart
+    (SP_D_HANDOFF.md 65, 125.4 #4).
 
     Args:
         markets: dict of {name: {price, status, ...}}
@@ -19,7 +22,7 @@ def evaluate_structure(markets: Dict[str, Any], fair_price: float) -> dict:
     """
     valid = [
         (name, info["price"])
-        for name, info in markets.items()
+        for name, info in gram_markets(markets).items()
         if info.get("status") == "OK" and info.get("price") is not None
     ]
 

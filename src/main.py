@@ -1904,10 +1904,10 @@ def _evaluate_deep_discount_push(markets, fair, state):
             print(f"PUSH parked: would have fired at gap={round(gap, 2)} (SP_D_HANDOFF.md 104.5, 106)")
             return
 
-        lowest = find_lowest_market_price(markets)
+        lowest = find_lowest_market_price(gram_markets(markets))
         low_name = None
         if lowest is not None:
-            for name, info in (markets or {}).items():
+            for name, info in gram_markets(markets).items():
                 if info.get("status") == "OK" and info.get("price") == lowest:
                     low_name = name
                     break
@@ -2154,17 +2154,15 @@ def main():
         print(f"\nERROR: Fair price invalid: {e}. Skipping.")
         return
 
-    lowest = find_lowest_market_price(markets)
-    # The premium rests on the gram platforms (SP-D 125.4 #4). `lowest` stays every platform's: UPDATE's MARKET rows
-    # print it beside a name taken from all of them.
-    gram_lowest = find_lowest_market_price(gram_markets(markets))
+    # Lowest, spread and premium are the gram platforms'; the galleries are shown apart (SP_D_HANDOFF.md 65, 125.4 #4).
+    lowest = find_lowest_market_price(gram_markets(markets))
     # With no gram platform there is no premium: no signal, and nothing of the reading is stored (its quotes already
     # are, as price observations). The scheduled run's other work needs none and still runs.
-    premium = premium_percent(fair, gram_lowest) if gram_lowest is not None else None
+    premium = premium_percent(fair, lowest) if lowest is not None else None
     if premium is None:
         print("\nNo gram platform answered: no premium, no signal, no snapshot.")
     trends = get_trend_summary(history)
-    spread, high_name, low_name = get_market_spread(markets)
+    spread, high_name, low_name = get_market_spread(gram_markets(markets))
     signal_state = signal = momentum = input_directions = baselines = snapshot_id = None
     if premium is not None:
         previous_premium = history[-1].get("premium") if history else premium
