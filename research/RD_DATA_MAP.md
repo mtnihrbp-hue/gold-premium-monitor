@@ -791,3 +791,104 @@ Against bonbast's dollar as production read it (1,688 readings, 2026-08 to 12):
 | D5 FOMC | federalreserve.gov | 2014 | dates | Psiphon | counts per year | none found |
 | D5 CPI, payrolls | ALFRED | 2014 (1949) | dates | Psiphon | production's headlines, 2 checks | release hour not in the list |
 | D5 CBI | cbi.ir (prod), Telegram | 2026-08; channel history | items | both | (definition B) | no calendar |
+
+## 9. The claims register: every reader line, its source and its research verdict
+
+Asked by the main session, 2026-12-11. The aim is to list every line a reader sees that carries a claim or a number:
+the text, the module and constant behind it, the research behind it, and its verdict on aligned data (section 1).
+It is the base for the message revamp. Read from origin/main at a338310.
+
+Verdicts:
+- **holds:** rechecked on aligned dates and the printed figure stands.
+- **changed:** rechecked and moved; production was corrected unless the line says otherwise.
+- **no evidence:** no research stands behind the claim. Data lines are marked *data*: they report a reading and
+  claim nothing beyond it.
+
+Surfaces, in order: NIGHT and its chart (9.1); then UPDATE, the pulse, Direction, PAPER's trade pushes, SERVICE and
+/Analyze's pull (9.2 onward, to come).
+
+### 9.1 NIGHT (21:00 Tehran) and its chart, read on the message of 2026-12-11 (Telegram id 2545)
+
+Modules: `alerts/telegram_nightly.py` formats; `analysis/nightly.py` and `analysis/lens.py` compute; `main._nightly_view`
+assembles; the chart is `main._chart_png` → `alerts/chart.render`.
+
+**The NOW block** (`lens.market_now`; the discount from `main._nightly_view`):
+
+| Line (2026-12-11) | Computed as | Research | Verdict (date) |
+|---|---|---|---|
+| 18K 25.88M (market, tgju): −1.7% | the platforms' median × (1 + `direction.TGJU_OFFSET_PCT` 0.19%) now, against tgju geram18's close of the last tgju day before today | the offset: SP-D 41.4. Below: `rd_night_basis.py` | data, on a **mixed basis** (2026-12-11). The offset's median holds at 21:00: platforms × 1.0019 sit −0.09% from tgju's same-day close (10th/90th −0.53 / +0.34%). On 12-10 they sat −0.84% |
+| World gold $3,714: +0.4% | kitco now against tgju's `ons` close of that day | `rd_night_basis.py` | data, mixed basis (2026-12-11) |
+| USD/IRR 290,900: −0.0% | bonbast now against tgju's `price_dollar_rl` close | `rd_night_basis.py` | data, mixed basis (2026-12-11) |
+| Tether 299,245: +0.0% | tgju `crypto-tether-irr`, last close against the close on the reference day | none | data (2026-12-11) |
+| Discount 1.4% below world price (was 1.7% below at the close of 19 Azar) | WallGold (`platforms.INDEX_PLATFORM`) against fair: now, and `repository.index_gap_on` (the reference day's last scheduled reading) | the owner's WallGold basis (SP-D 106) | data, **same-series** at both ends (2026-12-11) |
+
+**The NOW block's basis, measured** (`research/rd_night_basis.py`; `data/rd_dm/night_basis.txt`; 2026-12-11):
+- Nights 2026-09-29 to 12-10: 71. 70 have a 21:00 reading on the reference day.
+- *Printed* is the line as built above. *Same-series* is tonight's 21:00 reading against the reference day's 21:00
+  reading, the same source at both ends.
+- Rebuild check: 12-10's discount comes out 2.52 → 1.73% below, as the 12-11 message's "was 1.7%".
+
+| Printed minus same-series, absolute, pp | median | 90th percentile | nights over 0.5 pp |
+|---|---|---|---|
+| 18K | 0.25 | 0.67 | 12 of 70 (17%) |
+| world | 0.17 | 0.62 | 17 of 70 (24%) |
+| USD | 0.32 | 1.11 | 20 of 70 (29%) |
+| fair (world × USD, implied, not printed) | 0.41 | 1.54 | 29 of 70 (41%) |
+
+- **The block contradicts its own discount line** on 14 of 70 nights: printed (18K% − fair%) has the opposite sign to
+  the discount's change. With both moves beyond 0.1 pp: 12 of 62. Beyond 0.3 pp: 8 of 47.
+- On the same-series set: 6 of 70. They remain because 18K is the platforms' median while the discount is WallGold's.
+- 2026-12-11, from the main session's figures:
+  - printed 18K −1.7%, world +0.4%, USD −0.0%;
+  - same-series 18K −0.9% (WallGold −0.7%), world −0.3%, USD −0.8%, fair −1.1%;
+  - tgju's 19 Azar close 26.34M against the platforms × 1.0019 at 26.12M that night;
+  - a contradiction: 15 of 71 with it.
+- The 3-day line rejected this comparison (SP-D 106.3); the NOW block still makes it. **Reported to the main session
+  under the contradiction rule (2026-12-11). The owner decides; nothing changed.**
+
+**NEXT 3 DAYS** (`nightly.three_day_line`; base = the NOW line's 18K):
+
+| Line | Constant | Research | Verdict (date) |
+|---|---|---|---|
+| 60% to close higher | `CHANCE_HIGHER` 60 | SP-D 102.1, 111.2; RD_ORDERFLOW 6.6, 6.9 (`rd_dm_recheck_three_day.py`) | **holds:** 59.6% → 60.1% from 2018, 2,182 days (2026-12-11) |
+| 90% to close above 25.19M (−2.7%) | `CHANCE_ABOVE_FLOOR` 90; `Q_LOW` −1.11 × the calm sigma × √3 (98.3) | same | **holds:** 89.5% from 2018; out of sample 90.7% (2026-12-11) |
+| (the record judges both on the NOW line at both ends) | `nightly.score` | research's rates are on tgju's closes | the basis gap is ±0.4-0.5 pp at 10th/90th, small against the 3-day range (2026-12-11) |
+
+**GOLD FUNDS** (`nightly.funds_view`, `funds_line`; TSETMC's individuals):
+
+| Line | Constant | Research | Verdict (date) |
+|---|---|---|---|
+| Money: individuals took out 2,221B; a usual week brings 1,461B in | the week's sum; the usual week | none | data |
+| Buyers: 42,529 a day, fewer than usual | `USUAL_LOW` / `USUAL_HIGH` 20 / 80 against the same sessions of the past year | none | data |
+| Per head: sellers 214M, buyers 140M | each side's ticket | none | data |
+| "Big holders among them are selling no more than usual this week" (zone BUYERS) | the buyers' ticket over the sellers', ranked in 52 weeks; `SELLERS_BELOW` 40, `BUYERS_BELOW` 80 (98.2) | Track B: the week's zone as a forecast **fails** on aligned dates, −19.7 / +1.7 / −0.8 (RD_ORDERFLOW 6.6, 6.9) | describes only (2026-12-11). The wording describes the zone and claims no forecast |
+| 35% to close lower (typical 41%) | `WEEK_RECORD["BUYERS"]` 35; `TYPICAL_LOWER` 41 | SP-D 100.3, 111.1; RD_ORDERFLOW 6.9 (`rd_dm_recheck_funds.py`) | **changed**, corrected in production: 28.0 → 35.2; typical 38.1 → 41.3 (SP-D 120.1, 124). Describes only |
+| 30% to rise to 27.11M (+4.7%) | `WEEK_RECORD["BUYERS"]` 30; the level is the 3-day line's high edge, `Q_HIGH` 1.89 | same | **holds:** high edge 30.4 → 29.6 (2026-12-11). Valid only issued once the week has closed (111.1); 12-11 was |
+
+**NOTE, THE EVENT, THE ROOM, the footer:**
+
+| Line | Source | Research | Verdict (date) |
+|---|---|---|---|
+| "historical rates (since 2018), not tonight's forecast" | `telegram_nightly._note` | counted weeks from 2018-01-27; flow data from 2017-07-30 | **holds** after SP-D 126's correction (2026-12-11) |
+| "We are tracking accuracy from 19 Aban" | `nightly_forecasts` | none | data |
+| The ceasefire odds / "No market priced the ceasefire tonight" | Polymarket (`collector.polymarket`) | none | data |
+| Headlines toward a strike / a deal; "In short"; "On gold itself" | `intelligence.news_lens`, the AI's picks | stored news describes only (RD_PREDICTION 5.5, C3) | no evidence for any lean. 2026-12-11 carried two empty gold headlines ("Current gold and coin prices") |
+| THE ROOM: 130.8M toman, all in gold (5 g) since 4 Azar | `main._nightly_room`: `paper.Account.value` = cash + grams × the venue's sell + Afran units × the fund's price, from the room's last REPORT/EVAL/TRADE row | the room's size claims are not printed (2.4) | data, **wording wrong:** the run log read 5 g at Daric's sell 25,755,557 toman + 2,065,176 cash = 130.84M. `telegram_nightly._room` prints "all in gold" whenever Afran is zero and drops the cash (confirmed by the main session, 2026-12-11) |
+
+**The chart** (`main._paper_chart` → `_chart_png` → `alerts/chart.render`; tgju geram18's stored daily candles, the last 120):
+
+| Element | Source | Research | Verdict (date) |
+|---|---|---|---|
+| "now 25.76" | `live_sell`: the PAPER venue's sell price (`paper.VENUES` Daric > Goldika > Ayyareh) | none | data, **on another basis than the candles and the text** (2026-12-11). The candles are at tgju's level; the text's 25.88M is the platforms' median × 1.0019. The supports and resistances are also split at this price (`split_levels(..., live)`) |
+| EMA20 / EMA50 | talib on the closes | none | data |
+| Supports and resistances (swing levels), trendlines, Fibonacci of the last up-leg | `caluclator/technical` | none | drawing, no claim |
+| "box since 3 Azar", "box 29 Mehr-7 Aban" | `patterns.read` ranges | the ranges' breakouts and breakdowns are in `RECORD` | **changed**, corrected: breakout 30 / 39 against 70 → 29 / 39 against 71; breakdown 12 / 22, 44 → 13 / 24, 44 (RD_ORDERFLOW 6.8; SP-D 120.1, 124) |
+| Pattern marks (`patterns.shown`); the flag's target | `RECORD`, `NOT_MARKED`, `RATED_LIFT` 15 | RD_ORDERFLOW 6.8 | **changed**, corrected: the flag 14 / 19, 45 → 15 / 20, 48. The rising wedge crosses zero (+0.6) and is kept off by `NOT_MARKED` (SP-D 124) |
+| "20D EMA touch" | `shown`: the EMA20 test is always marked ("the next month ran a little stronger", SP-D 37.4) | 37.4 only | **no evidence on aligned dates:** 6.8 rechecked `RECORD`, not this claim. Open |
+| B / S markers | the room's PAPER trades | none | data |
+
+**Open from 9.1:**
+- The NOW basis (to the owner).
+- The room's cash wording.
+- The chart's "now" basis.
+- The EMA20 test's claim, not rechecked on aligned dates.
