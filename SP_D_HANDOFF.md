@@ -11823,3 +11823,33 @@ drop at read time already covers (ecb4e9a).
   review judges it on the nightly record (98.x, 111.2); it is no finding here.
 - **For the owner:** an /Analyze pull at another hour says "the rates are for the 21:00 close". That matches the evidence.
   It is a wording change, so it is held for him.
+
+### 128.14 SERVICE's preview; v3's evaluator frozen
+
+**SERVICE** (Engineering, `sp-de-eng-service` 357300e, local; KPI 32/32, unit tests 23/23; `kpi_coherence` 87-88):
+- The database notices read the config, so a parked part (the push, the BUY signal) or a replaced message is never named.
+  "Working" names NIGHT and ANALYZE. `test_88` runs NIGHT without a database: the NOW and 3-day blocks stay, and the
+  funds and the room read unknown.
+- A new `wallgold` service gives WallGold's outage its own notice and its recovery, under the two-run rule.
+- `MIN_PLATFORMS` becomes `WHERE_TO_BUY_MIN`, and its texts name the where-to-buy list.
+- **Groq** (probe-lens df2cd4c, Qwen):
+
+| Notice | Clear / judgeable / useful |
+|---|---|
+| WallGold | 9 / 9 / 8 |
+| The where-to-buy list | 9 / 9 / 8 |
+| The database's notices | 6 / 8 / 7 and 4 / 3 / 4 |
+
+  Both models misread "the gold funds' week" and "the room", so the parts are now named by NIGHT's headers ("the GOLD
+  FUNDS and THE ROOM blocks"), and the where-to-buy notice says the list is paused. One small commit follows.
+- **Held for the owner** (the notices' wording).
+
+**v3's evaluator** (R&D, `research/rd_v3_evaluate.py`, frozen at 9f9ab59, recorded in RD_DATA_MAP 2.3):
+- It is coded to the frozen marks and says only "too early, N of M" before each date.
+- Tests: the PASS, FAIL and LUCK ledgers behave as expected. Dry run on v2's 33 lines: no unmatched dates and no price
+  mismatches.
+- **Two points the frozen text left open:**
+  - Ties in the luck count go against the forecast (accepted).
+  - Late lines: by my decision under the owner's overnight authority, the primary verdict counts only lines committed by
+    the end of the Tehran day after their date. The result with late lines is printed beside it and judges nothing. It
+    is re-frozen at the new commit.
