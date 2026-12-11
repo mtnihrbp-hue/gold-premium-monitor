@@ -933,3 +933,57 @@ within 1% of the EMA20 and a close above it, at most one in 5 days.
 - **Verdict:** holds against all days; **no evidence of an edge** for the touch. The mark describes; the caption's
   sentence implies more than the record supports.
 - Reported to the main session (2026-12-11). Any change of the caption is the owner's.
+- **Where the caption reaches a reader** (the main session, 2026-12-11): only in `telegram_paper.pattern_lines`.
+  - That is printed only by `build_evening_message`, which main.py sends only when Neon is out of reach.
+  - NIGHT's chart draws the mark without the claim.
+  - To the owner with the main session's recommendation (c): drop the parenthesis; the mark keeps describing.
+
+### 9.2 UPDATE (user-triggered), read from `alerts/telegram_update_v1.py` and `main.py` (2026-12-12)
+
+Modules:
+- `alerts/telegram_update_v1.send_update_v1` formats.
+- `analysis/bubble_position.resolve_relative_valuation` gives the discount, the rank, the deep level and the move
+  label.
+- `update/baseline_resolver` gives Run (the last scheduled reading), Today (the first reading today) and 7D (the
+  mean of 7 completed days).
+
+The measurement for this section: `research/rd_update_rank.py` → `data/rd_dm/update_rank.txt`.
+- Data: rd_pr, 1,827 WallGold readings to 2026-12-10, 176 of them user rows (UPDATE's own answers).
+- The stale morning dollar as defined in 3d.
+
+**THE NUMBER:**
+
+| Line | Computed as | Research | Verdict (date) |
+|---|---|---|---|
+| Discount X% below world price, "on WallGold's price" | WallGold against fair (`signed_gap`), now | 3d; `rd_update_rank.py` 1 | data, **stale before 13:00 on some days, with no caveat printed** (2026-12-12). A stale reading's discount is off by a median +0.04 pp, 10th/90th −0.55 / +0.66, largest −2.24 (223 readings); over 0.25 pp on 47%. In UPDATE's own answers: 11 of 176 were stale (9 of the 39 asked before 11:00), off by up to +0.88 pp |
+| Discount increased / decreased N pp — cheaper / more expensive (vs Run); "crossed the world price" | `_gap_movement` against the last scheduled reading, rebuilt on WallGold | none | data |
+| the move's size: "a normal move" / "a large move" / "unusually large" | the change's rank among changes over comparable spans (`MOVE_INTERVAL_FACTOR` 2), bands `LARGE_MOVE_PERCENTILE` 50, `UNUSUAL_MOVE_PERCENTILE` 80 | `rd_update_rank.py` 3 | a rank, no outcome claim. **The wording overstates:** half of all hourly moves are called large or unusual by construction (measured 28% large and 22% unusual of 1,223). The dollar catching up after stale readings: 44 changes, 23 labelled large or unusual, the base share (2026-12-12) |
+| vs Today: increased / decreased N pp | against the first reading today | none | data. **Today's first reading is the 06:00 run on 70 of 72 days since 09-29**, so on a stale-dollar day "vs Today" includes the dollar catching up (3d) |
+| Bigger than X% of the last 30 days | 100 − the percentile of the current WallGold gap among the settled 30 days, scheduled readings (`MIN_SCHEDULED_READINGS` 30, 14 days) | `rd_update_rank.py` 2 | a rank, no outcome claim. The stale readings in the **pool** move it by 1-2 points (largest 4 in UPDATE's answers). A **stale reading's own** rank moves up to 25 points in UPDATE's answers and 74 among all readings once re-priced (2026-12-12) |
+| Deep discount: if X% or more (30D) | `deep_discount_threshold`: the 85th percentile of the sizes, `reference_readings` (settled, user out); shown only for a discount | 3d | a level by rank, no outcome claim (the discount's depth as a predictor describes only: RD_ORDERFLOW 6.3, b5). **Changed by the stale readings in December:** 12-10 3.72% as stored, 3.58% re-priced, 3.49% dropped. The owner decided to drop them at read time; engineering builds it (2026-12-11) |
+| Platforms: N of M below world price | `format_market_structure` on the gram platforms | none | data |
+| Cheapest 3 (names, prices); Market low; World price (+% vs Run) | `CHEAPEST_SHOWN` 3; the gram platforms; fair | none | data. "World price" is world × dollar, stale in the morning like the discount |
+| The other N gram platforms: range; Gold products (n): range | `_outside_basis_prices`, `product_markets` | none | data |
+
+**MARKET** (the table: Now, Run, Today, 7D for XAU/USD, USD/IRR, World, WallGold and the discount; Lowest, Highest,
+Spread; the footnotes):
+
+| Line | Research | Verdict (date) |
+|---|---|---|
+| The table's rows and columns | none | data, **same-series at both ends** (stored readings against stored readings; unlike NIGHT's NOW block, 9.1). The USD row and its Run and Today deltas carry the stale morning dollar (3d) |
+| "7D = mean of 7 completed days, each weighted equally" | none | definition |
+| "A bigger discount is cheaper" | none | definition |
+| "⚠ XAU/USD is a cached fallback" | the fail-safe law | data provenance |
+
+**PLATFORMS** (each platform's price, Run Δ in M toman, vs Day in %): data, no claim.
+
+**Footer:** the timestamp. UPDATE carries no BUY/WAIT/SELL (removed by product decision; the module says so).
+
+**Open from 9.2:**
+- **The morning dollar on the reader's own reading.**
+  - The owner's decision (2026-12-11) drops stale readings from the **pools**.
+  - UPDATE's **current** reading, its discount, "Bigger than", "vs Today" and World price, is still shown on
+    yesterday's dollar before 11:00 on 9 of the 39 user readings taken before 11:00, and nothing says so.
+  - The signal confirmation already knows when the dollar is today's (`analysis/confirmation.py`). Whether UPDATE
+    should say so is the owner's call.
+- **"a large move" for any move above the median.** A wording question for the owner; the measured shares are above.
