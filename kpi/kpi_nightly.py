@@ -126,9 +126,9 @@ class TheNumbers(unittest.TestCase):
 
     def test_10_the_line_takes_the_records_rates(self):
         three = nightly.three_day_line(1e8, SIGMA, None)
-        for zone, lower, side, chance in (("SELLERS", 46, "drop", 25), ("BUYERS", 29, "rise", 30), ("CROWDED", 42, "drop", 23)):
+        for zone, lower, side, chance in (("SELLERS", 48, "drop", 23), ("BUYERS", 35, "rise", 30), ("CROWDED", 39, "drop", 19)):
             line = nightly.funds_line({"zone": zone}, three)
-            self.assertEqual((line["lower"], line["side"], line["chance"]), (lower, side, chance))
+            self.assertEqual((line["lower"], line["side"], line["chance"], line["typical_lower"]), (lower, side, chance, 41))
             self.assertEqual(line["level"], three["floor"] if side == "drop" else three["high"])
 
 
@@ -156,7 +156,7 @@ class TheNumbers(unittest.TestCase):
         self.assertEqual((g["n"], g["zone"]), (5, "SELLERS"))
         text = " ".join(tn._funds(view(g)))
         self.assertIn("this week, Sat", text)
-        self.assertIn("46% to close lower (typical 38%)", text)
+        self.assertIn("48% to close lower (typical 41%)", text)
 
     def test_10d_the_chance_still_reads_the_week_before_on_wednesday(self):
         flows = flows_for(WEDNESDAY, this_week=(1000, 400, 4000, 100))

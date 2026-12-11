@@ -8,7 +8,9 @@ them and passes them in.
   (113.5). The message says it is a past rate (owner, 2026-12-10: "1-ok"; SP_D_HANDOFF.md 115).
 - **The funds' week,** Saturday to Wednesday: money, buyers and each side's ticket from TSETMC's individuals. The zone
   is the week's power (the buyers' ticket over the sellers') ranked in the 52 weeks before: registered in 89ae9f5 for
-  the forward test (98.2). Once the week has closed the funds' line gives the record's rates by zone (100.3).
+  the forward test (98.2). Once the week has closed the funds' line gives the record's rates by zone (100.3). They
+  are past rates, corrected to tgju's true dates (SP_D_HANDOFF.md 120.1, 124): on those dates the zone's weekly
+  verdict is describes only, not a forecast that passed its test.
   Those rates count a daily close at the level within 7 days of the week's last session; issued earlier in the week
   they do not hold (SP_D_HANDOFF.md 111.1).
 - **The record:** what the 21:00 message showed is written down before its outcome, and judged on the same NOW line.
@@ -23,9 +25,10 @@ HORIZON_NIGHTS = 3
 Q_LOW, Q_HIGH = -1.11, 1.89               # the 3-day range's edges, in units of the calm daily volatility x root 3
 CHANCE_ABOVE_FLOOR = 90                   # the low edge holds 9 days in 10 by construction (102.1)
 CHANCE_HIGHER = 60                        # 3-day close higher, 2018-2026: 59.6% of 2,317 days (102.1, 111.2)
-# Ended the next week lower, and the record's chance of reaching the level the line names (100.3)
-WEEK_RECORD = {"SELLERS": (46, "drop", 25), "BUYERS": (29, "rise", 30), "CROWDED": (42, "drop", 23)}
-TYPICAL_LOWER = 38                        # every week (100.3)
+# Ended the next week lower, and the record's chance of reaching the level the line names (100.3), on production's
+# own fetch of tgju with its true dates (SP_D_HANDOFF.md 120.1, 124)
+WEEK_RECORD = {"SELLERS": (48, "drop", 23), "BUYERS": (35, "rise", 30), "CROWDED": (39, "drop", 19)}
+TYPICAL_LOWER = 41                        # every week (100.3, corrected as above)
 TRAIL, MIN_TRAIL = 52, 26                 # the weeks a week's power is ranked in, as research/rd_fund_week_classes.py
 MIN_SESSIONS = 3                          # the zones were registered on weeks of 3 sessions or more (98.2, 105.4)
 SELLERS_BELOW, BUYERS_BELOW = 40, 80      # the zones' ranks (98.2)
