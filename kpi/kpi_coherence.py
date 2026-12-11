@@ -1524,7 +1524,7 @@ class KPICoherence(unittest.TestCase):
         down_text = build_message("database", "down", changes[0][2], t[1], config=config)
         self.assertIn("The database is out of reach since 21 Mehr, 21:00 (its free monthly limit).", down_text)
         self.assertIn("Working: UPDATE, DIRECTION, NIGHT, ANALYZE.", down_text)
-        self.assertIn("Paused: the gold funds' week and the room in NIGHT and ANALYZE (they read unknown).", down_text)
+        self.assertIn('Paused: the GOLD FUNDS and THE ROOM blocks in NIGHT and ANALYZE (they show "Unknown tonight").', down_text)
         self.assertIn("Expected back: 10 Aban.", down_text)
         for parked in ("BUY signals", "the discount push", "the room's report"):
             self.assertNotIn(parked, down_text, "a part the owner parked, or a message another replaced, is never named")
@@ -1545,7 +1545,7 @@ class KPICoherence(unittest.TestCase):
         self.assertIn("World gold has not updated since 17:00; its last price is used.",
                       build_message("world gold", "down", world, t[2]))
         few = {"since": t[1].isoformat(), "was_since": None, "count": 2, "total": 11}
-        self.assertIn("Only 2 of 11 platforms answered since 17:00; the where-to-buy list needs three.",
+        self.assertIn("The where-to-buy list is paused: only 2 of 11 platforms answered since 17:00 (it needs three).",
                       build_message("platforms", "down", few, t[2]))
         self.assertEqual(status_line({}, t[0]), "Service: all working.")
         self.assertEqual(status_line({"database": {"ok": False, "since": held_since.isoformat()}}, t[1]),
@@ -3038,7 +3038,7 @@ class KPICoherence(unittest.TestCase):
         for parked in ("BUY signals", "the discount push", "the room's report", "the 21:00 chart"):
             self.assertNotIn(parked, today, parked)
         back_text = build_message("database", "back", {"since": t[2].isoformat(), "was_since": t[0].isoformat()}, t[2], config=config)
-        self.assertIn("The gold funds' week and the room in NIGHT and ANALYZE work again.", back_text)
+        self.assertIn("The GOLD FUNDS and THE ROOM blocks in NIGHT and ANALYZE work again.", back_text)
         self.assertNotIn("the push", back_text)
         old_world = dict(config, nightly={"send": False})
         self.assertIn("Working: UPDATE, DIRECTION, the 21:00 chart.", build_message("database", "down", record, t[2], config=old_world))
@@ -3050,6 +3050,7 @@ class KPICoherence(unittest.TestCase):
         message's own view with no database session at all and see it."""
         import main
         from alerts import telegram_nightly as tn
+        from alerts.telegram_service import build_message
         from analysis import lens
         now = datetime(2026, 12, 12, 17, 31)
         market = {"ref_date": "2026-12-11", "price": 258_800_000.0, "world": 3713.89, "usd": 2_909_000.0, "tether": 2_990_000.0,
@@ -3072,7 +3073,12 @@ class KPICoherence(unittest.TestCase):
         self.assertIn("<b>NOW</b>", text)
         self.assertIn("<b>NEXT 3 DAYS</b>", text)
         self.assertIn("<b>GOLD FUNDS</b>", text)
-        self.assertIn("Unknown tonight", text, "the funds' week and the room say unknown, as the notice says")
+        for header in ("<b>GOLD FUNDS</b>", "<b>THE ROOM</b>"):
+            block = text[text.index(header):]
+            block = block[:block.index("\n\n")] if "\n\n" in block else block
+            self.assertIn("Unknown tonight", block, f"{header} shows what the notice says it shows")
+        self.assertNotIn("&", "".join(build_message("database", "down", {"since": now.isoformat()}, now, config={"nightly": {"send": True}}).split()),
+                         "no bare HTML character in the notice")
 
 if __name__ == "__main__":
     print("=" * 55)

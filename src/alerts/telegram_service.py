@@ -47,7 +47,7 @@ def _database_parts(config, mirror_built):
     buy = bool((config.get("email") or {}).get("send_alerts")) and not mirror_built
     if night:
         working = ["UPDATE", "DIRECTION", "NIGHT", "ANALYZE"]
-        paused = [("the gold funds' week and the room in NIGHT and ANALYZE", "they read unknown")]
+        paused = [("the GOLD FUNDS and THE ROOM blocks in NIGHT and ANALYZE", 'they show "Unknown tonight"')]
     else:
         working = ["UPDATE", "DIRECTION", "the 21:00 chart"]
         paused = [("ANALYZE", None), ("the room's report", None)]
@@ -131,8 +131,8 @@ def build_message(name, change, record, now, kept=None, left=None, mirror_built=
         start = datetime.fromisoformat(record["was_since"]) if record.get("was_since") else since
         lines.append(f"The data collector in Iran is working again, {_after(start, now)}.")
     elif name == "platforms" and change == "down":
-        lines.append(f"Only {record.get('count', 0)} of {record.get('total', 0)} platforms answered since "
-                     f"{_at(since, now)}; the where-to-buy list needs three.")
+        lines.append(f"The where-to-buy list is paused: only {record.get('count', 0)} of {record.get('total', 0)} "
+                     f"platforms answered since {_at(since, now)} (it needs three).")
     else:
         start = datetime.fromisoformat(record["was_since"]) if record.get("was_since") else since
         lines.append(f"The where-to-buy list has its platforms again: {record.get('count', 0)} of "
