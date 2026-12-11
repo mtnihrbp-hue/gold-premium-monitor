@@ -11603,3 +11603,30 @@ R&D, 70 nights from 09-29 to 12-10 (printed % minus same-series %, absolute):
   Neon is out of reach. NIGHT's chart draws the mark without the claim.
 - **Held for the owner** (a locked caption against a measured result). My recommendation is (c): drop the parenthesis,
   and the mark keeps describing.
+
+### 128.6 UPDATE in the claims register (R&D, RD_DATA_MAP 9.2, 0cfb519): two items for the owner
+
+**UPDATE is mostly data.** Its MARKET table compares stored readings with stored readings, on the same series, unlike
+NIGHT's NOW. It carries no BUY, WAIT or SELL. "Deep discount if X%" moves with the stale mornings, which the owner's
+drop at read time already covers (ecb4e9a).
+
+**1. The reader's own reading can carry yesterday's dollar.** The drop fixes the pools, not the reading shown:
+
+| Measure | Value |
+|---|---|
+| Discount's error on a stale reading (223 readings), median | +0.04 pp |
+| 10th / 90th percentile | −0.55 / +0.66 pp |
+| Largest | −2.24 pp |
+| Share off by more than 0.25 pp | 47% |
+| UPDATE answers that were stale | 11 of 176 (9 of the 39 asked before 11:00), up to +0.88 pp |
+
+- A stale reading's own "Bigger than" moves by up to 25 points once re-priced.
+- "vs Today" starts from the 06:00 reading on 70 of 72 days, so on such a day it includes the dollar catching up.
+- `confirmation.py` already knows when the dollar is today's.
+- My recommendation: one line in UPDATE before 13:00, while the dollar is still yesterday's (wording through Groq and the
+  owner). It is a new line in a locked layout, so it is held for the owner.
+
+**2. The move label.** "a large move" starts at the 50th percentile and "unusually large" at the 80th
+(`bubble_position.LARGE_MOVE_PERCENTILE`, `UNUSUAL_MOVE_PERCENTILE`). On 1,223 hourly changes: 50% normal, 28% large,
+22% unusual. Half of all moves are called large by construction, and the dollar catching up is labelled at the same rate
+(23 of 44). My recommendation: 80 / 95. It changes locked words' meaning, so it is held for the owner.
