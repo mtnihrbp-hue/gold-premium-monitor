@@ -239,8 +239,8 @@ chain writes (`calm_forecasts*.json`, `fall_risk.json`) stays in `research/data/
 
 ### 2.3 Forward test v3, the specification (draft, 2026-12-11; nothing built)
 
-**Status.** Accepted in substance by the main session (2026-12-11), with the size of each mark added below; for the
-owner. `engine_today.py`, `forward-test.yml` and `forward-ledger`
+**Status.** **Final, frozen 2026-12-11** (the owner's decisions through the main session). Engineering builds from
+this section. `engine_today.py`, `forward-test.yml` and `forward-ledger`
 are untouched until it is approved.
 
 **Selection on aligned data** (2.2 and `research/data/rd_dm/e12_{old,prod}.txt`). Every registered rule was re-run
@@ -361,13 +361,18 @@ How often a forecast with no skill passes, on the same forward windows.
 - No R3 mark has size at most 10% and power of 50% or more within 36 months. If R3 is as good as its past, it is a
   coin flip at best whether a fair mark confirms it.
 
-**Proposed judging dates.** They are counted from v3's first ledger line.
-- **V3-E1:** X's error 5% below H's, judged at **18 months** (size 4%, power 89%). At 12 months: size 8%, power 86%.
-- **V3-R3:** Brier skill +2% or more against M0 **and** luck at most 5% within the window, judged at **24 months**
-  (size 8%, power 49%).
-  - E-5's +5% bar alone is reported but not judged.
-  - The stricter choice, size at most 5%, is +10% and luck at 24 months (power 26%).
-  - The choice between them is the owner's.
+**The marks, frozen 2026-12-11** (the owner's decision, option (a), through the main session). They are judged once,
+counted from v3's first ledger line, on the days whose outcome has closed by then:
+- **V3-E1:** X's squared error on the log realised volatility 5% or more below H's, judged at **18 months**. Its
+  size is 4% (both no-skill forecasts at most 4%) and its power 89%.
+- **V3-R3:** R3's Brier skill against M0 of **+2% or more AND luck at most 5%** within the window (its own circular
+  shifts of R3 against the outcomes, all more than 41 trading days from zero), judged at **24 months**. Its size is
+  6-8% and its power 49%.
+- **Reported, not judged:**
+  - E-5's +5% bar alone;
+  - X against P;
+  - the coverage of both bands.
+- **Not chosen:** +10% with luck (size at most 5%, power 26%).
 
 **v2.** Nothing argues against stopping it when v3 starts.
 - v2's last line (2026-12-10) is in state "gold", so no position is left open.
