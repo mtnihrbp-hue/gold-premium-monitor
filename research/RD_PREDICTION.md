@@ -421,8 +421,9 @@ The power of E-12's rule, as the share of 100 simulations that pass:
      AND observed_at >= '2026-12-10 00:00' AND observed_at < '2027-01-15 20:30' ORDER BY observed_at;
   ```
   - The fourth query returns the tgju ticks, one row per symbol per day, saved from 23:30 Tehran (the main session,
-    2026-12-11). Its end runs one day later than the other three, so that the 01-14 save, made after 01-15 00:00
-    Tehran, is included. They are a cross-check only.
+    2026-12-11). 23:30 Tehran is 20:00 UTC, so 01-14's save falls inside the usual bound with 30 minutes to spare.
+    The end is set one day later so that a save stamped after midnight still counts; rows for days after 01-14 are
+    ignored. The ticks are a cross-check only.
 - Exchange Tether minutes, fetched here directly.
 - The funds' tape through `rd_of`, for c6.
 - HistData's December, as a cross-check only.
