@@ -11189,3 +11189,22 @@ big prints, absorption), measured on the only tape this market has (the gold fun
 eight years), does not forecast 18K's next 3 days or next week. Whatever it holds stays inside the funds' sessions. R24 on
 Ayyar is the one out-of-sample lead, and Tala does not confirm it. Nothing goes to production. Next is Track E, the
 intraday prediction, registered and reviewed by me before any run.
+
+## 123. The merged batch's first checks; option A built; the actions' runtime (2026-12-11)
+
+- **The 06:00 run of 12-11** (48698661109, on a08b3fd): success under `permissions: contents: read`; every step passed.
+  **The forward test** (48699157848): success; the ledger's line for 12-10 at 8042a34 (calm_daily_vol 0.01415, R3 0.119, R10
+  0.582, gold, hold). The calm repair changes training from about 12-16, so its effect is to be read in the lines of 12-16 and
+  12-17, written the mornings of 12-17 and 12-18. Checked by me on GitHub.
+- **Option A of the funds' line** is built by the engineering assistant: `sp-de-eng-fundsA` (cbd5b2c), local in `gpm-eng`, a
+  fast-forward of `sp-de` 69d63c3; KPI 32/32, unit 22/22, compile OK. A closed week prints its description (NOW_WORDS) with no
+  rate; `WEEK_RECORD`, `TYPICAL_LOWER` and `funds_line` are gone; the note says "since 2018" only; no new `funds_week` rows
+  (those already written are still scored). Reviewed by me. It removes words and adds none, so no second-AI review is needed.
+  Waits for the owner's word, then v1.52safe and the merge. A reader point, not changed (the layout is locked): tonight the
+  description "selling no more than usual" (the tickets' ratio, ranked) stands under "individuals took out 2,221B" (the money).
+- **The first archived NIGHT:** the engineering session's read of Neon was refused by its permission check. It did not work
+  around it and told the owner. I check the 21:00 run's log line instead (`NIGHTLY: the message kept (N characters, chart M
+  bytes)`); a direct read of the row waits for the owner.
+- **The actions' runtime:** they run on Node 20, which GitHub now forces to Node 24. The first Node 24 releases are
+  checkout v5, setup-python v6 and cache v5. Not checked: whether cache v5 restores entries saved by v4, which `state.json` and
+  the spool depend on. Registered, no change.

@@ -681,13 +681,14 @@
   },
   "latest_safe_tag": "v1.51safe (1044dbe, main before the engineering batch, 2026-12-10)",
   "open_items_sp_d_115": [
-    "For the owner (SP_D_HANDOFF.md 119.6): the funds' line A/B/C tonight; a stop rule for the direction research; Eb-5 first; RSS news parked or kept; the research data in the D: backup; the forward test's pass mark",
-    "To check: the 06:00 run of 2026-12-11 under the read-only token; the forward test's next line with the calm repair; the first archived NIGHT at 21:00 (SP_D_HANDOFF.md 118.1)",
-    "R&D: tgju's Iranian dailies dated a day early 2018-2025-07; recheck of the funds' line rates first, then H3, Track D, the order-flow analysis (118.3)",
+    "For the owner (SP_D_HANDOFF.md 119.6, 120.3, 121.2, 123): the funds' line, option A ready on sp-de-eng-fundsA (cbd5b2c, local in gpm-eng, a fast-forward of sp-de), merge with v1.52safe on the owner's word; the flag 15/20 vs 48; the wedge unmarked; forward test v2 as a record; a stop rule for the direction research; Eb-5 first; RSS news parked or kept; the research data in the D: backup; the forward test's pass mark; a daily save of tgju's ticks on this workstation",
+    "To check: the first archived NIGHT at 21:00 on 2026-12-11 (from the run's log line 'NIGHTLY: the message kept'); the forward test's lines of 12-16 and 12-17, written the mornings of 12-17 and 12-18, for the calm repair's effect (123). Done: the 06:00 run of 12-11 under the read-only token and the forward test's line of 12-10 (123)",
+    "R&D done: the reruns on aligned dates (120), Track D's data map (121), L1 registered (121.3), the order flow on the verified record (122). Next: Track E, the intraday prediction, registered and reviewed before any run",
     "R&D in progress by the assistant (worktree gpm-rd-orderflow, branch rd-orderflow, local): Track A order flow, the POC and AMD; Track B a 3-day and weekly chance that varies and is calibrated, and the fall risk as a probability (SP_D_HANDOFF.md 115.3). The main session collects and reports",
     "R&D Track C: a 3-hour prediction and the news wing, explored and reported (116.2)",
     "Mine, no new words: the fixes of 111.6 (retry and a true sent, late scoring, the scoring test, permissions, README and memory lines, CI on sp-*, the 0.05 literals, send_alerts default false); the forward test's fixed income (ends 2026-10-13); Eb-1's harness, then Eb-5 at the owner's -35%",
     "Parked by the owner: the fee table and UPDATE as WHERE (Ea-6); the deep-discount push stays off (A); the BUY alert; A1/A2",
+    "Registered, no change: the workflows' actions run on Node 20 and GitHub forces Node 24; first Node 24 releases checkout v5, setup-python v6, cache v5. Unchecked: whether cache v5 restores entries saved by v4 (state.json, the spool). Not to be bumped without that check and review (123)",
     "Promised, not done: none"
   ],
   "agents": "PROJECT_OPERATIONS.md 20: the main session in charge; the R&D assistant (gpm-rd-orderflow, rd-orderflow) and the engineering assistant (gpm-eng, sp-de-eng) under it"
