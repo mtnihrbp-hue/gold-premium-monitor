@@ -415,9 +415,14 @@ The power of E-12's rule, as the share of 100 simulations that pass:
     FROM iran_node_readings
    WHERE status = 'OK' AND source = 'wallgold' AND instrument = 'WALLGOLD_18K'
      AND observed_at >= '2026-12-10 00:00' AND observed_at < '2027-01-14 20:30' ORDER BY observed_at;
+  SELECT source, instrument, observed_at, detail, payload
+    FROM iran_node_readings
+   WHERE source = 'tgju_ticks' AND instrument IN ('geram18', 'price_dollar_rl', 'crypto-tether-irr', 'ons')
+     AND observed_at >= '2026-12-10 00:00' AND observed_at < '2027-01-15 20:30' ORDER BY observed_at;
   ```
-  - The tgju ticks for the cross-check come as the phone stores them: their files, or their rows under the source the
-    engineering assistant gives them.
+  - The fourth query returns the tgju ticks, one row per symbol per day, saved from 23:30 Tehran (the main session,
+    2026-12-11). Its end runs one day later than the other three, so that the 01-14 save, made after 01-15 00:00
+    Tehran, is included. They are a cross-check only.
 - Exchange Tether minutes, fetched here directly.
 - The funds' tape through `rd_of`, for c6.
 - HistData's December, as a cross-check only.
