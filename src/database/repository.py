@@ -1681,18 +1681,28 @@ def save_nightly_message(session, local_date, sent_at, accepted, text, telegram_
     return True
 
 
-def last_scheduled_reading(session, day):
+def last_scheduled_reading(session, day, require=None):
     """The last scheduled reading of Tehran day `day`: when it was taken (UTC), its fair price, the world gold and the
     dollar it stored (the dollar as stored, in Tomans), and the price of each platform it stored with a price.
-    None when that day has no scheduled reading. Only the columns used (Neon's transfer cap)."""
+    With `require` (a platform name), the last reading of the day that carries a price for it, since a platform
+    deferred at the day's last reading is a reading without it, not a day without it; only when none does, the day's
+    last reading, without that price. None when that day has no scheduled reading. Only the columns used (Neon's
+    transfer cap)."""
     from timeutil import TEHRAN_UTC_OFFSET
 
     start = datetime(day.year, day.month, day.day) - TEHRAN_UTC_OFFSET
-    snap = (session.query(MarketSnapshot.id, MarketSnapshot.timestamp, MarketSnapshot.fair_price,
-                          MarketSnapshot.world_gold_usd, MarketSnapshot.usd_irr)
-            .filter(MarketSnapshot.collection_mode == "scheduled", MarketSnapshot.timestamp >= start,
-                    MarketSnapshot.timestamp < start + timedelta(days=1))
-            .order_by(MarketSnapshot.timestamp.desc()).first())
+    columns = (MarketSnapshot.id, MarketSnapshot.timestamp, MarketSnapshot.fair_price,
+               MarketSnapshot.world_gold_usd, MarketSnapshot.usd_irr)
+    that_day = (MarketSnapshot.collection_mode == "scheduled", MarketSnapshot.timestamp >= start,
+                MarketSnapshot.timestamp < start + timedelta(days=1))
+    snap = None
+    if require:
+        carries = (session.query(PlatformPrice.id).filter(
+            PlatformPrice.snapshot_id == MarketSnapshot.id, PlatformPrice.platform_name == require,
+            PlatformPrice.price_irr > 0).exists())
+        snap = session.query(*columns).filter(*that_day, carries).order_by(MarketSnapshot.timestamp.desc()).first()
+    if snap is None:
+        snap = session.query(*columns).filter(*that_day).order_by(MarketSnapshot.timestamp.desc()).first()
     if snap is None:
         return None
     prices = (session.query(PlatformPrice.platform_name, PlatformPrice.price_irr)
@@ -1705,9 +1715,9 @@ def last_scheduled_reading(session, day):
 
 def index_gap_on(session, day, index_name):
     """The gap on the index platform at the last scheduled reading of Tehran day `day`, in the sign of
-    bubble_position.signed_gap; None when that day has no such reading, or that reading has no index price. It reads
-    the same row as `last_scheduled_reading`, which NOW's reference uses (SP_D_HANDOFF.md 128)."""
-    reading = last_scheduled_reading(session, day)
+    bubble_position.signed_gap; None when that day has no such reading. It reads the same row as NOW's reference
+    (`last_scheduled_reading` with the same `require`, SP_D_HANDOFF.md 128)."""
+    reading = last_scheduled_reading(session, day, require=index_name)
     price = ((reading or {}).get("prices") or {}).get(index_name)
     if not price or not reading["fair"]:
         return None

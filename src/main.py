@@ -1608,7 +1608,8 @@ def _stored_reference(day):
     if session is None:
         return None
     try:
-        return lens.reference_from(last_scheduled_reading(session, day), day, live_gold_price, INDEX_PLATFORM)
+        return lens.reference_from(last_scheduled_reading(session, day, require=INDEX_PLATFORM), day, live_gold_price,
+                                   INDEX_PLATFORM)
     except Exception as e:  # noqa: BLE001 -- NOW falls back to tgju's close, and says so
         print(f"NIGHTLY: the stored reference not read: {str(e).strip().splitlines()[0][:160]}")
         session.rollback()

@@ -2843,10 +2843,24 @@ class KPICoherence(unittest.TestCase):
         self.assertEqual(ref["price"], live_gold_price({"a": {"status": "OK", "price": 190.0}, "b": {"status": "OK", "price": 191.0}}))
         self.assertIsNone(repo.last_scheduled_reading(session, date(2026, 12, 9)))
         session.close()
-        # a last reading without the index price has no discount: not the earlier reading's
+        # the day's last reading has no WallGold (deferred as a repeat): the last one that has it, for all four figures
         session = self._now_session([(day(9), 100.0, 3700.0, 290000.0, {"WallGold": 90.0, "Milli": 91.0}),
+                                     (day(16, 31), 150.0, 3710.0, 291000.0, {"WallGold": 141.0, "Milli": 142.0}),
                                      (day(17, 31), 200.0, 3724.6, 293200.0, {"Milli": 191.0})])
-        reading = repo.last_scheduled_reading(session, date(2026, 12, 10))
+        reading = repo.last_scheduled_reading(session, date(2026, 12, 10), require="WallGold")
+        self.assertEqual((reading["at"], reading["fair"], reading["world"], reading["usd"]), (day(16, 31), 150.0, 3710.0, 291000.0))
+        ref = lens.reference_from(reading, date(2026, 12, 10), live_gold_price, "WallGold")
+        self.assertAlmostEqual(ref["index_gap"], (141.0 / 150.0 - 1) * 100)
+        self.assertAlmostEqual(repo.index_gap_on(session, date(2026, 12, 10), "WallGold"), ref["index_gap"])
+        self.assertEqual((ref["price"], ref["world"], ref["usd"]),
+                         (live_gold_price({"a": {"status": "OK", "price": 141.0}, "b": {"status": "OK", "price": 142.0}}),
+                          3710.0, 2910000.0))
+        session.close()
+        # no reading of the day has it: the day's last reading, with no discount
+        session = self._now_session([(day(9), 100.0, 3700.0, 290000.0, {"Milli": 91.0}),
+                                     (day(17, 31), 200.0, 3724.6, 293200.0, {"Milli": 191.0})])
+        reading = repo.last_scheduled_reading(session, date(2026, 12, 10), require="WallGold")
+        self.assertEqual(reading["at"], day(17, 31))
         self.assertIsNone(repo.index_gap_on(session, date(2026, 12, 10), "WallGold"))
         self.assertIsNone(lens.reference_from(reading, date(2026, 12, 10), live_gold_price, "WallGold")["index_gap"])
         # a reading missing the world gold, the dollar or every price is no reference: never part reading, part tgju
@@ -2855,6 +2869,7 @@ class KPICoherence(unittest.TestCase):
         session.close()
         body = inspect.getsource(main._nightly_view)
         self.assertIn("_stored_reference(today - timedelta(days=1))", body)
+        self.assertIn("require=INDEX_PLATFORM", inspect.getsource(main._stored_reference))
         self.assertIn('then = reference["index_gap"]', body)
         self.assertIn("reference=reference", body)
 
