@@ -11236,3 +11236,153 @@ nightly task should sit under termux and the phone not here".
   (source `tgju_ticks`; NEON MIGRATION REQUIRED = NO), a .json.gz copy kept on the phone. Built by the engineering
   assistant, installed by the owner on the phone. Measured gz sizes for 2026-12-10: 18K 16 KB, the dollar 46 KB, Tether
   33 KB, world gold 3 KB a day.
+
+## 125. The decision map: the crossroads, the contradictions that stand now, and the drift (2026-12-11)
+
+The owner: "map all those decisions and find possible contradictions that exist now and may hamper the performance of the
+system. where are we drifted now? even against a benchmark system." Built by me from:
+- the authority documents: 236 decision statements extracted from CLAUDE.md, PROJECT_MEMORY, both handoffs,
+  LESSONS_LEARNED, OPERATIONS and the skills;
+- the code;
+- one read of Neon.
+Measured figures are marked as such; everything else cites its section.
+
+### 125.1 The crossroads that shape the system now
+
+| Area | Decision | When | State |
+|---|---|---|---|
+| Valuation | one deep-discount number, one pool, every surface | 09-21 | live |
+| Data | stale quotes deferred; a signal's checks fail closed | 09-29, 10-02 | live |
+| Data | the galleries' prices shown apart: in no discount, record, push or BUY confirmation | 10-29 | live, except the stored premium (125.2 #4) |
+| Valuation | WallGold alone as the index ("no, just wallgold") | 11-08 | live |
+| Decision | `final_decision` the sole BUY/SELL authority | SP-A | in CLAUDE.md; muted since 10-18 |
+| Decision | a decision table to replace the engine (39.6) | proposed 10-16 | open for 8 weeks |
+| Alerts | the BUY alert parked; the deep-discount push parked, stays off (12-10, A), fails closed | 10-18, 11-08 | parked |
+| Decision | the PAPER room, eight members; its trades pushed | SP-D 27, 33 | live |
+| Wing | the Analysis Wing "rethought, not retired" | 10-16 | core still runs; no rethink |
+| Surfaces | recap parked; pulse; LENS; NIGHT locked; vocabulary locked | 10-15 to 11-10 | live |
+| Surfaces | NIGHT's 3-day chance flat 60%; the funds' line B; the pattern record on aligned dates | 12-10, 12-11 | live |
+| Research | base = production's tgju fetch on true dates; pre-registration; stop rule 2027-01-15 | 12-11 | live |
+| Forward test | E-8 (v2) → v3 (E-1b, R3, hold gold) | 12-11 | v3 specified; its size being measured |
+| Ops | safe tag before a merge; secrets in `production`; Telegram only; the agents; Neon through me | 10-03 to 12-11 | live |
+
+### 125.2 Contradictions that stand now, by harm
+
+1. **The decision layer: the rule that defines the system no longer describes it.**
+   - CLAUDE.md makes `final_decision` the sole BUY/SELL authority.
+   - Its BUY candidates did not pick better moments: +0.64% against +0.67% from any reading (39.3).
+   - SELL has no measured basis (38).
+   - The alert has been muted since 10-18, and its replacement (39.6) has waited since 10-16.
+   - What a reader acts on comes from components that are not the authority: the room's trade pushes, Direction's
+     "buy now or wait", and NIGHT's past rates.
+   - Every direction test since (Tracks A-C, the order flow 122, E-8 120) finds direction unforecastable from the data
+     held. The forecastable parts are the size of the move (the 3-day band, E-1) and the fall risk (R3).
+   - **High harm, purpose-level.**
+2. **Readers see claims not rechecked on aligned dates.**
+   - RD_DATA_MAP 2 lists these as built on the shifted dailies, and none has been re-run:
+     - the room's quant fit and drafts (`rd_quant`, `render_room_drafts`);
+     - Direction's waiting facts (`rd_when_scenarios`);
+     - the money-flow spikes (`rd_flow_spikes`).
+   - The room's trades are pushed live.
+   - The same offset erased E-8's edge and the funds' zone's verdict.
+   - **High harm.**
+3. **No register ties a printed number to its verdict and its data version.**
+   - tgju's offset sat under every check from the first row to 2025-08. A data map found it, not a test.
+   - `kpi_coherence` checks modules against each other, not claims against the research that produced them.
+   - **Structural.**
+4. **The stored premium still takes the galleries' prices.**
+   - `main.py:2155` takes `find_lowest_market_price(markets)` over every platform, so the 10-29 rule never reached
+     `market_snapshots.premium_percent`.
+   - That field feeds the engine's valuation leg, `analysis_snapshots` and `outcome_evaluations`.
+   - Measured (Neon, read only):
+     - since 11-08, a gallery was the cheapest on 14 of 582 readings: the premium 0.13 pp deeper on average, at most
+       0.39 pp;
+     - since 08-01, on 83 of 1,842 readings: 0.30 pp on average, at most 2.26 pp.
+   - **Low harm now**, since the engine is muted, but it is the engine's record.
+   - Fixing it changes a stored definition, which is the owner's call (CLAUDE.md, the valuation basis).
+5. **Readings known to be mispriced stay in the pools.**
+   - Morning readings before about 11:00 can carry yesterday's dollar (open since `SP_C_HANDOFF.md` 34.3, "research
+     first").
+   - They enter the valuation rank and the deep-discount pool.
+   - They drove the two SELL candidates of 11-24/25 (113.4).
+   - **Medium harm:** the deep-discount level is shown on UPDATE and ANALYZE.
+6. **The Analysis Wing's core runs for nothing a reader sees.**
+   - The snapshots and the outcome evaluations evaluate a muted engine. The outcome backfill is the run's longest stage.
+   - `high_impact_count` is always 0, and the news LLM path has never run.
+   - "Rethought, not retired" has had no rethink in eight weeks.
+   - **Medium harm:** run time, Neon storage and transfer, upkeep.
+7. **News.**
+   - The owner judged the news wing worthless; Track C measured its labels degenerate; RSS feeds nothing (being
+     parked).
+   - Yet NIGHT prints THE EVENT block every night, from the Telegram lens and a Groq pick.
+   - **Medium harm:** the reader's trust. Tonight's three-way review judges the block.
+8. **The authority document lags.**
+   - PROJECT_MEMORY's surfaces table is headed "state on 2026-10-16".
+   - The push row still says "parked until Neon returns".
+   - The room's alert at 3 of 8 has been "agreed, not built" for eight weeks.
+   - 39.6 is still on the open list.
+   - A recovery after a lost laptop reads that file first. **Mine to fix.**
+9. **The backup is on the same disk.**
+   - D: is a partition of disk 0, the laptop's one SSD (measured).
+   - The copy guards against deletion, not against losing the disk or the laptop.
+   - The research data (1.8 GB, including the verified TSETMC tape) has one physical copy.
+   - The owner accepted its loss (116.4). An external copy costs a USB drive.
+10. **Collection from abroad.**
+    - Production reads the Iranian platforms from a runner abroad, sees stale CDN copies, and needs the deferral
+      machinery.
+    - The phone in Iran sees the live price: its readings and production's accepted ones agree to a median of
+      0.000-0.004% (121).
+    - Not a contradiction, but the largest architectural lever left (125.4 #7).
+
+### 125.3 The drift
+
+**Against the charter.**
+- The charter centres a deterministic BUY/WAIT/SELL authority.
+- The evidence since SP-D 10 says direction is not forecastable from the data held, and that range and fall risk are.
+- The surfaces drifted toward description and past rates, which is where the evidence points. The charter and the
+  architecture did not follow.
+- So the drift is not in the messages: the definition of DECISION was never updated to the evidence.
+
+**Against a benchmark.** The benchmark is the model-risk practice banks apply to any model that informs a decision (the
+US Federal Reserve's SR 11-7): an inventory, validation, monitoring, and use within validated capability.
+
+| Benchmark | Here | Gap |
+|---|---|---|
+| An inventory of every model and rule in use: purpose, data, validation status | spread over 11,000 lines of handoff | none kept (#3) |
+| Data versioned, point-in-time, with provenance | live data strong (deferral, fail-closed, UTC); research data misdated for years; tgju revises past closes (291) | research data versions |
+| Independent validation and challenge | since 12-10: registration, test counts, the R&D assistant, a second model, my checks | old selections not re-validated (#2) |
+| Ongoing monitoring and outcomes | `nightly_forecasts`, the forward test, `kpi_coherence`, the health check | nothing fires when a verdict's data changes (#3) |
+| Use within validated capability | a direction authority without an edge; the room pushes trades | the central gap (#1, #2) |
+| Operations | safe tags, the `production` environment, CI, the spool, the mirror | one disk for the data (#9); one phone in Iran (#10) |
+
+**Ahead of the benchmark:**
+- fail-closed signals;
+- the cross-module coherence suite, with its register of accepted divergences;
+- the stale-quote deferral;
+- the rule that the number a reader sees is the number the system acts on.
+
+### 125.4 Decisions for the owner
+
+1. **The decision layer.**
+   - Proposal: redefine DECISION as range and risk (the 3-day band, R3's fall risk, the discount's rank), and retire the
+     direction BUY/SELL authority until something passes. This changes CLAUDE.md.
+   - Recommended: decide on 2027-01-15 with Track E's result. I draft the change before then.
+2. **Recheck the room and Direction's waiting facts on aligned dates before Track E.**
+   - Recommended: yes, as R&D's next task, since the room pushes live.
+3. **A claims register.**
+   - It lists each printed figure with its constant, its script, its data version, its verdict and that verdict's
+     date.
+   - A KPI fails when a source changes after a verdict.
+   - Recommended: yes (engineering).
+4. **The galleries out of the stored premium** (`gram_markets` at `main.py:2155`, with a coherence test).
+   - Recommended: yes.
+5. **Morning readings.**
+   - Measure their effect on the pools, then exclude readings that lack the day's dollar.
+   - Recommended: measure first (R&D).
+6. **The Analysis Wing's core.**
+   - Stop the outcome backfill until #1 is decided.
+   - Recommended: yes.
+7. **The phone as a second collector for the Iranian platforms.**
+   - A cross-check first; primary only if it holds. After the tick save.
+   - Recommended: yes, as a study.
+8. **An external copy of the research data.** The owner's call.
