@@ -11208,3 +11208,31 @@ intraday prediction, registered and reviewed by me before any run.
 - **The actions' runtime:** they run on Node 20, which GitHub now forces to Node 24. The first Node 24 releases are
   checkout v5, setup-python v6 and cache v5. Not checked: whether cache v5 restores entries saved by v4, which `state.json` and
   the spool depend on. Registered, no change.
+
+## 124. The owner's answers of 2026-12-11
+
+The owner, verbatim: "1-B, Merge / 2-Agreed / 3-Agreed / 4-by when we can get somewhere on this / 5-Yes", "ok on the flag
+correction", "wedge is all your decision", "start a corrected version", "the forward test ought to be corrected now", "the
+nightly task should sit under termux and the phone not here".
+
+- **The funds' line: B, the corrected figures, merged with v1.52safe.** From production's fetch on true dates
+  (`recheck_funds.txt`, the closed week): sellers 48% lower, 23% to the low edge; buyers 35% lower, 30% to the high edge;
+  crowded 39% lower, 19% to the low edge; every week 41%. My recommendation was A (the zone's weekly verdict is
+  describes-only, 120.1); the owner chose B, accurate past rates labeled as such. Option A's branch is not used.
+- **The pattern record corrected whole, not the flag alone** (the CLEANED column of `pattern_record.txt`, same data and
+  method): FLAG (15, 20, 48), RANGE BREAKOUT (29, 39, 71), RANGE BREAKDOWN (13, 24, 44), DOUBLE BOTTOM (19, 24, 69), DOUBLE
+  TOP (2, 11, 33), RISING WEDGE (3, 37, 7), FALLING WEDGE (4, 16, 39). Rated: the flag only, as before.
+- **The rising wedge stays undrawn** (the owner's delegation; my decision): its corrected lift is about +1 point and turns
+  on one case. It is an explicit exclusion in the drawing rule, not a stale figure.
+- **The forward test: a corrected v3, now.** The R&D assistant specifies it: the panel on true dates, the registered
+  selection re-run unchanged, frozen as only what passes on aligned data, each part with a pass mark that can fail without
+  trades (R3's Brier skill, E-1b's band). A position rule only if one passes; else hold gold. v2's lines are kept; v2 stops
+  writing when v3 starts. "By when": the probability that each pass mark is met after 6, 12, 18 and 24 months, measured on
+  past windows, before it is promised.
+- **119.6, yes to all:** the stop rule for the direction research, 2027-01-15, written into Track E's registration; the
+  order; RSS ingestion parked by a config switch (built unmerged, then reviewed); the research worktree's data added to the
+  D: backup (`claude-history-backup.cmd`, run once on 2026-12-11); the forward test's pass mark that can fail (in v3).
+- **tgju's daily tick save on the phone node, under Termux:** one INSERT per symbol per day into `iran_node_readings`
+  (source `tgju_ticks`; NEON MIGRATION REQUIRED = NO), a .json.gz copy kept on the phone. Built by the engineering
+  assistant, installed by the owner on the phone. Measured gz sizes for 2026-12-10: 18K 16 KB, the dollar 46 KB, Tether
+  33 KB, world gold 3 KB a day.
