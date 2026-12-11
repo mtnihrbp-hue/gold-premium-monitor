@@ -11161,3 +11161,31 @@ On the record it has already seen: +0.118 (luck 1.8%) over 2019-2026, but +0.216
 in 2023-2026. Past 52-week windows passed the mark only 31% of the time, so the test is weak: a fail will not disprove the
 lead, and a pass is modest evidence. My reading: the lead has faded in the recent years. It is held as a register entry
 and gates nothing. It costs nothing to keep, and it is not a priority.
+
+## 122. The order flow on the verified record: the funds' tape does not forecast 18K (2026-12-11)
+
+`research/RD_ORDERFLOW.md` 6.11 (0f093a1 on `rd-orderflow`). Run on the verified sessions only (Ayyar 1,978, 2018-06 to
+2026-12; Tala 2,210, 2017-06 to 2026-12), trades signed by the quote rule, 18K on production's dates. Each verdict is held
+to its registered mark. Checked by me against the output files (`q0_full.txt`, `h2_h4_prod.txt`).
+
+- **Q0, can the quote rule stand in for the true delta (bar 0.7):** Ayyar +0.699, Tala +0.705, so at the bar. 89.3% / 86.7%
+  of volume signed alike; by year +0.19 to +0.90 (2020: +0.49). Limit: the book changes within the trade's own second
+  for 95-100% of the volume, so the order inside that second is unknown.
+- **H2, delta, cumulative delta and the volume profile (mark: E-12's +2% in 2 of 3 periods):** all 12 rules describe only.
+  Daily skill -1.4% to +1.0%, weekly nothing above +2% in any period.
+- **H4, big prints, absorption, divergence:** all 10 describe only (-3.8% to +0.6%). Each weekly measure alone against M0:
+  none passes, the best +1.3%.
+- **The 19 funds' close-location delta** correlates +0.18 with the quote-rule delta: not a stand-in, not used.
+- **R24 (the fund's gap at 20 days, on the unseen span):** Ayyar +0.21, luck 1.2%, replicates (October +0.16, luck 8%);
+  Tala +0.08, luck 29%, weakens (October +0.29, luck 0%).
+- **R25 (the session's shape, real against shuffled):** the accumulate-manipulate-distribute (AMD) pattern and continuation
+  replicate on both funds; sweeps do not (3.2 / 2.9 points rarer than chance).
+- **Track B's b3 is empty:** no daily measure passed.
+- **The count:** 5 of 38 deciding rules pass or replicate, where chance alone gives about 2. None of the five forecasts 18K
+  beyond the base rate. R25 describes the funds' own sessions, and R24 is about the fund itself.
+
+**Conclusion.** The order-flow package the owner proposed (footprint, cumulative delta, the volume profile and its POC,
+big prints, absorption), measured on the only tape this market has (the gold funds' tape, every trade and the book over
+eight years), does not forecast 18K's next 3 days or next week. Whatever it holds stays inside the funds' sessions. R24 on
+Ayyar is the one out-of-sample lead, and Tala does not confirm it. Nothing goes to production. Next is Track E, the
+intraday prediction, registered and reviewed by me before any run.
