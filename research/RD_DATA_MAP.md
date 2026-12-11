@@ -149,7 +149,8 @@ where the data has not changed since.
   - buyer power: 5 days +0.05 → +0.05 (luck 22% → 24%); 20 days +0.07 → +0.10 (27% → 7%);
   - five-day inflow: 5 days +0.09 → +0.12 (11% → **4%**); 20 days +0.00 → +0.03.
   - Still small. The five-day inflow at 5 days now passes a 5% luck bar it failed before. It was not a registered
-    test, so it is a lead to register.
+    test, so it is a lead to register: **registered as L1, RD_ORDERFLOW.md 6.10**, judged on 2026-12-12 to 2027-12-11
+    only.
 
 **SP-D 10, "daily, no lag at all" (`rd_fair_lag_daily.py`).**
 - Today's fair-vs-18K gap against tomorrow's 18K move: **+0.01 → +0.05** (2014-2023), **+0.04 → +0.08** (2024-2026).

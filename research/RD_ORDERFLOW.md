@@ -734,6 +734,62 @@ production's fetch (`tgju_history.json`), so its production column is 6.6's:
 - **H3b:** describes only; every skill within ±0.2% (next row -0.1 / -0.1 / +0.1; 3 days higher +0.1 / -0.1 / +0.2;
   above the floor -0.0 / -0.1 / -0.1). H3a reads world gold only and is unchanged.
 
+### 6.10 Pre-registered before any test: the five-day inflow lead, L1 (2026-12-11)
+
+*At the main session's request (2026-12-11): written down before anything tests it. It counts only on data it has not
+seen.*
+
+**Where it came from.** The rerun of SP-D 15's smart money on aligned dates (RD_DATA_MAP 2.1).
+- The five-day inflow against 18K's next 5 days, after 18K's own moves: +0.12, luck 4%. It was 11% on tgju's labels.
+- It was not a registered test, so the figure is an observation, not a result.
+
+**What has been measured before registering** (`rd_dm_inflow5_power.py`, `research/data/rd_dm/inflow5_power.txt`).
+This is the whole record it has seen, 2019-01-01 to 2026-10-17, 1,208 fund sessions:
+
+| Span | After 18K's own moves | Luck |
+|---|---|---|
+| 2019-2026 | +0.118 | 1.8% (4% in the first run: the shift draws differ) |
+| 2019-2022 | +0.216 | 2.6% (370 sessions) |
+| 2023-2026 | **+0.063** | **37.2%** (838 sessions) |
+
+- **The lead sits in 2019-2022. In 2023-2026 it is not distinguishable from luck.**
+- Past windows of the judged length, starting every 20 sessions, on the same rule:
+
+| Window | Partial above 0 | Passing the mark below |
+|---|---|---|
+| 125 sessions (~25 weeks) | 73% | 27% |
+| 250 sessions (~50 weeks) | 81% | **31%** |
+| 500 sessions (~100 weeks) | 100% | 11% |
+
+- **So the test is weak.** Even if the past repeats, one year passes about one time in three. A fail will not disprove
+  the lead, and a pass is modest evidence. That is stated now, not after.
+
+**L1, the rule** (SP-D 15's definitions, `rd_smart_money.py` at 0721fd2, unchanged; copied in
+`rd_dm_inflow5_power.py`):
+- **Signal:** inflow5. For the 19 gold funds of the record (`research/data/tsetmc_gold_funds.json`, the same 19
+  only; a fund added later is left out), it is individuals' net buying value (buy_I - sell_I) as a share of the value
+  traded, summed over the funds and value-weighted over the last 5 fund sessions.
+- **Source:** production's own record, the seed extended by the Iran-side node's closed-day TSETMC rows.
+- **Outcome:** 18K's change from the close one 18K trading day after the signal to 5 days after that. 18K is
+  research's one series: production's fetch, true dates.
+- **Test:** the rank correlation of the signal with the outcome after 18K's own last 1, 5 and 20 days (ranks,
+  residualised).
+- **Luck:** the share of 500 circular shifts (generator seed 11, at least 60 sessions from each end) whose absolute
+  partial reaches it.
+- **Pass mark:** partial above 0 **and** luck at most 5%. Reported beside it: the sign alone and the partial's value.
+
+**The data it is judged on:**
+- Signals from the first fund session after this registration, **2026-12-12**, to the last session whose 5-day outcome
+  has closed by **2027-12-11**: 52 weeks, about 245 sessions.
+- One look, at that date. No interim look is counted. An interim figure, if one is asked for, is reported as describing
+  only.
+- **Sessions between 2026-10-18 and 2026-12-11** are in production but were never in this test. They are left out
+  anyway, so that nothing judged existed when the rule was written.
+
+**What it would mean:**
+- **Pass:** the funds' retail money leads 18K over a week, after 18K's own moves. A candidate input for Track E.
+- **Fail:** not shown, with the power above stated. Its 2023-2026 figure already points that way.
+
 ## 7. How to resume (kept current; the tracked copy of research/data/rd_of/RESUME.md)
 
 *Updated 2026-12-11: the raw download complete (DOWNLOADS_DONE), tgju's dates corrected, 6.6 registered, Track D's map written. If the laptop is lost, this section and the scripts are what
@@ -787,6 +843,7 @@ fetcher after its current file.
 | Q0 | to redo on the verified files | `rd_of_q0_quote_rule.py` |
 | H2, H4, R24 | to run on the quote-rule delta | `rd_of_h2_h4.py` |
 | R25 | to run on the full trades' minute bars | `rd_of_r25_amd.py` |
+| L1, the five-day inflow lead | registered (6.10): one look on 2027-12-11, signals from 2026-12-12 only | `rd_dm_inflow5_power.py` (the rule) |
 | Track D (the data map) | sections 1-8 written (`RD_DATA_MAP.md`); the Telegram fill running | `rd_dm_*.py` |
 | Track C (3-hour /prediction) | done (`RD_PREDICTION.md` sections 5-7): direction and news describe only, the range not held in P3 | `rd_pr_neon.py` (Neon cache, `research/data/rd_pr/`), `rd_pr_three_hour.py` |
 
