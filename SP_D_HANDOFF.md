@@ -11896,3 +11896,22 @@ drop at read time already covers (ecb4e9a).
 - **The data:** no data file behind a verdict has been refreshed since. Most verdicts rest on `tgju_prod_corrected.json`.
   Engineering applies the corrections and the inputs' sha256 as metadata.
 - **Lesson:** a verdict computed inline is not evidence until its script is committed. R&D commits before it reports.
+
+### 128.17 NIGHT's smaller fixes, previewed (Engineering, `sp-de-eng-night` a5cd80a; KPI 32/32, unit tests 23/23)
+
+- **THE ROOM, before:** "130.8M toman, all in gold (5 g) since 4 Azar".
+  **After:** "130.8M toman: 5 g of gold and 2.1M cash, since 4 Azar".
+  - Only the PAPER row's own value, holding and cash are printed. A longer form with the gold's value would print
+    128.8 + 2.1 against 130.8, a sum the reader can check that fails (SP-D 54).
+  - Below 0.1M of cash, today's words are kept.
+  - The Afran branch gets the same fix, at my request.
+- **The chart:**
+  - the live mark reads "Daric sell 25.76";
+  - the legend adds "B / S: the room's trades";
+  - colliding labels are moved apart, and the right-hand price labels form one column (`chart._apart`);
+  - three more days on the x-axis.
+  - Rendered from R&D's copy of production's candles to 12-10, with the room's three real trades.
+  - The Aban cluster of box and EMA-touch labels stays crowded. How many overlays the chart carries is the owner's
+    question (C4).
+- **Held for the owner.**
+- **The register's evidence corrections are applied:** 75395ed on `sp-de-eng-claims`.
