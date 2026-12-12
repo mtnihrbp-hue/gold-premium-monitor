@@ -200,7 +200,9 @@ yesterday's dollar (`SP_C_HANDOFF.md` 34.3).
 
 Read daily candles through `persistence/candle_cache.py`.
 
-**News.** RSS feeds (`config.news.sources`), all read by GitHub's runner:
+**News.** RSS ingestion is parked since 2026-12-11 (`config.news.enabled` false, SP-D 119.6): nothing a reader sees
+read `news_events`. NIGHT's event comes from the Telegram channels (`intelligence/news_lens.py`). The news wing is to be
+redesigned, design first (SP-D 129.14). When it ran, the feeds (`config.news.sources`) were read by GitHub's runner:
 - international feeds and Google News queries;
 - Donya-e-Eqtesad and Tejarat News;
 - from 10-16, Tasnim's economy and politics feeds and cbi.ir's news (SP-D 37.13).
@@ -283,6 +285,35 @@ Its 20-day forecasts resolve from early November.
   - flags reached their target first in 15 of 20, against 48 in 100 from any day (on aligned dates, SP_D_HANDOFF.md 120.1, 124);
   - double bottoms 19 of 24, against 69;
   - the bearish patterns fail on 18K: double tops 3 of 12, against 33.
+
+### Decisions in force (moved here from `SP_D_HANDOFF.md` 125.1 on 2026-12-12, updated to that day)
+
+A change that contradicts one of these, two of these that contradict each other, or one that contradicts a measured
+result goes to the owner before it is built (CLAUDE.md, "Decisions in force"; owner, 2026-12-11).
+
+| Area | Decision | When | State |
+|---|---|---|---|
+| Valuation | one deep-discount number, one pool, every surface; the mornings still carrying yesterday's dollar leave the pools | 09-21, 12-12 | live |
+| Valuation | WallGold alone as the index ("no, just wallgold"); no backup | 11-08 | live |
+| Data | stale quotes deferred; a signal's checks fail closed | 09-29, 10-02 | live |
+| Data | the galleries shown apart: in no discount, record, push, BUY confirmation, stored premium or MARKET's lowest, highest and spread | 10-29, 12-12 | live |
+| Data | tgju's daily candles for the chart reading; NOW read against our own last reading of the day before, the row the discount reads | 12-11, 12-12 | live |
+| Data | the dollar is live from 13:00; tgju's dollar ticks from the phone are the record that will judge the rule | 09-29, 12-12 | live; measuring |
+| Data | a backup for bonbast (tgju, Nobitex): measure the offset first, then decide | 12-12 | next sprint |
+| Decision | `final_decision` the sole BUY/SELL authority, muted; the decision layer (range and risk, or the engine) decided with Track E | SP-A, 10-18; 2027-01-15 | muted; dated |
+| Alerts | the BUY alert parked; the deep-discount push parked, failing closed | 10-18, 11-08, 12-10 | parked |
+| Room | the PAPER room, eight members, its trades pushed; venue chain Daric > Goldika > Ayyareh, valued at Daric's sell price | SP-D 10, 27, 33 | live; the venue open for the next sprint |
+| Wing | the Analysis Wing "rethought, not retired"; the outcome backfill paused until the decision layer | 10-16, 12-11 | parked in part |
+| News | RSS ingestion parked; NIGHT's event read from Telegram channels; the news wing redesigned, design first (R&D) | 12-11, 12-12 | parked; design queued |
+| Surfaces | NIGHT, the pulse and the vocabulary locked; agreed layouts locked; every new line reviewed by a second AI (Groq) before the owner | 10-15 to 11-10 | live |
+| Surfaces | NIGHT's 3-day chance a flat 60%, with /Analyze's "The rates are for the 21:00 close."; the funds' line B with the per-head sentence; the pattern record on aligned dates | 12-10 to 12-12 | live |
+| Surfaces | the message sheet (SP-D 129.8): WATCH's break sentence dropped, the EMA line without a call, the move label at 80/95, UPDATE's stale-dollar line; SERVICE names only what an outage stops | 12-12 | live |
+| Surfaces | NIGHT's chart: swings stay, Fibonacci out, Direction's two levels in Direction's words; the live mark on NOW's 18K figure | 12-12 | being wired |
+| Research | the base is production's tgju fetch on true dates; tests registered before they run; a verdict's script committed before it is reported; stop rule 2027-01-15 | 12-11, 12-12 | live |
+| Forward test | version 3 (E-1b's calm, R3, hold gold) from 12-12; V3-E1 judged at 18 months, V3-R3 at 24 | 12-11, 12-12 | live |
+| Claims | the claims register: a printed claim re-frozen only on R&D's re-verification | 12-11, 12-12 | live |
+| Ops | a safe tag before a merge; secrets in `production`; Telegram only; the assistants; Neon through the main session; contradictions to the owner | 10-03 to 12-11 | live |
+| Phone | the node reads Daric, WallGold and Goldika on stand-by, TSETMC, tgju's ticks at 23:30, and the extra jobs (Nobitex in rial on apiv2, the cross-check of Ayyareh, Invi and Milli, fipiran); `iran_node` may only INSERT | 10-07 to 12-12 | live |
 
 ## 7. Database and Neon
 
@@ -448,13 +479,13 @@ inspect → define the change surface → implement minimally → targeted test 
 `.project_state.json` holds the live position, and `SP_D_HANDOFF.md`'s sub-sprint table lists each
 batch with its tag.
 
-On 2026-10-16:
-- **Branches:** `main` and SP-D at SP-De's B6 batch and the record mirror (v1.21safe before it).
-- **Neon:** suspended to 11-01.
-- **Tests:** unit tests 18 of 18 files, KPI suite 30 of 30, both run in CI.
-- **Next, in the agreed order of B:**
-  - the decision engine (B3) and ANALYZE (B5), after the owner's decisions;
-  - the news labels (B7);
-  - the money flow in turbulence;
-  - then the advisor (C).
-- **On 11-01:** the spool's write-back, Neon's transfer per run, and the phone's spool.
+On 2026-12-12:
+- **Branches:** `main`, SP-D and `sp-de` at one commit after the day's four merges (v1.55safe to v1.58safe before
+  them). `sp-d-iran-node` carries the phone's node.
+- **SP-De** is closing: the chart's wiring and the first nights after the merges are checked, then the closure is
+  recorded in `SP_D_HANDOFF.md`. The system is observed for a while before the next sprint opens.
+- **The next sprint** (owner, 2026-12-12): data-source cleanup and accuracy by the project's needs. For each need, the
+  best source, then rewire (SP-D 129.17).
+- **Dated:** 2027-01-15, Track E's one look and the decision layer.
+- **Tests:** unit tests 24 files, KPI suite 32 files, both run in CI; `kpi_coherence` holds the cross-module checks
+  and the claims register.

@@ -105,6 +105,15 @@ SP-De  the quant fit, the room alert at 3 and its  section 35 on    branch sp-de
                                                                    118 the engineering batch merged (v1.51safe); tgju's dailies a day early; Track C
                                                                    119 architecture review: on the path, the detours, the decisions
                                                                    120 the record rechecked on aligned dates: the funds' line, the pulse, E-8's edge gone
+                                                                   121 Track D's data map; tgju's ticks need a daily save; L1 registered
+                                                                   122 the order flow on the verified record: no forecast of 18K
+                                                                   123 the merged batch's first checks; option A; the actions' runtime
+                                                                   124 the owner's answers: funds' line B, the pattern record, forward test v3, the stop rule, RSS parked, ticks on the phone (v1.52safe, v1.53safe)
+                                                                   125 the decision map: the crossroads, ten contradictions, the drift
+                                                                   126 three merges; v3's marks; the funds' wording; the guardrail on contradictions (v1.54safe)
+                                                                   127 the room and Direction's waiting facts on aligned dates; the room kept
+                                                                   128 NIGHT reviewed three ways: NOW mixed series; the overnight work, every branch held for the owner
+                                                                   129 the gram basis, stale mornings out, NOW on our reading (v1.55safe); forward test v3, the backfill paused (v1.56safe); SERVICE, NIGHT's room and chart labels, the message sheet (v1.57safe); the claims register, the pulse's label, the phone's extra jobs (v1.58safe); chart B; the next sprint's direction
        member, the LLM member
 ```
 
