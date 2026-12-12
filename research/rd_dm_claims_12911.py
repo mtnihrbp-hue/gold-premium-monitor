@@ -27,6 +27,9 @@ share a module. The marks, written before the run (2026-12-12):
    Reported, not judged: the flagged readings on days the dollar did not move (error 0); the share of errors over
    0.5 and 1.0 pp; user rows alone; readings from 13:00 still on yesterday's dollar on a day it moved later.
 
+Amended after the first run (output only, marks unchanged): the 21:00 row of 128.13's table, and the days of
+the readings from 13:00.
+
     python research/rd_dm_claims_12911.py [NEW_REF] [OLD_REF]   -> research/data/rd_dm/claims_12911.txt
 """
 import io
@@ -122,7 +125,7 @@ def claim1(new, old):
     out(f"   c. the note printed at: {sorted(k for k, v in note.items() if v)} -> {'ok' if ok_c else 'FAILS'}")
     hours = open(os.path.join(DATA, "rd_dm", "analyze_hours.txt"), encoding="utf-8").read().split("\n\n")[0]
     out("      128.13's record (analyze_hours.txt, first block):")
-    for line in hours.splitlines()[1:6]:
+    for line in hours.splitlines()[1:7]:
         out("      " + line.strip())
     out(f"   -> {'HOLDS' if ok_a and ok_b and ok_c else 'FAILS'}")
     return a, b
@@ -191,7 +194,7 @@ def claim3(new, old):
     for r in allr:
         days.setdefault(r["day"], []).append(r)
     order = sorted(days)
-    flagged, late = [], 0
+    flagged, late, late_days = [], 0, set()
     for k, d in enumerate(order):
         prev = [x for x in order[:k] if (d - x).days <= 7]          # not_yet_updated: the last stored dollar, 7 days back
         if not prev:
@@ -209,6 +212,7 @@ def claim3(new, old):
                 flagged.append({"moved": moved, "e": abs(g) - abs(g2), "mode": r["mode"]})
             if r["hour"] >= 13 and r["usd"] == yest and any(x["usd"] != yest for x in rs[i + 1:]):
                 late += 1
+                late_days.add(d)
     mv = np.array([f["e"] for f in flagged if f["moved"]])
     p10, p90 = np.percentile(mv, 10), np.percentile(mv, 90)
     ok_b = 0.3 <= abs(p10) <= 0.8 and 0.3 <= abs(p90) <= 0.8
@@ -222,7 +226,8 @@ def claim3(new, old):
     out(f"      reported: every flagged reading, |error| median {np.median(np.abs(al)):.2f}, over 0.5"
         f" {np.mean(np.abs(al) > 0.5):.0%}; user rows on moved days n {len(us)}"
         + (f", 10th / 90th {np.percentile(us, 10):+.2f} / {np.percentile(us, 90):+.2f}" if len(us) else ""))
-    out(f"      reported: readings from 13:00 still on yesterday's dollar on a day it moved later: {late}")
+    out(f"      reported: readings from 13:00 still on yesterday's dollar on a day it moved later: {late}, on"
+        f" {len(late_days)} days")
     out(f"   -> {'HOLDS' if ok_a and ok_b else 'FAILS'}")
 
 
