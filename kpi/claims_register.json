@@ -18,8 +18,8 @@
       "printed": "18K, 3 days from now: 60% to close higher; 90% to close above X",
       "map_ref": "9.1",
       "verdict": "holds",
-      "verdict_note": "59.6% -> 60.1% from 2018 over 2,182 days; the floor 89.5% from 2018, out of sample 90.7%",
-      "verdict_date": "2026-12-11",
+      "verdict_note": "59.6% -> 60.1% from 2018 over 2,182 days; the floor 89.5% from 2018, out of sample 90.7%. Re-verified 2026-12-12 against main 555495c: HOLDS (SP-D 129.13).",
+      "verdict_date": "2026-12-12",
       "verdict_by": "R&D",
       "status": "closed",
       "evidence": {
@@ -27,12 +27,21 @@
           {
             "path": "research/rd_dm_recheck_three_day.py",
             "commit": "6719b66"
+          },
+          {
+            "path": "research/rd_dm_claims_12911.py",
+            "commit": "4e6075b",
+            "role": "re-verification after SP-D 129.8: marks registered at 302d176, 4e6075b changes output only"
           }
         ],
         "data": [
           {
             "path": "data/rd_dm/recheck_three_day.txt",
             "sha256": "5549b46587efcc604913623dadc95de06057cbe0f9394d3cfce4db209472860a"
+          },
+          {
+            "path": "data/rd_dm/claims_12911.txt",
+            "sha256": "e0d24651454590b10e272287b82cc143c0933ec7e2e368499780eabbef4532cb"
           }
         ],
         "inputs": [
@@ -118,8 +127,8 @@
       "printed": "The funds' week: 48 / 35 / 39 to close lower, typical 41; 23 / 30 / 19 to reach the level",
       "map_ref": "9.1",
       "verdict": "changed",
-      "verdict_note": "28.0 -> 35.2 (buyers' week), typical 38.1 -> 41.3, rechecked on aligned dates; describes only",
-      "verdict_date": "2026-12-11",
+      "verdict_note": "28.0 -> 35.2 (buyers' week), typical 38.1 -> 41.3, rechecked on aligned dates; describes only. Re-verified 2026-12-12 against main 555495c: HOLDS (SP-D 129.13).",
+      "verdict_date": "2026-12-12",
       "verdict_by": "R&D",
       "status": "closed",
       "corrected_in": [
@@ -131,12 +140,21 @@
           {
             "path": "research/rd_dm_recheck_funds.py",
             "commit": "6719b66"
+          },
+          {
+            "path": "research/rd_dm_claims_12911.py",
+            "commit": "4e6075b",
+            "role": "re-verification after SP-D 129.8: marks registered at 302d176, 4e6075b changes output only"
           }
         ],
         "data": [
           {
             "path": "data/rd_dm/recheck_funds.txt",
             "sha256": "99a9f25f8ab0338fa3416f9c0ff056692eaff910f823216cb9715e7519f11a61"
+          },
+          {
+            "path": "data/rd_dm/claims_12911.txt",
+            "sha256": "e0d24651454590b10e272287b82cc143c0933ec7e2e368499780eabbef4532cb"
           }
         ],
         "inputs": [
@@ -364,7 +382,7 @@
           "contains": [
             "past flags got there within 2 months"
           ],
-          "sha256": "2ba24cb60b86423619bcbf16b35156418dce6acfabcc795a2872358e1418474f"
+          "sha256": "e6fdfb19fffec7407f8abc4dcb20020763f13ecbacc9531c2043c8e7a56817f1"
         },
         {
           "file": "src/caluclator/patterns.py",
@@ -444,6 +462,10 @@
         {
           "on": "2026-12-12",
           "note": "first freeze: the current sp-de code against R&D's 9.8"
+        },
+        {
+          "on": "2026-12-12",
+          "note": "label only, (market, tgju) -> (tgju's close) in the pulse; diff 555495c..379008c checked by the main session; figures unchanged; verdict of SP-D 120.1/124 stands (SP-D 129.15)"
         }
       ]
     },
@@ -631,7 +653,7 @@
       "printed": "Deep discount: If X% or more (30D)",
       "map_ref": "9.2",
       "verdict": "no evidence",
-      "verdict_note": "a rank over the settled 30 days, no outcome claim; moved by the stale morning readings, which the owner's drop at read time covers (ecb4e9a)",
+      "verdict_note": "a rank over the settled 30 days, no outcome claim; moved by the stale morning readings, which the owner's drop at read time covers (ecb4e9a). Re-verified 2026-12-12 against main 555495c: HOLDS (SP-D 129.13).",
       "verdict_date": "2026-12-12",
       "verdict_by": "R&D",
       "status": "closed",
@@ -640,12 +662,21 @@
           {
             "path": "research/rd_update_rank.py",
             "commit": "0cfb519"
+          },
+          {
+            "path": "research/rd_dm_claims_12911.py",
+            "commit": "4e6075b",
+            "role": "re-verification after SP-D 129.8: marks registered at 302d176, 4e6075b changes output only"
           }
         ],
         "data": [
           {
             "path": "data/rd_dm/update_rank.txt",
             "sha256": "a92e2fd7e9e1dbe2b6decd786a0aafc5fc3621997df3621380e4116e6dd80926"
+          },
+          {
+            "path": "data/rd_dm/claims_12911.txt",
+            "sha256": "e0d24651454590b10e272287b82cc143c0933ec7e2e368499780eabbef4532cb"
           }
         ],
         "inputs": [
