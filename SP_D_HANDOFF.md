@@ -12046,3 +12046,29 @@ phone.
 - **For the owner's wording decisions:** BUYERS as "near or a little below usual", or keep "near usual" and accept that
   about 1 week in 8 sits 15-25% below. The ±15% band is R&D's reading of "near", not the owner's.
 - Output sha256 cbc48a95…, checked by me; the seed's blob is the same on rd-orderflow and main.
+
+### 129.7 Merged: forward test v3 and the outcome backfill's pause (owner, 2026-12-12: "yes, merge v3 and the backfill pause with v1.56safe first")
+
+- **v1.56safe → c468b37** (main before), pushed first.
+- **Cherry-picked onto `sp-de`, both clean:**
+  - from `sp-de-eng-fwd`: f7996f5;
+  - from `sp-de-eng-backfill`: 9a623aa, 0305ed0.
+- **Forward test v3** starts with the morning run of 12-13, which scores Saturday 12-12. The same run writes v2's closing
+  line. NIGHT's 3-day line reads v3's ledger first and v2's until v3's exists (`kpi_coherence.test_86`). V3-E1 is
+  judged at 18 months and V3-R3 at 24 months from the first line. R&D's evaluator is frozen at b70baf1.
+- **The outcome backfill is paused** by `config.analysis_wing.outcome_backfill` false, until the decision layer is
+  decided on 2027-01-15. Each new snapshot's first evaluation still runs. Resume once with
+  `backfill_outcome_evaluations(hours=<the gap>)`; the config note says how (`kpi_coherence.test_89`,
+  `kpi_pre_sp_c13`).
+- **The documents:**
+  - CLAUDE.md: `forward-test.yml` is v3; the analysis wing's sentence names the paused backfill.
+  - PROJECT_MEMORY: the parked wing.
+  - PROJECT_OPERATIONS: health check 10 and section 18 (v3's ledger, its marks, its verdict).
+  - The 2026-10-16 config note.
+- **Checks:** KPI 32/32 (`kpi_coherence` 82/82), unit tests 24/24, compileall.
+- **To check:**
+  - 12-13 after 06:00: the first v3 line on `forward-ledger` and v2's closing line;
+  - NIGHT's 3-day line that night;
+  - the 06:00 run's time without the backfill.
+- **Still held:** SERVICE, NIGHT's room line and chart, the wording decisions, the claims register (after the wording),
+  the phone jobs.

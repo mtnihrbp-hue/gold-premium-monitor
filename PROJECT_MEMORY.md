@@ -110,8 +110,9 @@ Production is `main`, dispatched by cron-job.org and the Cloudflare worker with 
 **Parked, not deleted** (owner, 2026-10-16: the Analysis Wing "is to be rethought, not retired"):
 `config.analysis_wing` turns off the evidence package, interpretation, features and read model, the
 C.14A candles and the C.14B forecasts. Nothing a reader sees reads them. The whole wing took 82% of a
-run (4m46s of 5m50s on 10-12, SP-D 36.2). The snapshot's core and the outcome evaluations still run,
-and the outcome backfill is now the longest stage (37.2). `true` brings a part back.
+run (4m46s of 5m50s on 10-12, SP-D 36.2). The snapshot's core and each new snapshot's first outcome evaluation still run;
+the outcome backfill, which had become the longest stage (37.2), is paused by `config.analysis_wing.outcome_backfill`
+from 2026-12-12 until the decision layer is decided (SP-D 125.4 #6, 129.7). `true` brings a part back.
 
 **Not in production:** the LLM member of the room, GDELT, broadcast to other readers (parked), the room
 alert at 3 of 8 (agreed, not built). The Telegram-channel news reader

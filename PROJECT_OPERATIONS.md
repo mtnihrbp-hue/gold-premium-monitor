@@ -582,7 +582,8 @@ Tehran time. Read-only throughout: no query below writes.
    and D is 0. While Neon is down, every run prints `DB unreachable: the reading is held for later`.
 10. **The forward test** (from 2026-11-01, section 18): one commit a closed day on `forward-ledger`, after
    06:00 Tehran. `git fetch origin forward-ledger && git log origin/forward-ledger --oneline -5`; the last line
-   of `data/shadow_ledger_v2.jsonl` names the day, R3 and the rule's state.
+   of `data/shadow_ledger_v3.jsonl` (version 2's, `shadow_ledger_v2.jsonl`, until 2026-12-11) names the day,
+   X, R3 and "hold gold".
 11. **Verdict** in one line, the open defects named, then the record in the sprint's
    handoff.
 
@@ -674,21 +675,30 @@ Neon's free plan resets its monthly transfer on the first of the month (UTC), so
 
 ## 18. The forward test's daily line (2026-11-01)
 
-The E-8 candidate, frozen on 2026-10-30, is scored on each closed Tehran day before its outcome exists
-(`SP_D_HANDOFF.md` sections 79, 82, 83, 89.3, 90 and 94). Version 2 from 2026-11-04 carries the real dollar's
+Version 3 since 2026-12-12 (owner's go-ahead, `SP_D_HANDOFF.md` 126.2, 128.12, 129.7; frozen in `RD_DATA_MAP.md` 2.3):
+E-1b's calm forecast X against the baselines H and P, E-5's R3 against M0, the position "hold gold", E-8's state as a
+record only; built on the panel of true dates (`research/tgju_dates.py`, `research/forward_inputs.py`). Its marks:
+V3-E1 at 18 months, X's error 5% below H's; V3-R3 at 24 months, Brier skill at least +2% against M0 and luck at most
+5%. Ties count against the forecast; the primary verdict uses only the lines committed by the end of the Tehran day
+after their date. The calm history before the first line is made once, `calm_forecasts_v3.json`.
+
+Versions 1 and 2, the E-8 candidate frozen on 2026-10-30, were scored on each closed Tehran day before its outcome
+existed (`SP_D_HANDOFF.md` sections 79, 82, 83, 89.3, 90 and 94). Version 2 from 2026-11-04 carries the real dollar's
 CPI forward up to three months while the IMF has not published the month two before; version 1 left the input
 out (91.2). It never sends a message and never touches Neon.
 
 ```text
 workflow    .github/workflows/forward-test.yml (on main)
 code        research/engine_today.py and the research modules it imports, from main
-data        branch forward-ledger: data/shadow_ledger_v2.jsonl (version 1's, data/shadow_ledger.jsonl, closed
-            at 2026-11-03) and the engine's inputs; one commit per new line
+data        branch forward-ledger: data/shadow_ledger_v3.jsonl (version 2's, data/shadow_ledger_v2.jsonl, closed with
+            one line on version 3's first day; version 1's, data/shadow_ledger.jsonl, closed at 2026-11-03) and
+            the engine's inputs; one commit per new line
 started     when a Gold Premium Monitor run started at 02:xx UTC finishes (the 06:00 Tehran ANALYZE), and by
             GitHub's schedule at 04:30 UTC (08:00 Tehran) as a fallback; a second start commits nothing. It
             scores yesterday's closed candle: tgju's day candle is not out at 21:05 (section 94)
 secrets     none: tgju, CBOE and the IMF are public; GITHUB_TOKEN writes to forward-ledger alone
-verdict     version 2's first on 2027-06-21 (31 Khordad 1406), the date the owner set for version 1
+verdict     version 3: V3-E1 at 18 months and V3-R3 at 24 months from its first line (2026-12-12's); version 2's
+            verdict, set for 2027-06-21, is superseded by version 3
 ```
 
 - **A missed morning** is caught up by the next run, up to 15 closed days, each from the data up to its day,

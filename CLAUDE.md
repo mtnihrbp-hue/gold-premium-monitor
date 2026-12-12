@@ -64,7 +64,7 @@ pip install -r requirements.txt
 CI workflows (`.github/workflows/`):
 - `kpi-suite.yml` — full KPI suite + unit tests + `compileall`, on `main`, SP-C and SP-D pushes, PRs, and manual dispatch. Never given `DATABASE_URL`, so it cannot reach production Neon. Safe to run freely.
 - `gold-monitor.yml` — the live app (`src/main.py`). Every run of it is production. Since 2026-11-04 its secrets (`DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`) live only in the `production` environment, which admits `main` alone: a run from any other branch is refused before it starts, and no other workflow can read them (KPI E0-5, `PROJECT_OPERATIONS.md` §19). `GROQ_API_KEY` is still a repository secret: any branch can read it, and it opens no production data.
-- `forward-test.yml` — the forward test's daily line (`research/engine_today.py`), version 2 of the E-8 candidate, started when the 06:00 Tehran run finishes; no secret; it commits only to the branch `forward-ledger`, which is never edited by hand (`PROJECT_OPERATIONS.md` §18).
+- `forward-test.yml` — the forward test's daily line (`research/engine_today.py`), version 3 since 2026-12-12 (E-1b's calm forecast and E-5's R3 on the panel of true dates, `RD_DATA_MAP.md` 2.3; version 2's ledger closed with one line), started when the 06:00 Tehran run finishes; no secret; it commits only to the branch `forward-ledger`, which is never edited by hand (`PROJECT_OPERATIONS.md` §18).
 
 Required environment variables (see `.github/workflows/gold-monitor.yml` and `src/database/connection.py`, `src/alerts/*`): `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (email was removed on 2026-11-04: Telegram is the only channel, `SP_D_HANDOFF.md` §92). `SCHEDULED_RUN=true` switches `src/main.py` from the lightweight UPDATE path into the full scheduled Analysis path.
 
@@ -86,7 +86,7 @@ scheduled window → canonical observations → technical structure → regime
 → C.14A candles → C.14B forecast → C.14C forecast resolution/human review/audit
 ```
 
-Partly parked since 2026-10-16 (owner: to be rethought, not retired; `SP_D_HANDOFF.md` §37.2): `config.analysis_wing` turns off the evidence package, interpretation, features and read model, the C.14A candles and the C.14B forecasts, which nothing a reader sees reads. The snapshot's core and the outcome evaluations still run. Their contracts are in `archive/`; read them before bringing a part back.
+Partly parked since 2026-10-16 (owner: to be rethought, not retired; `SP_D_HANDOFF.md` §37.2): `config.analysis_wing` turns off the evidence package, interpretation, features and read model, the C.14A candles and the C.14B forecasts, which nothing a reader sees reads. The snapshot's core and each new snapshot's first outcome evaluation still run; the hourly outcome backfill is paused by `config.analysis_wing.outcome_backfill` until the decision layer is decided (owner, 2026-12-11; `SP_D_HANDOFF.md` 125.4 #6, 129.7). Their contracts are in `archive/`; read them before bringing a part back.
 
 ### Layered data-flow contract
 
