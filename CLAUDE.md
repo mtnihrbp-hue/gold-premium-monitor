@@ -175,6 +175,13 @@ Five entries are currently registered. Two closed in SP-C.15 and two were added 
 SP-C.16; closing one fails the suite until its entry is retired — that is the
 mechanism working, not a bug. See `SP_C_HANDOFF.md` §25, §26 and §27.
 
+**The claims register** (`kpi/claims_register.json`, since 2026-12-12; `SP_D_HANDOFF.md` 125.4 #3, 128.16, 129.15)
+lists each figure a message prints as a claim about the market: its renderer, its constants, the evidence (a committed
+script, its output's sha256) and the verdict. `kpi_coherence.test_90`-`94` fail when a frozen renderer or constant
+changes after its verdict. The fix is never to re-freeze alone: R&D re-verifies the claim against the change, and only
+then `python kpi/freeze_claim.py <id> --note "..."` records the new freeze with the verdict it rests on. A claim whose
+words are removed is retired, kept on record, and checked never to print again.
+
 ### The valuation leg
 
 `market_states.valuation_state` is the first input to the conflict matrix. It is a
