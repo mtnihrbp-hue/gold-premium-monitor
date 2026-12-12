@@ -12204,3 +12204,39 @@ gpt-oss again misread several lines, as in 128.2.
   - the claims register: R&D re-verifies `three_day_chances`, `funds_week_rates` (with `NOW_WORDS` and `LAST_WORDS`
     added to its constants) and `deep_discount_rank`, then re-freezes;
   - #14, the pulse's "(tgju's close)": Groq first.
+
+### 129.12 The batch in production; #14 through Groq; the owner's news crawler reviewed (2026-12-12 afternoon)
+
+- **Production:** the 14:00 run is the first on 555495c, and it succeeded.
+- **R&D's fill** resumed on the owner's "continue", from bourse24ir 226710 (2022-01-11).
+- **#14, the pulse's label** (probe-lens 7268398, run 48963679879):
+
+  | Label | Qwen | gpt-oss |
+  |---|---|---|
+  | "(tgju's close)" | 9 / 9 / 8 | 5 / 7 / 5 |
+  | "(market, tgju)" | 4 / 6 / 5 | 5 / 7 / 5 |
+
+  Qwen: "(market, tgju)" "contradicts" the need to tell it from the live median. Engineering builds it on
+  `sp-de-eng-pulse`, in the pulse only. It merges with the claims register.
+- **github: hamid/iranian-news-agencies-crawler** (the owner's lead):
+  - **What it is:** a JavaScript npm package (cheerio, got) with 49 stars, written in March 2022 and untouched since
+    2022-03-28. It has no licence, so its code cannot be copied.
+  - **What it does:** for each of 18 agencies (Fars, IRNA, YJC, ISNA, Tasnim, BBC Persian, Mehr, ILNA, Moj, Tabnak,
+    Khabaronline, Borna, ANA, Alef, IRIB, Sputnik, Independent Persian, VOA), it reads the agency's public RSS feed and
+    returns the latest items. Optionally it fetches each article page and scrapes it with 2022's page selectors, which
+    are likely broken by now. It keeps no history and classifies nothing.
+  - **Against ours:** `collector/news/rss.py` does the same in Python on 12 sources, parked since 12-11. Fars, Mehr,
+    Tasnim and BBC Persian are already on our list; the crawler names about 12 more feeds.
+  - **Verdict:** it solves none of the news wing's real problems:
+    - no history to test news against prices: RSS serves the last tens of items;
+    - no classification (the `relevance` constant, the `high_impact_count` field);
+    - not reachable from the runner for some agencies.
+
+    The deep history comes from the Telegram channel fill (khabarfouri and bourse24ir back to 2017-2022).
+  - **Recommendation:**
+    - do not adopt the package;
+    - keep its feed list as a candidate source list for the news wing's rebuild;
+    - at the rebuild, R&D checks which feeds the runner reaches and which only the phone reaches, and how far back each
+      goes.
+
+    RSS stays parked (119.6).
