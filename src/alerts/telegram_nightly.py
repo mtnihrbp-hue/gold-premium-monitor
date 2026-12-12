@@ -152,16 +152,27 @@ def _funds(v):
 ROOM_CASH_SHOWN = 1e6                 # rial: 0.1M toman, below which the room is "all in gold"
 
 
+def _printed(rial):
+    """The figure as _m prints it, in M toman, so a sum can be checked on what the reader sees."""
+    return float(_m(rial, 1).rstrip("M").replace(",", ""))
+
+
 def _room(r):
     head = "<b>THE ROOM</b> (PAPER)"
     if not r:
         return [head, UNKNOWN]
     since = f" since {persian_day(date.fromisoformat(r['since']))}" if r.get("since") else ""
-    if r.get("afran"):
-        return [head, f"{_m(r['gold'], 1)} toman in gold ({r['grams']} g), {_m(r['afran'], 1)} in Afran (fixed income){since} · "
-                      f"total {_m(r['total'], 1)}"]
     cash = r.get("cash") or 0
-    if cash >= ROOM_CASH_SHOWN:
+    cash_part = cash >= ROOM_CASH_SHOWN
+    if r.get("afran"):
+        # the parts as printed must add up to the total as printed: when rounding breaks the sum, the gold's
+        # figure is dropped and its grams stand alone, as in the short line below
+        parts = [r["gold"], r["afran"]] + ([cash] if cash_part else [])
+        adds = abs(sum(_printed(x) for x in parts) - _printed(r["total"])) < 0.05
+        gold = f"{_m(r['gold'], 1)} toman in gold ({r['grams']} g)" if adds else f"{r['grams']} g of gold"
+        money = f"{_m(r['afran'], 1)} in Afran (fixed income)" + (f" and {_m(cash, 1)} cash" if cash_part else "")
+        return [head, f"{gold}, {money}{since} · total {_m(r['total'], 1)}"]
+    if cash_part:
         # the cash is part of the total (the PAPER row's value = gold + cash): named when it is 0.1M toman or more
         return [head, f"{_m(r['total'], 1)} toman: {r['grams']} g of gold and {_m(cash, 1)} cash"
                       + (f", {since.strip()}" if since else "")]
