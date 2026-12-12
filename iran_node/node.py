@@ -24,6 +24,9 @@ international link loses nothing.
     python node.py --ticks   tgju's ticks of the day, saved once after 23:30 Tehran (its own cron line); the next
                              15-minute run sends them
     python node.py --ticks --test   read the ticks now and print their count; save and send nothing
+    python node.py --extra   Nobitex's Tether, the cross-check of Ayyareh, Invi and Milli and fipiran's gold funds
+                             (its own cron line, at :07, :22, :37 and :52); the next 15-minute run sends them
+    python node.py --extra --test   read all of it now and print it; save and send nothing
 """
 
 import gzip
@@ -316,6 +319,155 @@ def run_ticks(testing, now=None):
     return 0
 
 
+# The extra jobs (owner, 2026-12-11: "the phone setup is like a server, so build the extra work to be handled by the
+# phone"; SP_D_HANDOFF.md 125.4 #7, 128). Each is read on its own, so one failing source costs the others nothing, and
+# all of them run apart from the 15-minute run, so a slow source never delays Daric's reading. Kept for research;
+# production reads none of it.
+#
+# 1. Nobitex's Tether (USDT/IRT): the best bid and ask of its order book and its last trade, every 15 minutes, as Nobitex
+#    serves them: the unit is not converted, the first --test line shows it (bonbast's dollar is about 293,000 Tomans).
+#    Nobitex does not answer GitHub's runner or the research workstation.
+# 2. The Iran-side cross-check of the gram platforms production reads from the runner and the phone does not (Ayyareh,
+#    Invi, Milli), with the parsers of src/collector, so a difference between the two views is the address's and never
+#    the parser's. `value` is the price production stores; Ayyareh's buy and sell sides are `ask` and `bid`; Milli's own
+#    time (UTC) is `detail`.
+# 3. fipiran's gold funds (SP_D_HANDOFF.md 26, 27: "fipiran still waits"): each fund's units outstanding, issue and
+#    redemption NAV and net assets, which are the money that really entered or left the funds and their premium to
+#    NAV. One request returns every fund; a fund's record carries its own date, and fipiran updates the funds on
+#    different days, so a record is saved once per fund and date. Asked at 09:07, 15:07 and 21:07 Tehran.
+NOBITEX = "https://api.nobitex.ir/v3/orderbook/USDTIRT"
+FIPIRAN = "https://fipiran.ir/services/fund/fundcompare"
+FIPIRAN_KEEP = ("regNo", "name", "fundType", "date", "statisticalNav", "cancelNav", "issueNav", "netAsset",
+                "investedUnits", "insCode", "dailyEfficiency")
+FIPIRAN_HOURS = (9, 15, 21)
+FIPIRAN_KEPT = 400                       # saved (fund, date) pairs remembered in the state file
+SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
+
+
+def _reading(source, instrument):
+    return {"source": source, "instrument": instrument, "bid": None, "ask": None, "value": None, "status": "ERROR",
+            "detail": None, "payload": None}
+
+
+def read_nobitex():
+    """Nobitex's USDT/IRT book: the best bid (highest) and ask (lowest), the last trade, five levels a side."""
+    row = _reading("nobitex", "USDTIRT")
+    try:
+        r = requests.get(NOBITEX, headers=HEADERS, timeout=(5, 15))
+        r.raise_for_status()
+        book = r.json()
+        bids = [(float(p), float(v)) for p, v in book["bids"]]
+        asks = [(float(p), float(v)) for p, v in book["asks"]]
+        row.update(bid=max(p for p, _ in bids), ask=min(p for p, _ in asks), value=float(book["lastTradePrice"]),
+                   status="OK", detail=f"as served; lastUpdate {book.get('lastUpdate')}",
+                   payload={"bids": sorted(bids, reverse=True)[:5], "asks": sorted(asks)[:5],
+                            "lastUpdate": book.get("lastUpdate")})
+    except Exception as e:  # noqa: BLE001 -- an error is a reading too
+        row["detail"] = f"{type(e).__name__}: {e}"[:300]
+    return row
+
+
+def _collector(module, function):
+    """The production parser itself, from the repository's src folder (the phone holds the whole repository)."""
+    import importlib
+    path = os.path.abspath(SRC)
+    if path not in sys.path:
+        sys.path.insert(0, path)
+    return getattr(importlib.import_module(f"collector.{module}"), function)
+
+
+def read_cross_check(source, instrument, module, function):
+    row = _reading(source, instrument)
+    try:
+        got = _collector(module, function)()
+        row.update(value=float(got["price"]), status="OK")
+        if got.get("buy") is not None and got.get("sell") is not None:
+            row.update(ask=float(got["buy"]), bid=float(got["sell"]))
+        if got.get("quoted_at") is not None:
+            row["detail"] = got["quoted_at"].isoformat(timespec="seconds")
+    except Exception as e:  # noqa: BLE001 -- an error is a reading too
+        row["detail"] = f"{type(e).__name__}: {e}"[:300]
+    return row
+
+
+def read_fipiran(tehran, done):
+    """The gold funds' records not yet saved: one row per fund and record date, the date in `detail`, the record in
+    `payload`. An error is one row saying why."""
+    try:
+        r = requests.post(FIPIRAN, timeout=(8, 60), data=json.dumps({"date": f"{tehran.date().isoformat()}T00:00:00.000Z"}),
+                          headers=dict(HEADERS, Referer="https://fipiran.ir/", **{"Content-Type": "application/json"}))
+        r.raise_for_status()
+        items = {str(x["insCode"]): x for x in r.json()["items"] if x.get("insCode")}
+    except Exception as e:  # noqa: BLE001 -- the next slot
+        row = _reading("fipiran", "FUNDCOMPARE")
+        row["detail"] = f"{type(e).__name__}: {e}"[:300]
+        return [row]
+    rows = []
+    for code, _symbol in GOLD_FUNDS:
+        record = items.get(code)
+        if not record or f"{code}:{str(record.get('date'))[:10]}" in done:
+            continue
+        row = _reading("fipiran", f"FUND_{code}")
+        row.update(status="OK", detail=str(record.get("date"))[:10], payload={k: record.get(k) for k in FIPIRAN_KEEP})
+        rows.append(row)
+    return rows
+
+
+def run_extra(testing, now=None):
+    """Nobitex and the cross-check every run (cron: :07, :22, :37, :52); fipiran in the first run of 09, 15 and 21
+    Tehran that gets an answer (a failed ask is tried again at the next run of the hour). The rows are left in the spool, which the next 15-minute run sends."""
+    now = now or datetime.now(timezone.utc)
+    tehran = now + timedelta(hours=3, minutes=30)
+    if not testing and locked():
+        log("the previous run is still going; the extra jobs wait for the next try")
+        return 0
+    try:
+        with open(STATE_FILE, encoding="utf-8") as f:
+            state = json.load(f)
+    except (OSError, ValueError):
+        state = {}
+    slot = f"{tehran.date().isoformat()}:{tehran.hour}"
+    ask_fipiran = testing or (tehran.hour in FIPIRAN_HOURS and state.get("fipiran_slot") != slot)
+    done = set(state.get("fipiran_done", []))
+    rows = [read_nobitex(),
+            read_cross_check("ayyareh", "AYYAREH_18K", "ayyareh", "get_ayyareh_price"),
+            read_cross_check("invi", "INVI_18K", "invi", "get_invi_price"),
+            read_cross_check("milli", "MILLI_18K", "milli", "get_milli_price")]
+    if ask_fipiran:
+        rows += read_fipiran(tehran, done)
+    parts = []
+    for row in rows:
+        if row["source"] == "fipiran":
+            parts.append(f"fipiran {row['instrument']} {row['detail'] if row['status'] == 'OK' else 'ERROR ' + row['detail']}")
+        elif row["status"] != "OK":
+            parts.append(f"{row['source']} ERROR {row['detail']}")
+        elif row["source"] == "nobitex":
+            parts.append(f"nobitex bid {row['bid']:,.0f} ask {row['ask']:,.0f} last {row['value']:,.0f}")
+        else:
+            parts.append(f"{row['source']} {row['value']:,.0f}")
+    if testing:
+        funds = [r for r in rows if r["source"] == "fipiran" and r["status"] == "OK"]
+        log("TEST extra: " + "; ".join(p for p in parts if not p.startswith("fipiran FUND")) +
+            (f"; fipiran {len(funds)} funds, records of {', '.join(sorted({r['detail'] for r in funds}))}" if funds else "") +
+            " (nothing saved)")
+        return 0
+    node = settings().get("NODE", "s10") if os.path.exists(ENV_FILE) else "s10"
+    stamp = now.replace(tzinfo=None).isoformat(timespec="seconds")
+    rows = [dict(row, node=node, observed_at=stamp) for row in rows]
+    save_spool(load_spool() + rows)              # before the state: a save cut short is read again, never lost
+    if ask_fipiran:
+        if not any(r["source"] == "fipiran" and r["status"] != "OK" for r in rows):
+            state["fipiran_slot"] = slot         # a failed ask leaves the slot open: the next run of the hour asks again
+        saved = [f"{r['instrument'][5:]}:{r['detail']}" for r in rows if r["source"] == "fipiran" and r["status"] == "OK"]
+        state["fipiran_done"] = sorted(done | set(saved), key=lambda k: k.split(":")[1])[-FIPIRAN_KEPT:]
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(state, f)
+    log("extra: " + "; ".join(p for p in parts if not p.startswith("fipiran FUND")) +
+        (f"; fipiran {sum(r['source'] == 'fipiran' and r['status'] == 'OK' for r in rows)} new records" if ask_fipiran else "") +
+        f"; {len(rows)} rows wait for the next send")
+    return 0
+
+
 class RowRefused(RuntimeError):
     """Neon refused this row for its content; the next rows can still go."""
 
@@ -478,6 +630,8 @@ def locked():
 def main(argv):
     if "--ticks" in argv:
         return run_ticks("--test" in argv)
+    if "--extra" in argv:
+        return run_extra("--test" in argv)
     if "--setup" in argv:
         setup()
     if "--test" not in argv and locked():

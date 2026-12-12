@@ -19,9 +19,10 @@ printf '%s\n' "#!/data/data/com.termux/files/usr/bin/sh" "termux-wake-lock" "cro
 chmod +x "$HOME/.termux/boot/start-node"
 echo "    ok"
 
-echo "4/5 every 15 minutes, and tgju's ticks after 23:30 Tehran"
+echo "4/5 every 15 minutes, tgju's ticks after 23:30 Tehran, and the extra jobs (Nobitex, the cross-check, fipiran)"
 printf '%s\n' "*/15 * * * * $PREFIX/bin/python $NODE >/dev/null 2>&1" \
-    "6-59/10 * * * * $PREFIX/bin/python $NODE --ticks >/dev/null 2>&1" | crontab -
+    "6-59/10 * * * * $PREFIX/bin/python $NODE --ticks >/dev/null 2>&1" \
+    "7-59/15 * * * * $PREFIX/bin/python $NODE --extra >/dev/null 2>&1" | crontab -
 crontab -l | sed 's/^/    /'
 pgrep -x crond >/dev/null 2>&1 || crond
 pgrep -x crond >/dev/null 2>&1 && echo "    scheduler running" || echo "    scheduler NOT running"
