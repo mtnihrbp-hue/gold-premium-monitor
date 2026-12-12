@@ -40,7 +40,7 @@ OUT = os.path.join(HERE, "data", "rd_dm", "funds_sentence.txt")
 def production_src(ref):
     tmp = tempfile.mkdtemp(prefix="rd_funds_src_")
     blob = subprocess.run(["git", "archive", ref, "src"], capture_output=True, cwd=ROOT, check=True).stdout
-    tarfile.open(fileobj=io.BytesIO(blob)).extractall(tmp)
+    tarfile.open(fileobj=io.BytesIO(blob)).extractall(tmp, filter="data")
     sha = subprocess.run(["git", "rev-parse", "--short", ref], capture_output=True, text=True, cwd=ROOT,
                          check=True).stdout.strip()
     return os.path.join(tmp, "src"), sha
@@ -135,6 +135,10 @@ def main():
     spans = [r["span"] for r in rows]
     out.append(f"\n3. Reported: the 52 weeks Y is taken over span {min(spans)}-{max(spans)} days (median {st.median(spans):.0f});"
                f" over 400 days on {sum(s > 400 for s in spans)} of {len(spans)} weeks")
+    for since in (date(2024, 1, 1), date(2025, 1, 1)):     # added after the first run (reported only; marks unchanged)
+        sp = [r["span"] for r in rows if r["week"] >= since]
+        out.append(f"   weeks from {since}: span {min(sp)}-{max(sp)} days (median {st.median(sp):.0f}), over 400 days on"
+                   f" {sum(s > 400 for s in sp)} of {len(sp)}")
     last = rows[-1]
     out.append(f"   the latest ranked week, {last['week']}: {last['zone']}, X {last['x']:.2f}, Y {last['y']:.2f}")
     text = "\n".join(out)
