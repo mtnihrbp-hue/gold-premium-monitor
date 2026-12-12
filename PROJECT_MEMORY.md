@@ -105,7 +105,7 @@ Production is `main`, dispatched by cron-job.org and the Cloudflare worker with 
 | Daily recap | — | `alerts/telegram_*` (email removed 2026-11-04, SP-D 92) | **parked** 2026-10-15 (`config.email.send_daily_recap`) |
 | The pulse | the first scheduled run of a Tehran day (06:00), when the last close broke out of a box, up or down, or out of a flag | `main._chart_pulse`, `alerts/telegram_pulse.py` | live from 2026-10-22 (SP-D 56-57); tgju's candles, no database needed; each break told once, and not when the next close is back inside the box (SP-D 60); no BUY, SELL or WAIT |
 | LENS | first run from 21:00 | `analysis/lens.py`, `alerts/telegram_lens.py`, `intelligence/news_lens.py`, `collector/polymarket.py`, `analysis/cases.py` | built 2026-10-31 (SP-D 86), live from 2026-11-07 (SP-D 102); its message was replaced by the nightly message on 2026-11-10 (SP-D 110), which uses its reads (`config.nightly.send` false brings it back): now against the last close, the ceasefire's real-money odds (Polymarket), the day's headlines toward a strike or a deal picked and translated by the AI model (Groq, the first AI call in production; owner 2026-10-31), what followed past strikes and deals (`seed/cases.json`), the read from the numbers; no database needed; `config.lens.send` |
-| SERVICE | when the database, world gold, the dollar, the platforms or the phone in Iran stop or come back (two runs agreeing) | `analysis/service.py`, `alerts/telegram_service.py` | live from 10-16 (SP-D 37.15); the phone added in SP-D 104; Status shows the same line (the worker pasted 10-17) |
+| SERVICE | when the database, world gold, the dollar, WallGold, the where-to-buy list's platforms or the phone in Iran stop or come back (two runs agreeing) | `analysis/service.py`, `alerts/telegram_service.py` | live from 10-16 (SP-D 37.15); the phone added in SP-D 104; Status shows the same line (the worker pasted 10-17); from 2026-12-12 WallGold has its own notice, and a notice names only what an outage stops, never a part the owner parked (SP-D 128.9, 129.11) |
 
 **Parked, not deleted** (owner, 2026-10-16: the Analysis Wing "is to be rethought, not retired"):
 `config.analysis_wing` turns off the evidence package, interpretation, features and read model, the
@@ -238,8 +238,9 @@ valuation rank → premium direction → momentum → structure → conflict mat
 - **buy now or wait**: waiting for a 3% dip cost more in 12 of 13 years, the one robust timing fact on
   record;
 - support and resistance, each with how often lines that far away held for 10 days;
-- WATCH: a break of the 50-day average, counted by separate breaks; the next month was weaker by 1 to 6
-  points;
+- WATCH: a break of the 50-day average, counted by separate breaks. The sentence on the next month was dropped on
+  2026-12-12: on aligned dates no cell clears chance (SP-D 128.8, 129.8 #9). The EMA line gives the distance and the
+  date, without "bullish" or "bearish";
 - GOLD DEMAND: the gold funds over 7 days against their usual (`analysis/gold_demand.py`). The money is
   the 7 days' net as times the usual week, one reading that the evening's GOLD FUNDS block and the room's
   report show too (`alerts/gold_funds.py`, SP-D 46-47). It describes; neither end told what 18K did next.

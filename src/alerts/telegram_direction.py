@@ -97,7 +97,7 @@ def _trend(p):
     if ema.get("since_date"):
         # the distance and since when, no call: the cross's edge reversed out of sample (SP_D_HANDOFF.md 129.8 #10)
         lines.append(f"20D EMA {_pct(ema['gap_pct'], 1)} {_side(ema['gap_pct'])} the 50D EMA "
-                     f"since {_day(ema['since_date'])}.")
+                     f"since {_day(ema['since_date'])}")         # no full stop, as the lines around it
     return "\n".join(lines)
 
 

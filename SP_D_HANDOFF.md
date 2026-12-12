@@ -12173,3 +12173,34 @@ gpt-oss again misread several lines, as in 128.2.
   - Engineering holds;
   - next session: review words, then merge service, night and words with v1.57safe; claims after R&D's three
     re-verifications.
+
+### 129.11 Merged: SERVICE, NIGHT's room line and chart, and the message sheet (owner, 2026-12-12: "ok, merge the batch once engineering reports")
+
+- **v1.57safe → 6122232** (main before), pushed first.
+- **Cherry-picked onto `sp-de`:**
+  - `sp-de-eng-service` 215e682, b853d90;
+  - `sp-de-eng-night` 4c79d77, fa1ea17, 456f701;
+  - `sp-de-eng-words` 3b6b968, with `kpi_coherence`'s tail conflict resolved by keeping both test blocks.
+- **The renders match the sheet line by line** (Engineering's before/after at 10:00):
+  - the stale-dollar line;
+  - "a normal move" where 50/80 had said "a large move";
+  - the EMA line without the call;
+  - WATCH's break sentence gone;
+  - /Analyze's "The rates are for the 21:00 close.";
+  - BUYERS "near or a little below usual".
+- **Engineering's four points, decided by me:**
+  - #7 on a day the dollar never moves: over 70 days the line would have shown on 39 mornings, and the dollar moved
+    later on all 39. No false warning on record (`q_usd_days.py`, read-only).
+  - #7 under a premium: the same line names it, "this premium may be off ..." (`test_96`).
+  - #11: no note on a pull between 21:00 and 21:59, which is right; that pull is made at the close the rates are for.
+  - #10: no full stop, like the lines around it (`test_99`).
+- **The documents:** PROJECT_MEMORY (SERVICE's row, Direction's WATCH) and `skills/telegram-product.md` (SERVICE).
+- **Checks:** KPI 32/32 (`kpi_coherence` 91/91, tests 87-88 and 95-101), unit tests 24/24, compileall.
+- **To check:**
+  - tonight's NIGHT: the room's cash, the chart's labels, the BUYERS words if the funds are in that zone;
+  - UPDATE on a stale morning, tomorrow before 13:00;
+  - the first SERVICE notice when one fires.
+- **Still held:**
+  - the claims register: R&D re-verifies `three_day_chances`, `funds_week_rates` (with `NOW_WORDS` and `LAST_WORDS`
+    added to its constants) and `deep_discount_rank`, then re-freezes;
+  - #14, the pulse's "(tgju's close)": Groq first.

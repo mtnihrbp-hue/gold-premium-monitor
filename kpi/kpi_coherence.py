@@ -3136,7 +3136,8 @@ class KPICoherence(unittest.TestCase):
         shown = block(-3.0, True)
         self.assertEqual(shown.index(note), next(i for i, line in enumerate(shown) if "below world price" in line) + 1)
         self.assertNotIn(note, block(-3.0, False))
-        self.assertNotIn(note, block(1.0, True), "the words are about a discount")
+        self.assertIn(note.replace("this discount", "this premium"), block(1.0, True), "a premium is named as one")
+        self.assertNotIn(note, block(1.0, True))
         self.assertIn("dollar_old=_dollar_is_yesterdays(now, usd)", inspect.getsource(main.main))
         self.assertIn("dollar_old=dollar_old", inspect.getsource(update.send_update_v1))
 
@@ -3180,7 +3181,7 @@ class KPICoherence(unittest.TestCase):
                                 position={"dist": {"EMA20": 1.0, "EMA50": 2.0},
                                           "ema": {"since_date": "2026-11-24", "gap_pct": gap, "above": gap > 0}})
             line = _trend(p).split("\n")[-1]
-            self.assertRegex(line, rf"^20D EMA 1\.2% {side} the 50D EMA since .+\.$")
+            self.assertRegex(line, rf"^20D EMA 1\.2% {side} the 50D EMA since [^.]+$")
             self.assertNotRegex(line, "bullish|bearish")
 
     def test_100_a_pull_at_another_hour_says_the_rates_are_for_the_close(self):

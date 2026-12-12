@@ -355,9 +355,9 @@ def _build_the_number(premium, lowest, fair, platform_avg, markets, signal_state
         lines.append(_row(label, f"{abs(gap):.2f}%  {side} world price"))
         if basis_now is not None:
             lines.append(_cont(f"on {INDEX_PLATFORM}'s price"))
-        if dollar_old and gap < 0:
-            # the words are about a discount, so a premium gets no line (SP_D_HANDOFF.md 128.6, 129.8 #7)
-            lines.append("<i>Dollar not yet updated today: this discount may be off by about half a point "
+        if dollar_old:
+            # the line names what the row above shows, a discount or a premium (SP_D_HANDOFF.md 128.6, 129.8 #7, 129.11)
+            lines.append(f"<i>Dollar not yet updated today: this {label.lower()} may be off by about half a point "
                          "until 13:00.</i>")
 
     run_gap = _baseline_gap(run, basis_now)

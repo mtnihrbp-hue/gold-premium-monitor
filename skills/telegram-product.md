@@ -23,7 +23,8 @@ pulled reply that found no data carries its command's tag too. The worker's ackn
 scheduled message carry none (`kpi_coherence.test_68`).
 
 Scheduled, not commanded:
-- SERVICE, when a service stops or comes back, once two runs agree;
+- SERVICE, when a service stops or comes back, once two runs agree; WallGold's outage has its own notice, and a
+  notice names only what the outage stops, never a part the owner parked (`SP_D_HANDOFF.md` 128.9, 129.11);
 - the pulse, BREAKOUT or BREAKDOWN, at the first run of a day whose last close broke a box or a flag
   (`SP_D_HANDOFF.md` 56-57): the close, the box, the target and where the break is undone; a rate only
   with lift; never BUY, SELL or WAIT; not pushed when the next close is back inside the box, and the evening
