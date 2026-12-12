@@ -11918,3 +11918,89 @@ drop at read time already covers (ecb4e9a).
 - **The Afran branch** (dae3bc4, 6a55163): the cash is named from 0.1M. The gold is printed as the residual of the printed
   figures, so the parts always add up to the printed total, within 0.1M of the true gold. A test on 300 random rows
   reads the printed figures back out of each line.
+
+## 129. The morning brief of 2026-12-12: health, the phone's ticks, what waits for the owner
+
+### 129.1 Health (checked 07:45 Tehran)
+
+- **gold-monitor on `main`:** every dispatch since 12-11 succeeded, the last of 12-11 at 21:00 and 12-12's 06:00 and 07:00.
+  The 21:00, 06:00 and 07:00 readings are stored with 8 platforms each (premium −1.49, −1.85, −1.81).
+- **The forward test:** the 06:00 run succeeded and wrote no line ("already recorded for 2026-12-10"). 12-11 was a
+  Friday: tgju has no Friday candle, and the ledger has no Friday line before either (11-27, 12-04). Expected.
+- **The phone's ticks** (`iran_node_readings`, source `tgju_ticks`, read-only):
+  - since 12-11 20:00 UTC: 2 rows, both observed 20:06 UTC (23:36 Tehran);
+  - Tether 10,283 ticks and world gold 655;
+  - payload 63,302 bytes in all;
+  - no 18K or dollar row: Friday has no ticks, and the node says "none today" and retries until midnight, by design;
+  - the first four-symbol day is tonight, Saturday.
+  - Neon holds 102.7 MB, `iran_node_readings` 21.8 MB.
+- **The phone's platform reads** (Daric, WallGold, Goldika) ran all night: 34 each, the last at 04:15 UTC.
+
+### 129.2 The assistants overnight
+
+- **Engineering:** nothing after `sp-de-eng-night` 6a55163 (128.17). Every branch head is as listed in
+  `.project_state.json`.
+- **R&D:**
+  - 6ab934d records the evidence rule (128.16) in its log.
+  - The Telegram fill finished khabarfouri at 06:40 and is now in bourse24ir, back to 2023-06-28 (2,000 pages,
+    39,774 posts).
+  - No new analysis until the owner's decisions.
+
+### 129.3 For the owner's go-ahead, with before and after
+
+**(a) `sp-de-eng-gram` (92382b2): the galleries out of the stored premium and out of MARKET; the funds' sentence.**
+- The stored premium takes the cheapest gram platform. Since 11-08 a gallery was the cheapest in 14 of 599 readings; the
+  premium moves up by 0.13 pp on average and 0.39 pp at most.
+- MARKET's Lowest, Highest, Spread and the market structure take the gram platforms only. 12-11 09:01:
+
+  | | Before | After |
+  |---|---|---|
+  | Highest | HoorGold 26.28M | Goldika 26.14M |
+  | Spread | 1.79% | 1.29% |
+
+  At 21:00 on 12-11 no gallery was at either end, so nothing changes there.
+- The funds, 126.3, round 4. Before: "selling no more than usual" under a 2,221B outflow. After: "Sellers' per-head amount
+  1.52 times the buyers' (typical 1.64 over the past year): near usual."
+
+**(b) `sp-de-eng-stale` (ecb4e9a): the morning readings that carry yesterday's dollar leave the pools, and stay stored.**
+- The deep level: 12-08 3.65 → 3.38; 12-09 3.76 → 3.49; 12-10 3.72 → 3.49.
+- It also leaves UPDATE's "Bigger than X%" pool. The two pools stay apart. That pool is described in CLAUDE.md, so it
+  comes to the owner with this branch, not on my acceptance alone.
+
+**(c) `sp-de-eng-now` (095d167 + f81cbff): NOW on our own reading (option 1).** 12-11:
+
+| | Before | After |
+|---|---|---|
+| Header | "NOW vs the close of 19 Azar" | "NOW vs our reading of 19 Azar, 21:01" |
+| 18K | −1.7% | −0.9% |
+| World | +0.4% | −0.3% |
+| USD | −0.0% | −0.8% |
+| Discount | 1.7 → 1.4% below | unchanged |
+
+- The fallback is "NOW vs tgju's close of 19 Azar (our own reading not available)". It ran on 1 of 70 past nights.
+- The printed set contradicts the discount on 6 of 70 nights instead of 14.
+- The reference must carry WallGold.
+
+**Also built and held** (128.12-128.17): forward test v3; SERVICE without the parked parts; the outcome backfill paused;
+the claims register; NIGHT's room line and chart; the phone's `--extra` jobs, which need the owner's steps on the
+phone.
+
+**Wording decisions** (claims register, R&D's measurements):
+- the 20-day touch caption: drop its parenthesis, which has no edge (128.5);
+- UPDATE's stale-dollar line and the move label at 80/95 (128.6, 128.11);
+- WATCH said as "weaker than usual on average, though no more than chance would give", and "bullish / bearish" dropped
+  (128.8);
+- /Analyze's "the rates are for the 21:00 close" (128.13);
+- R3 calibrated before it is ever printed (128.10);
+- how many overlays the chart carries (C4).
+
+### 129.4 Decided overnight within the guardrails (owner, 2026-12-11 23:50)
+
+- NOW's reference is the last reading that carries WallGold. The day's last reading is used only when none does.
+- The forward test v3's evaluator:
+  - ties count against the forecast;
+  - the primary verdict uses only the lines committed by the end of the Tehran day after their date;
+  - re-frozen at b70baf1.
+- A verdict's script is committed before the verdict is reported (R&D's standing rule, 128.16).
+- The Afran room line prints the gold as the residual of the printed figures.
+- No merge. Nothing reached `main`, `SP-D` or `sp-d-iran-node`.
