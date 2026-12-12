@@ -3319,6 +3319,26 @@ class KPICoherence(unittest.TestCase):
         self.assertEqual(night.NOW_WORDS["BUYERS"], "near or a little below usual")
         self.assertEqual(night.LAST_WORDS["BUYERS"], "near or a little below usual")
 
+    def test_102_the_pulse_names_its_figure_tgjus_close(self):
+        """#14: one label stood for two figures (128.8). The pulse prints tgju's daily close and says so; NIGHT and
+        /Direction print the platforms' price at tgju's level and keep "(market, tgju)"."""
+        from types import SimpleNamespace
+        from alerts import telegram_direction, telegram_nightly, telegram_pulse
+        day, now = datetime(2026, 10, 21).date(), datetime(2026, 10, 22, 3, 0)
+        for kind in telegram_pulse.KINDS:
+            text = telegram_pulse.build_pulse_message((day, kind, 260e6, 280e6, 250e6), 270_500_000.0, now)
+            self.assertIn("27.05M", text)
+            self.assertIn("(tgju's close)", text, kind)
+            self.assertNotIn("(market, tgju)", text, kind)
+        night = telegram_nightly._now({"market": {
+            "ref_date": "2026-10-21", "price": 270_500_000.0, "world": 4073.0, "usd": 2_608_000.0, "tether": None,
+            "price_pct": -1.5, "world_pct": -1.7, "usd_pct": -1.2}, "discount": None})
+        self.assertIn("18K 27.05M (market, tgju): −1.5%", night)
+        head_line = telegram_direction._head(SimpleNamespace(price=270_500_000.0, position={}, rally={}))
+        self.assertIn("18K <b>27.05M</b> (market, tgju)", head_line)
+        for surface in (telegram_nightly._now, telegram_direction._head):
+            self.assertNotIn("tgju's close)", inspect.getsource(surface))
+
 if __name__ == "__main__":
     print("=" * 55)
     print("CROSS-CUTTING COHERENCE")

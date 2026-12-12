@@ -6,6 +6,8 @@ scheduled run of each Tehran day, which reads yesterday's completed close. It de
 chart's own levels,
 as the evening's caption and the chart draw them; a rate only where the pattern beat any day (the flag), beside
 any day's; no BUY, SELL or WAIT -- final_decision keeps that authority (CLAUDE.md), parked since 2026-10-18.
+Its figure is tgju's daily close and says so: "(market, tgju)" names the platforms' price at tgju's level in
+NIGHT and /Direction (SP_D_HANDOFF.md 128.8, 129.8 #14).
 Only <b> and <i>; no bare "<", ">" or "&".
 """
 
@@ -31,14 +33,14 @@ def build_pulse_message(event, close, now, box=None, flag=None):
     lines = [f"<b>GOLDPremium: {TITLES[kind]}</b> · {persian_day(local.date())}, {local:%H:%M}"]
     if kind == "FLAG":
         hit, n, control = FLAG_RECORD
-        lines += [f"18K closed out of a flag on {persian_day(day)}: {_m(close)} (market, tgju)",
+        lines += [f"18K closed out of a flag on {persian_day(day)}: {_m(close)} (tgju's close)",
                   f"Target {_m(target)} while above {_m(stop)}",
                   f"{hit} of {n} past flags got there within 2 months; from any day {control} in 100"]
     else:
         up = kind == "RANGE BREAKOUT"
         lo, hi, goal = box_break_levels(kind, level, stop)
         lines.append(f"18K closed out of its box, {'upward' if up else 'downward'}: {_m(close)} on "
-                     f"{persian_day(day)} (market, tgju)")
+                     f"{persian_day(day)} (tgju's close)")
         if box:
             lines.append(f"Box of {persian_day(box[0])}-{persian_day(box[1])}: closes between {_m(lo)} and {_m(hi)}")
         lines.append(f"Target {_m(goal)} while {'above ' + _m(lo) if up else 'below ' + _m(hi)}")
