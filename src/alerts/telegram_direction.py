@@ -95,8 +95,9 @@ def _trend(p):
     lines.append(f"{dist('EMA20', '20D EMA')}, {dist('EMA50', '50D EMA')}")
     ema = pos.get("ema") or {}
     if ema.get("since_date"):
-        lines.append(f"20D EMA {_pct(ema['gap_pct'], 1)} {_side(ema['gap_pct'])} the 50D EMA: "
-                     f"{'bullish' if ema['above'] else 'bearish'} since {_day(ema['since_date'])}")
+        # the distance and since when, no call: the cross's edge reversed out of sample (SP_D_HANDOFF.md 129.8 #10)
+        lines.append(f"20D EMA {_pct(ema['gap_pct'], 1)} {_side(ema['gap_pct'])} the 50D EMA "
+                     f"since {_day(ema['since_date'])}.")
     return "\n".join(lines)
 
 
@@ -146,9 +147,6 @@ def _watch(p):
         lines.append(f"Dollar: a close under {usd['sma50'] / 10:,.0f} toman, its 50D MA "
                      f"({_pct(usd_gap, 1)} below today)" if usd_gap < 0
                      else f"Dollar: under its 50D MA, {usd['sma50'] / 10:,.0f} toman")
-    # by separate breaks, 2014-2026: 18K's next 20 trading days trailed all days by 1.2-5.9 points;
-    # it usually did not fall (SP_D_HANDOFF.md section 35.11)
-    lines.append("After past breaks, 18K's next month was weaker than usual, by 1 to 6 points.")
     gaps = [g for g in (gold_gap, usd_gap) if g is not None]
     if any(g >= 0 for g in gaps):
         lines.append("Today: a line is broken.")

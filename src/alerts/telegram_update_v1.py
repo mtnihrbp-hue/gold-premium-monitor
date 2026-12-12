@@ -319,7 +319,7 @@ def _build_verdict(signal_state, position):
 
 
 def _build_the_number(premium, lowest, fair, platform_avg, markets, signal_state,
-                      position, magnitude, baselines, valuation=None):
+                      position, magnitude, baselines, valuation=None, dollar_old=False):
     """The figures a decision actually rests on, in one block.
 
     Everything here is stated in the direction the market is actually in. The gap
@@ -355,6 +355,10 @@ def _build_the_number(premium, lowest, fair, platform_avg, markets, signal_state
         lines.append(_row(label, f"{abs(gap):.2f}%  {side} world price"))
         if basis_now is not None:
             lines.append(_cont(f"on {INDEX_PLATFORM}'s price"))
+        if dollar_old and gap < 0:
+            # the words are about a discount, so a premium gets no line (SP_D_HANDOFF.md 128.6, 129.8 #7)
+            lines.append("<i>Dollar not yet updated today: this discount may be off by about half a point "
+                         "until 13:00.</i>")
 
     run_gap = _baseline_gap(run, basis_now)
     run_move = _gap_movement(gap, run_gap)
@@ -585,13 +589,15 @@ def send_update_v1(
     trend=None,
     magnitude=None,
     valuation=None,
+    # the reading's dollar is still yesterday's (analysis/morning_dollar.py), resolved by the caller, who has a session
+    dollar_old=False,
 ):
     if baselines is None:
         raise RuntimeError("UPDATE v1 requires resolved baselines")
     body = "\n\n".join([
         _build_verdict(signal_state, position),
         _build_the_number(premium, lowest, fair, platform_avg, markets, signal_state,
-                          position, magnitude, baselines, valuation=valuation),
+                          position, magnitude, baselines, valuation=valuation, dollar_old=dollar_old),
         _build_market(world, usd, fair, platform_avg, lowest, highest, spread, premium, baselines,
                       world_from_fallback=world_from_fallback, markets=markets,
                       valuation=valuation),

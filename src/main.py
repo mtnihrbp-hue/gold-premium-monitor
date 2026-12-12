@@ -1989,6 +1989,21 @@ def _basis_change(markets, fair, baselines):
     return abs(now_gap) - abs(run_gap)
 
 
+def _dollar_is_yesterdays(now, usd):
+    """UPDATE's question before 13:00 (SP_D_HANDOFF.md 129.8 #7). Non-blocking: unread, the line is not printed."""
+    from analysis.morning_dollar import not_yet_updated
+    session = _read_session()
+    if session is None:
+        return False
+    try:
+        return not_yet_updated(session, now, usd)
+    except Exception as e:  # noqa: BLE001 -- the message goes without the line
+        print(f"UPDATE: yesterday's dollar not read: {str(e).strip().splitlines()[0][:160]}")
+        return False
+    finally:
+        session.close()
+
+
 def _resolve_presentation_context(premium, run_premium=None, markets=None, fair=None,
                                   run_basis_gap=None, run_elapsed_hours=None):
     """Relative valuation, bubble trend and move size for the UPDATE message.
@@ -2399,6 +2414,7 @@ def main():
                 position=position,
                 trend=trend,
                 magnitude=magnitude,
+                dollar_old=_dollar_is_yesterdays(now, usd),
                 valuation=valuation,
             )
             print("UPDATE v1 sent.")

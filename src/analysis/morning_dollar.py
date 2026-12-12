@@ -5,14 +5,19 @@ left out of the pools at read time (owner, 2026-12-11).
 The dollar's hours are the signal check's too (analysis/confirmation.py).
 """
 
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from database.models import MarketSnapshot
-from timeutil import local_date, to_tehran
+from timeutil import local_date, to_tehran, to_utc
 
 DOLLAR_OPEN_HOUR = 11       # Tehran: before it a reading carries yesterday's dollar
 DOLLAR_SETTLED_HOUR = 13    # from it an unmoved rate is the day's rate
 LOOK_BACK_DAYS = 7          # reaches the day before the window's first day, over a gap in the record
+
+
+def _still_yesterdays(hour, usd, yesterday):
+    """Before 13:00 Tehran and still the rate the day before ended on."""
+    return hour < DOLLAR_SETTLED_HOUR and usd == yesterday
 
 
 def stale_readings(readings):
@@ -33,10 +38,29 @@ def stale_readings(readings):
             if live is None:
                 live = next((usd for hour, _, usd in today if hour >= DOLLAR_SETTLED_HOUR), None)
             if live is not None and live != yesterday:
-                stale |= {timestamp for hour, timestamp, usd in today
-                          if hour < DOLLAR_SETTLED_HOUR and usd == yesterday}
+                stale |= {timestamp for hour, timestamp, usd in today if _still_yesterdays(hour, usd, yesterday)}
         yesterday = today[-1][2]
     return stale
+
+
+def not_yet_updated(session, at, usd):
+    """Whether the reading in hand, taken at `at` (UTC), still carries yesterday's dollar: the test stale_readings
+    puts to a stored reading. The day's live dollar is not known yet, so a day the rate never moves reads the same
+    until 13:00. False when there is no dollar or no earlier day to compare with."""
+    if usd is None:
+        return False
+    day_start = to_utc(datetime.combine(local_date(at), time.min))
+    before = (
+        session.query(MarketSnapshot.usd_irr)
+        .filter(
+            MarketSnapshot.usd_irr.isnot(None),
+            MarketSnapshot.timestamp >= day_start - timedelta(days=LOOK_BACK_DAYS),
+            MarketSnapshot.timestamp < day_start,
+        )
+        .order_by(MarketSnapshot.timestamp.desc())
+        .first()
+    )
+    return before is not None and _still_yesterdays(to_tehran(at).hour, float(usd), float(before[0]))
 
 
 def stale_times(session, window_start, window_end):

@@ -190,8 +190,8 @@ def pattern_lines(found):
     found = found or {}
     current = [r for r in found.get("ranges", []) if r[4]]
     if current and found.get("tests"):
-        out.append(f"Touched the 20D EMA on {persian_day(found['tests'][-1])} and bounced "
-                   "(after such bounces the next month was a little stronger than usual)")
+        # no rate or comparison: no edge against uptrend days (SP_D_HANDOFF.md 128.5, 129.8 #6)
+        out.append(f"Touched the 20D EMA on {persian_day(found['tests'][-1])} and bounced")
     if current:
         start, _end, lo, hi, _running = current[-1]
         # the edges as shown (0.01M toman), so the reader's own sum gives the target: 25.27 - 1.47 read 23.79

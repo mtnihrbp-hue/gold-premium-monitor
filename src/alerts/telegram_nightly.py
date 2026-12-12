@@ -12,6 +12,7 @@ from datetime import date
 from alerts.helpers import format_m_tomans_short as _m
 from alerts.telegram import _send
 from alerts.telegram_lens import FOOTER, _day, _event, _signed, _tomans, _vs
+from analysis.paper import REPORT_HOUR
 from timeutil import persian_day, to_tehran
 
 TITLE = "<b>GOLDPremium: NIGHT</b>"
@@ -25,11 +26,14 @@ NOTE = "<i>The chances above are historical rates ({}), not tonight's forecast. 
 # what the sellers' per-head amount against the buyers' says, for this week and for the week before; it measures the
 # per-head amounts, not the money (SP_D_HANDOFF.md 126.3, reviewed in four rounds)
 NOW_WORDS = {"SELLERS": "above usual, big holders are selling",
-             "BUYERS": "near usual",
+             "BUYERS": "near or a little below usual",
              "CROWDED": "well below usual, big buyers came in"}
 LAST_WORDS = {"SELLERS": "above usual, big holders were selling",
-              "BUYERS": "near usual",
+              "BUYERS": "near or a little below usual",
               "CROWDED": "well below usual, big buyers came in"}
+
+
+REPORT_AT = REPORT_HOUR               # Tehran: the hour of the recorded report
 
 
 def _gap_words(value):
@@ -76,9 +80,13 @@ def _next(v):
     t = v.get("three_day")
     if not t:
         return ["<b>NEXT 3 DAYS</b>", UNKNOWN]
-    return ["<b>NEXT 3 DAYS</b>",
-            f"18K, 3 days from now vs {_base_words(t['base'], v.get('pull'))}: {t['chance_higher']}% to close higher; "
-            f"{t['chance_above']}% to close above {_m(t['floor'])} ({_signed(t['floor_pct'])})."]
+    lines = ["<b>NEXT 3 DAYS</b>",
+             f"18K, 3 days from now vs {_base_words(t['base'], v.get('pull'))}: {t['chance_higher']}% to close higher; "
+             f"{t['chance_above']}% to close above {_m(t['floor'])} ({_signed(t['floor_pct'])})."]
+    if v.get("pull") and v["at"].hour != REPORT_AT:
+        # pulled at another hour: the rates were measured from the 21:00 close (SP_D_HANDOFF.md 128.13, 129.8 #11)
+        lines.append("The rates are for the 21:00 close.")
+    return lines
 
 
 def _span(first, last):
@@ -187,7 +195,7 @@ def _note(v):
 def build_nightly_message(v):
     head = [f"{TITLE} · {persian_day(v['at'].date())}, {v['at']:%H:%M}"]
     if v.get("pull"):
-        head.append(EARLY if v["at"].hour < 21 else LATER)
+        head.append(EARLY if v["at"].hour < REPORT_AT else LATER)
     blocks = [head, _now(v), _next(v), _funds(v), _note(v), _event(v), _room(v.get("room")), [FOOTER]]
     return "\n\n".join("\n".join(b) for b in blocks if b)
 

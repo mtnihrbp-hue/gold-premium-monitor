@@ -486,8 +486,7 @@ class KPIDirection(unittest.TestCase):
                      "Range", "track record", "No new record by"):
             self.assertNotIn(gone, text, "dropped in the revamp (owner, 2026-10-15)")
         self.assertIn("(was ", text, "the EMA distances against the close before")
-        self.assertIn("After past breaks, 18K's next month was weaker than usual, by 1 to 6 points.", text,
-                      "the measured effect of a break, counted by separate breaks (section 35.11)")
+        self.assertNotIn("After past breaks", text, "dropped: no cell clears chance (128.8, 129.8 #9)")
         self.assertNotIn("DOLLAR FROM NEWS", text, "left out until its measurement holds")
 
     def test_30_a_line_is_worth_what_lines_that_far_away_did(self):

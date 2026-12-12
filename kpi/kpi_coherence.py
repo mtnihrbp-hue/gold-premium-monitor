@@ -3080,6 +3080,133 @@ class KPICoherence(unittest.TestCase):
         self.assertNotIn("&", "".join(build_message("database", "down", {"since": now.isoformat()}, now, config={"nightly": {"send": True}}).split()),
                          "no bare HTML character in the notice")
 
+    # -- the message sheet the owner approved on 2026-12-12 (SP_D_HANDOFF.md 129.8) -----------
+
+    def test_95_the_touch_caption_claims_nothing_about_what_follows(self):
+        """#6: no edge against uptrend days (128.5); the line says what happened and stops."""
+        from alerts.telegram_paper import pattern_lines
+        from timeutil import persian_day
+        day = datetime(2026, 11, 13).date()
+        lines = pattern_lines({"ranges": [(day, day, 252_700_000.0, 267_400_000.0, True)], "tests": [day], "events": []})
+        self.assertEqual(lines[0], f"Touched the 20D EMA on {persian_day(day)} and bounced")
+        self.assertNotIn("stronger than usual", "\n".join(lines))
+
+    def test_96_update_says_the_dollar_is_yesterdays_only_while_it_is(self):
+        """#7: under the discount line, before 13:00, while the reading's dollar is the one the day before ended on --
+        the same test the pools use (analysis/morning_dollar.py), not a second rule."""
+        import main
+        from alerts import telegram_update_v1 as update
+        from analysis import morning_dollar as md
+
+        def at(day, hour, minute=0):                      # a Tehran clock time, stored as UTC
+            return datetime(2026, 11, day, hour, minute) - timedelta(hours=3, minutes=30)
+
+        session = _test_get_session()
+        session.query(PlatformPrice).delete()
+        session.query(MarketSnapshot).delete()
+        session.commit()
+        self.assertFalse(md.not_yet_updated(session, at(2, 10), 100.0), "no earlier day: nothing to compare with")
+        for when, usd in ((at(1, 12), 99.0), (at(1, 20), 100.0), (at(2, 6), 100.0)):
+            session.add(MarketSnapshot(timestamp=when, usd_irr=usd, premium_percent=-3.0, fair_price=1e8))
+        session.commit()
+        self.assertTrue(md.not_yet_updated(session, at(2, 10), 100.0), "a stale morning reading")
+        self.assertTrue(md.not_yet_updated(session, at(2, 12, 59), 100.0))
+        self.assertFalse(md.not_yet_updated(session, at(2, 13), 100.0), "13:00: an unmoved rate is the day's rate")
+        self.assertFalse(md.not_yet_updated(session, at(2, 18), 100.0))
+        self.assertFalse(md.not_yet_updated(session, at(2, 10), 101.0), "the dollar has moved")
+        self.assertFalse(md.not_yet_updated(session, at(2, 10), None))
+        for hour, usd in ((10, 100.0), (12, 100.0), (13, 100.0)):    # what the pools call stale, UPDATE calls old
+            stale = at(2, hour) in md.stale_readings([(at(1, 20), 100.0), (at(2, hour), usd), (at(2, 15), 101.0)])
+            self.assertEqual(md.not_yet_updated(session, at(2, hour), usd), stale, hour)
+        real = main._read_session
+        try:
+            main._read_session = _test_get_session
+            self.assertTrue(main._dollar_is_yesterdays(at(2, 10), 100.0))
+            main._read_session = lambda: None
+            self.assertFalse(main._dollar_is_yesterdays(at(2, 10), 100.0), "unread: no line")
+        finally:
+            main._read_session = real
+        session.close()
+
+        def block(premium, old):
+            return update._build_the_number(
+                premium, 1e8, 1.05e8, 1e8, {"WallGold": {"status": "OK", "price": 100_000_000}}, None, None, None,
+                None, valuation=None, dollar_old=old).split("\n")
+        note = ("<i>Dollar not yet updated today: this discount may be off by about half a point until 13:00.</i>")
+        shown = block(-3.0, True)
+        self.assertEqual(shown.index(note), next(i for i, line in enumerate(shown) if "below world price" in line) + 1)
+        self.assertNotIn(note, block(-3.0, False))
+        self.assertNotIn(note, block(1.0, True), "the words are about a discount")
+        self.assertIn("dollar_old=_dollar_is_yesterdays(now, usd)", inspect.getsource(main.main))
+        self.assertIn("dollar_old=dollar_old", inspect.getsource(update.send_update_v1))
+
+    def test_97_a_move_is_large_from_the_80th_percentile_and_unusual_from_the_95th(self):
+        """#8: at the 50th and 80th half of all moves were called large (128.11). The words are unchanged."""
+        self.assertEqual((bp.LARGE_MOVE_PERCENTILE, bp.UNUSUAL_MOVE_PERCENTILE), (80, 95))
+        values = [0.0]
+        for k in range(1, 101):                            # a hundred moves of 0.01 .. 1.00 pp
+            values.append(values[-1] + (k if k % 2 else -k) / 100)
+        session = _test_get_session()
+        session.query(PlatformPrice).delete()
+        session.query(MarketSnapshot).delete()
+        for index, premium in enumerate(values):
+            session.add(MarketSnapshot(timestamp=NOW - timedelta(hours=len(values) - index), premium_percent=premium,
+                                       fair_price=1e8))
+        session.commit()
+        labels = {size: bp.resolve_change_magnitude(session, change_pp=size, now=NOW).label
+                  for size in (0.70, 0.90, 0.99)}
+        session.close()
+        self.assertEqual(labels, {0.70: "a normal move", 0.90: "a large move", 0.99: "unusually large"})
+
+    def test_98_watch_names_the_lines_and_no_rate_for_a_break(self):
+        """#9: no cell of the past breaks clears chance (128.8); the rest of WATCH is unchanged."""
+        from types import SimpleNamespace
+        from alerts.telegram_direction import _watch
+        p = SimpleNamespace(price=200_000_000.0, position={
+            "average": {"SMA50": 180_000_000.0}, "usd": {"sma50": 900_000.0, "close": 1_000_000.0}})
+        self.assertEqual(_watch(p).split("\n"), [
+            "<b>WATCH</b> (where the uptrend would end)",
+            "18K: a close under 18.00M, its 50D MA (10.0% below today)",
+            "Dollar: a close under 90,000 toman, its 50D MA (10.0% below today)",
+            "Today: both far away, no warning."])
+
+    def test_99_the_ema_line_gives_the_distance_and_the_date_and_no_call(self):
+        """#10: the cross's edge reversed out of sample, so no "bullish" or "bearish" (128.8)."""
+        from types import SimpleNamespace
+        from alerts.telegram_direction import _trend
+        from timeutil import persian_day
+        for gap, side in ((1.2, "above"), (-1.2, "below")):
+            p = SimpleNamespace(price=2e8, rally={"in_rally": False, "record_high": 2.5e8},
+                                position={"dist": {"EMA20": 1.0, "EMA50": 2.0},
+                                          "ema": {"since_date": "2026-11-24", "gap_pct": gap, "above": gap > 0}})
+            line = _trend(p).split("\n")[-1]
+            self.assertRegex(line, rf"^20D EMA 1\.2% {side} the 50D EMA since .+\.$")
+            self.assertNotRegex(line, "bullish|bearish")
+
+    def test_100_a_pull_at_another_hour_says_the_rates_are_for_the_close(self):
+        """#11: the three-day rates were measured from the 21:00 close (128.13). NIGHT is unchanged."""
+        from alerts import telegram_nightly as night
+        from analysis import paper
+        note = "The rates are for the 21:00 close."
+        three = {"base": 2e8, "chance_higher": 60, "chance_above": 90, "floor": 1.9e8, "floor_pct": -5.0}
+
+        def lines(hour, pull, three_day=three):
+            return night._next({"three_day": three_day, "pull": pull, "at": datetime(2026, 11, 10, hour, 5)})
+        for hour in (0, 10, 20, 22):
+            self.assertEqual(lines(hour, True)[-1], note, hour)
+            self.assertIn("3 days from now", lines(hour, True)[-2], "directly under the three-day line")
+        self.assertNotIn(note, lines(21, True))
+        self.assertNotIn(note, lines(21, False))
+        self.assertNotIn(note, lines(10, True, None), "no rates, no note")
+        self.assertEqual(night.REPORT_AT, paper.REPORT_HOUR, "one hour for the recorded report")
+
+    def test_101_the_buyers_zone_says_near_or_a_little_below_usual(self):
+        """#12: a 15-25% shortfall read "near usual" in one week of eight (129.6)."""
+        from alerts import telegram_nightly as night
+        self.assertEqual(night.NOW_WORDS["BUYERS"], "near or a little below usual")
+        self.assertEqual(night.LAST_WORDS["BUYERS"], "near or a little below usual")
+
+
 if __name__ == "__main__":
     print("=" * 55)
     print("CROSS-CUTTING COHERENCE")

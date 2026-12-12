@@ -1165,8 +1165,7 @@ class KPIPaper(unittest.TestCase):
         self.assertNotIn("double top", text.lower())
         self.assertNotIn("Double bottom", text, "marked on the chart, but its 19 of 24 is about any day's 69 in 100")
         self.assertEqual(lines, [
-            "Touched the 20D EMA on 21 Mehr and bounced (after such bounces the next month was a little "
-            "stronger than usual)",
+            "Touched the 20D EMA on 21 Mehr and bounced",
             "In a box since 9 Mehr: closes between 25.27M and 26.74M",
             "  Close above 26.74M: opens the road to 28.21M",
             "  Close below 25.27M: may lead to 23.80M"])

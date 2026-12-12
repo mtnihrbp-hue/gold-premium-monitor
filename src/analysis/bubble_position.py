@@ -780,8 +780,9 @@ def resolve_relative_valuation(
 # one vocabulary across the whole message. Position and move size both answer
 # "where does this sit against its own history", so the reader learns one idea
 # instead of two, and no threshold in an invented unit has to be explained.
-LARGE_MOVE_PERCENTILE = 50
-UNUSUAL_MOVE_PERCENTILE = 80
+# 80 and 95 (owner, 2026-12-12; SP_D_HANDOFF.md 128.11, 129.8 #8): at 50 and 80 half of all moves were called large
+LARGE_MOVE_PERCENTILE = 80
+UNUSUAL_MOVE_PERCENTILE = 95
 
 
 @dataclass
