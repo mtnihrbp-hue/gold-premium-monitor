@@ -66,7 +66,7 @@
             "to close higher",
             "to close above"
           ],
-          "sha256": "51016e61e33479f670f7aa7dc6d925e1cb6ddcff0f76e7cc82231dc6688d063f"
+          "sha256": "699b745a05d09d9618a4088ecd7fba93a98c6c38d248099734dbf1de03160e6c"
         },
         {
           "file": "src/analysis/nightly.py",
@@ -105,6 +105,10 @@
         {
           "on": "2026-12-12",
           "note": "first freeze: the current sp-de code against R&D's 9.8"
+        },
+        {
+          "on": "2026-12-12",
+          "note": "R&D 12-12, rd_dm_claims_12911.py 302d176/4e6075b, HOLDS (SP-D 129.13)"
         }
       ]
     },
@@ -157,7 +161,7 @@
           "contains": [
             "to close lower (typical"
           ],
-          "sha256": "209c82dd7884e06ee4d57b9957f56bff99583166f2359d2185c265a77d97286b"
+          "sha256": "7bf3d133ac890d04181d283dff8cf1c9b6943ae2a155f8a0c0d0b9b64c5c5bfa"
         },
         {
           "file": "src/analysis/nightly.py",
@@ -229,6 +233,10 @@
         {
           "on": "2026-12-12",
           "note": "first freeze: the current sp-de code against R&D's 9.8"
+        },
+        {
+          "on": "2026-12-12",
+          "note": "R&D 12-12, rd_dm_claims_12911.py 302d176/4e6075b, HOLDS (SP-D 129.13)"
         }
       ]
     },
@@ -658,7 +666,7 @@
           "contains": [
             "Deep discount"
           ],
-          "sha256": "42a82211c8cf45b0fca8841edb6b521da1d0d7bb3deb8a558e3cfb8444e29283"
+          "sha256": "59c6b01c4ee4d9107494c3cb66fb823d23930bf87f8487d7371427b262b47960"
         }
       ],
       "constants": [
@@ -673,6 +681,10 @@
         {
           "on": "2026-12-12",
           "note": "first freeze: the current sp-de code against R&D's 9.8"
+        },
+        {
+          "on": "2026-12-12",
+          "note": "R&D 12-12, rd_dm_claims_12911.py 302d176/4e6075b, HOLDS (SP-D 129.13)"
         }
       ]
     }
