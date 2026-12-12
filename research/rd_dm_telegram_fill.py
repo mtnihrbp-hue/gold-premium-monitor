@@ -9,7 +9,8 @@ What it writes, per channel, under research/data/rd_dm/telegram/<channel>/:
   state.json         the cursor of each leg: resumes after a cut; a finished leg is marked done.
 A post is the text Telegram shows today: an edited post shows its last text under its first stamp.
 
-Polite: one page a second, Retry-After honoured on 429. Stops cleanly at research/data/rd_of/STOP (checked each page).
+Polite: one page a second, Retry-After honoured on 429; a failed page retried 5 times (10-300 s). Stops cleanly at
+research/data/rd_of/STOP (checked each page and during a retry's wait).
 
     python research/rd_dm_telegram_fill.py <psiphon http port> [since YYYY-MM-DD] [channel ...]
 """
@@ -36,21 +37,44 @@ PAUSE = 1.0
 sys.stdout.reconfigure(encoding="utf-8")
 
 
+RETRY_WAITS = (10, 30, 60, 120, 300)            # seconds before each retry of a failed page (added 2026-12-13)
+MAX_429 = 20
+
+
+def wait(seconds):
+    """Sleep, waking every 5 s for the STOP flag. True when STOP appeared."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if os.path.exists(STOP):
+            return True
+        time.sleep(min(5, max(0, end - time.monotonic())))
+    return os.path.exists(STOP)
+
+
 def fetch(s, channel, before=None):
-    err = None
-    for k in range(6):
+    """One page, or None when the STOP flag appears during a retry's wait. A connection error or an error status is
+    retried 5 times after 10, 30, 60, 120 and 300 s; then it raises. A 429 waits its Retry-After (at most 20 times)."""
+    err, tries, n429 = None, 0, 0
+    while True:
         try:
             r = s.get(BASE.format(channel=channel), params={"before": before} if before else None, headers=HEADERS,
                       timeout=(15, 40))
-            if r.status_code == 429:
-                time.sleep(int(r.headers.get("Retry-After", 10)) + 1)
+            if r.status_code == 429 and n429 < MAX_429:
+                n429 += 1
+                if wait(int(r.headers.get("Retry-After", 10)) + 1):
+                    return None
                 continue
             r.raise_for_status()
             return page_messages(r.text, channel)
         except requests.RequestException as e:
             err = e
-            time.sleep(5 * (k + 1))
-    raise RuntimeError(f"{channel} before {before}: {err}")
+        if tries == len(RETRY_WAITS):
+            raise RuntimeError(f"{channel} before {before}: {err}")
+        print(f"{channel} before {before}: {type(err).__name__}; retry {tries + 1} of {len(RETRY_WAITS)} in"
+              f" {RETRY_WAITS[tries]}s", flush=True)
+        if wait(RETRY_WAITS[tries]):
+            return None
+        tries += 1
 
 
 def atomic_json(path, obj):
@@ -88,6 +112,9 @@ def leg(s, channel, d, state, name, stop_id, since):
             break
         seen = datetime.utcnow().isoformat(timespec="seconds")
         batch = fetch(s, channel, st["cursor"])
+        if batch is None:
+            print(f"{channel} {name}: STOP flag during a retry, cursor {st['cursor']}")
+            break
         pages += 1
         for p in batch:
             if p["text"] and p["id"] > stop_id and (st["cursor"] is None or p["id"] < st["cursor"]):
