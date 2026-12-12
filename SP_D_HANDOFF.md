@@ -12258,3 +12258,17 @@ gpt-oss again misread several lines, as in 128.2.
     force, 2026-09-29).
   - Whether these were a late update or a real afternoon move cannot be told without the dollar source's own timestamps.
   - Under the contradiction rule this goes to the owner as an open measurement, not yet a contradiction.
+
+### 129.14 The owner's calls of 2026-12-12 afternoon
+
+- **The dollar's own timestamp:** "Agreed on timestamps for making more clear calls".
+  - Engineering looks at what bonbast serves and proposes where to keep it. Any schema change comes back first.
+  - The 13:00 rule and UPDATE's line are unchanged until the record settles it (129.13).
+- **The chart:** "the swins stay, instead of fibbo, add resistance support lines".
+  - The swing labels stay, the Fibonacci levels go, and Direction's support and resistance lines are added, so the
+    chart and Direction show one set of levels.
+  - It is a preview first (`sp-de-eng-chart`); nothing is wired before the owner has seen it.
+- **The news wing:** "i go with your recomm". R&D drafts the rebuild design once the Telegram fill ends and RD_DATA_MAP 6
+  is complete. It is design only, and it goes to the owner before any code.
+- **The USB copy:** "not necessary now, will ask for it, park it". Parked.
+- **The phone:** the owner runs the three steps; instructions given, with what to send back.
