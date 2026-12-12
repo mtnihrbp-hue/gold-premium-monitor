@@ -12387,3 +12387,19 @@ gpt-oss again misread several lines, as in 128.2.
   - tgju's ticks for intraday;
   - the gold funds' flow from TSETMC and fipiran;
   - Nobitex's Tether.
+
+### 129.18 The paperwork before SP-De's closure (owner: "the paper work can go through now if there is no dependency")
+
+- **The owner on bonbast's backup:** "agreed on the objection ... first measure and then we will see" (129.17).
+- **PROJECT_MEMORY:**
+  - §6 now holds "Decisions in force", moved from 125.1 and updated to 2026-12-12: today's calls, the room's venue, the
+    news wing, the claims register, the phone.
+  - §5's news paragraph says RSS is parked.
+  - §11 says where things stand on 12-12.
+- **CLAUDE.md:** points to PROJECT_MEMORY §6. The stale "latest safe tag `v1.19safe`" sentence now points to
+  `.project_state.json`.
+- **The sub-sprint table** runs to 129.
+- **`.project_state.json`:** `active_branch`, `current_phase_status` and `next_gate`.
+- **The owner on the closure:** "once we close everything at the SP-De, will wait for some time and observe the system
+  behavior ... the closure of SP-De should be official". The closure is recorded as its own section once the chart is
+  merged, tonight's NIGHT and tick save are checked, and the first v3 line (12-13) is in.
