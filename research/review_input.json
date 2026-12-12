@@ -1,34 +1,10 @@
 [
  {
-  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. SERVICE notice, the database is out of reach; it must say what an outage stops and never name a part switched off on purpose. NIGHT is the 21:00 nightly message with blocks headed GOLD FUNDS and THE ROOM; ANALYZE is a reader's request for it.",
-  "text": "The database is out of reach since 19:01 (its free monthly limit).\nWorking: UPDATE, DIRECTION, NIGHT, ANALYZE.\nPaused: the GOLD FUNDS and THE ROOM blocks in NIGHT and ANALYZE (they show \"Unknown tonight\").\nPrices and news are still collected and kept.\nExpected back: 11 Dey.\n(later) The GOLD FUNDS and THE ROOM blocks in NIGHT and ANALYZE work again."
+  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. The pulse: sent at 06:00 when 18K's last daily close broke out of a chart pattern. The price shown is tgju's (a public price site's) daily closing price of 18K gold. Elsewhere the channel uses '(market, tgju)' for a different figure, the live platforms' median price, so this label must say it is a close.",
+  "text": "BREAKOUT\n18K closed out of a flag on 29 Mehr: 27.05M (tgju's close)."
  },
  {
-  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. SERVICE notice: too few platforms answered for UPDATE's where-to-buy list (the cheapest gold platforms).",
-  "text": "The where-to-buy list is paused: only 2 of 8 platforms answered since 19:01 (it needs three)."
- },
- {
-  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. NIGHT's THE ROOM block: a paper (simulated) portfolio's value, what it holds, and since when it has held it.",
-  "text": "THE ROOM (PAPER)\n130.8M toman: 5 g of gold and 2.1M cash, since 4 Azar"
- },
- {
-  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. DIRECTION's WATCH line after the 18K price broke a level. Measured: after past breaks the next month was weaker than usual on average, but random days were as weak 12-32% of the time, so it is no edge.",
-  "text": "After past breaks, 18K's next month was weaker than usual on average, though no more than chance would give."
- },
- {
-  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. DIRECTION's trend line, data only, without calling it bullish or bearish.",
-  "text": "20D EMA 1.2% above the 50D EMA since 3 Azar."
- },
- {
-  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. ANALYZE pulled at 10:00: the 3-day chances were measured from the 21:00 close, so the reader must know they are for that close, not for this hour.",
-  "text": "18K, 3 days from now vs 25.76M now: 60% to close higher; 90% to close above 25.19M (−2.2%).\nThe rates are for the 21:00 close."
- },
- {
-  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. UPDATE before 13:00, when the dollar rate used is still yesterday's; the discount shown can then be off (median error near 0, 10th-90th percentile -0.55 to +0.66 points).",
-  "text": "Dollar not yet updated today: this discount may be off by about half a point until 13:00."
- },
- {
-  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. NIGHT's GOLD FUNDS line: sellers' per-head amount against buyers', against its typical value; in this zone the ratio usually sits a little below typical.",
-  "text": "Sellers' per-head amount 1.52 times the buyers' (typical 1.64 over the past year): near or a little below usual."
+  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. The pulse: sent at 06:00 when 18K's last daily close broke out of a chart pattern. The price shown is tgju's (a public price site's) daily closing price of 18K gold. Elsewhere the channel uses '(market, tgju)' for a different figure, the live platforms' median price, so this label must say it is a close.",
+  "text": "BREAKOUT\n18K closed out of a flag on 29 Mehr: 27.05M (market, tgju)."
  }
 ]
