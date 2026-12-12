@@ -12272,3 +12272,36 @@ gpt-oss again misread several lines, as in 128.2.
   is complete. It is design only, and it goes to the owner before any code.
 - **The USB copy:** "not necessary now, will ask for it, park it". Parked.
 - **The phone:** the owner runs the three steps; instructions given, with what to send back.
+
+### 129.15 Merged: the claims register, the pulse's label and the phone's extra jobs; Nobitex's host and unit (2026-12-12)
+
+- **v1.58safe → 555495c** (main before), pushed first.
+- **Cherry-picked onto `sp-de`:**
+  - `sp-de-eng-claims` 9911e19: 7eca2a1, 7803985, 3aa7609, 11206e9, f330362, the pulse b6a1781, and 9911e19;
+  - `sp-de-eng-phone` 43cae56.
+- **The register:**
+  - 10 claims, 3 of them retired: the touch caption, WATCH and the EMA words (129.8).
+  - `three_day_chances`, `funds_week_rates` (with `NOW_WORDS` and `LAST_WORDS`) and `deep_discount_rank` are re-frozen
+    on R&D's HOLDS (129.13). Their evidence is `rd_dm_claims_12911.py` 4e6075b with its output's sha256,
+    `verdict_date` 2026-12-12.
+  - `pattern_record` is re-frozen on the label rename alone. I checked the diff: no figure changed, so the verdict of
+    120.1 and 124 stands.
+  - CLAUDE.md now says how a claim is re-frozen: R&D first, then `freeze_claim.py`.
+- **#14:** the pulse prints "(tgju's close)". NIGHT and /Direction keep "(market, tgju)".
+- **The phone, the owner's steps:**
+  - setup: three schedule lines, the scheduler running;
+  - the test at 11:05 UTC: Ayyareh 256.68M, Invi 255.93M, Milli 255.86M, fipiran 18 funds;
+  - production from the runner at 10:31 UTC: 256.50M, 255.60M, 255.87M;
+  - Nobitex failed: `api.nobitex.ir` does not resolve from the phone.
+- **The owner's curl checks:** `api.nobitex.ir` 000, `apiv2.nobitex.ir` 200, `nobitex.ir` 200.
+- **Nobitex's documentation** (github nobitex/docs-api, the owner's pointer):
+  - the host is `apiv2.nobitex.ir`, and `/v3/orderbook/USDTIRT` is unchanged;
+  - its USDTIRT example of 2022-02 prices Tether at about 278,000, when Tether was about 27,800 toman. So the API
+    serves **rial**, while the website shows toman.
+  - The node now reads apiv2 (main and `sp-d-iran-node` ee9ced3). The phone takes it at its next `git pull`.
+  - The first real rows confirm the unit: about 2,935,000 is rial.
+- **Checks:**
+  - KPI 32/32 (`kpi_coherence` 97/97);
+  - unit tests 24/24 (`test_pre_sp_c4` failed once on a live invi.ir call and passed alone, the known flaky test);
+  - `test_node_extra` OK;
+  - compileall.
