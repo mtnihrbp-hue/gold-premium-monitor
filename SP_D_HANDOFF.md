@@ -11915,3 +11915,6 @@ drop at read time already covers (ecb4e9a).
     question (C4).
 - **Held for the owner.**
 - **The register's evidence corrections are applied:** 75395ed on `sp-de-eng-claims`.
+- **The Afran branch** (dae3bc4, 6a55163): the cash is named from 0.1M. The gold is printed as the residual of the printed
+  figures, so the parts always add up to the printed total, within 0.1M of the true gold. A test on 300 random rows
+  reads the printed figures back out of each line.
