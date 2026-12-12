@@ -12141,3 +12141,35 @@ gpt-oss again misread several lines, as in 128.2.
 - **R&D's Telegram fill crashed at 09:03:** a dropped Psiphon connection ("RemoteDisconnected") at bourse24ir
   2022-07-13, after 4,500 pages and 89,666 posts. Psiphon answers on 52860. R&D is to add retries to the fetcher and
   resume.
+
+### 129.10 The phone's extra jobs released; the message batch built; stopped by the owner (2026-12-12, about 10:15 Tehran)
+
+- **The phone's branch:** `sp-d-iran-node` c7f87f8 takes `iran_node/node.py` and `setup.sh` from `sp-de-eng-phone`
+  43cae56, with the owner's yes. The production parsers it imports (Ayyareh, Invi, Milli) are identical on that branch
+  and on main.
+- **The owner's steps on the phone:** `git pull`, `sh iran_node/setup.sh`, `python iran_node/node.py --extra --test`.
+- **Nobitex's unit:** the owner says toman. Nobitex's API is believed to serve rial, unconfirmed. The test's output
+  settles it: about 2,959,000 is rial, about 295,900 toman. No Nobitex row is used before that.
+- **The message batch** (Engineering, all local):
+  - `sp-de-eng-words` 3b6b968 holds #6-#12 on `sp-de-eng-night` 456f701. KPI 32/32 (`kpi_coherence` 89/89, tests
+    95-101), unit tests 24/24.
+  - The before/after renders are in Engineering's scratchpad, `words/before_10h.txt` and `after_10h.txt`.
+  - `sp-de-eng-claims` 5d61f54: KPI 31/32. `test_91` fails as designed on three claims that R&D must re-verify:
+    - `three_day_chances` (#11's note);
+    - `funds_week_rates` (the gram merge; `NOW_WORDS` and `LAST_WORDS` to be added to its constants, or #12 goes unseen);
+    - `deep_discount_rank` (#7's line).
+  - Three claims are retired: the touch caption, WATCH, and the EMA words.
+- **Engineering's four points, for my review before the merge:**
+  - #7's line also shows until 13:00 on a day the dollar never moves (measure how often from `market_snapshots.usd_irr`);
+  - #7 prints nothing under a premium reading;
+  - #11 adds no note to a pull between 21:00 and 21:59;
+  - #10's full stop.
+- **#14, proposed:** the pulse's "(market, tgju)" becomes "(tgju's close)". To Groq before it is built.
+- **The owner's lead:** github/iranian-news-agencies-crawler, for the news wing. To be reviewed without running it
+  (agencies, licence, upkeep, reachability from the runner or only the phone). RSS ingestion stays parked (119.6); any
+  use goes to the owner.
+- **Stopped by the owner ("stop"):**
+  - R&D sets the fill's STOP flag;
+  - Engineering holds;
+  - next session: review words, then merge service, night and words with v1.57safe; claims after R&D's three
+    re-verifications.
