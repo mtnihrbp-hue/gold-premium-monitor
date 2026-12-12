@@ -12305,3 +12305,37 @@ gpt-oss again misread several lines, as in 128.2.
   - unit tests 24/24 (`test_pre_sp_c4` failed once on a live invi.ir call and passed alone, the known flaky test);
   - `test_node_extra` OK;
   - compileall.
+
+### 129.16 The phone's extra jobs confirmed in Neon; the dollar's time; the chart's preview (2026-12-12, 15:20 Tehran)
+
+- **Nobitex on apiv2,** the first scheduled run after the owner's pull (11:37 UTC, 15:07 Tehran):
+  - bid 2,927,510, ask 2,929,780, last 2,929,780, lastUpdate 1797075421718 (11:37:01 UTC, live);
+  - **the unit is rial** (292,978 toman), as Nobitex's docs showed;
+  - the runs at 10:52, 11:07 and 11:22 UTC came before the pull and are stored as ERROR rows on the old host.
+- **fipiran:** 18 rows for 18 funds at 11:37 UTC, records of 12-05, 12-06, 12-10 and 12-11.
+- **The cross-check, phone (from Iran) against production (from the runner):**
+
+  | Platform | Phone, 11:07 | Phone, 11:37 | Production, 10:31 UTC |
+  |---|---|---|---|
+  | Ayyareh | 256.78M | 256.66M | 256.50M |
+  | Invi | 256.55M | 256.11M | 255.60M |
+  | Milli | 255.86M | 255.88M | 255.87M |
+
+  Milli carries its own time. A judgement needs readings from the same minute over days (R&D, later).
+- **The 15:00 run on 58cf728** succeeded.
+- **The dollar's time** (Engineering, read 14:41-15:06 Tehran):
+  - bonbast publishes no time for the rate. Its `last_modified` changed 14 times in 21 minutes while the rate changed
+    once: it stamps the board.
+  - The exact record is tgju's intraday ticks of `price_dollar_rl`, every change with its Tehran time. The phone already
+    saves them (`tgju_ticks`, since 12-11), and the first weekday with the dollar is tonight.
+  - Proposal: no schema change and no collector change. After about two weeks R&D sets the ticks against
+    `market_snapshots.usd_irr` from 13:00.
+  - Limit: tgju's rate is not bonbast's (about 1% apart). It times the market's move, not bonbast's update.
+  - Accepted by me unless the owner objects. The runner-side tick read stays unbuilt.
+- **The chart's preview** (`sp-de-eng-chart` de17f5c, not wired):
+  - A: the Fibonacci levels out, and only Direction's two levels with its words. The swing lines 27.31, 24.43 and 22.83
+    are gone.
+  - B: the same two, plus the other swing lines.
+  - Engineering recommends A. I recommend B, which keeps the swing lines, per the owner's "the swings stay".
+  - Wired, the chart reads the stored panel /Direction answers from.
+  - The owner's choice is pending.
