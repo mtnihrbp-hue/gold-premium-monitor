@@ -12114,3 +12114,30 @@ gpt-oss again misread several lines, as in 128.2.
 - **My recommendation for WATCH:** drop the sentence, since a claim with no edge gives the reader nothing to act on.
   Failing that, take a reworded line through another round. It is the owner's choice.
 - Every other new line passes Qwen at 7 or above on all three scores.
+
+### 129.9 The owner's answer to the sheet; the morning after the merges (2026-12-12)
+
+- **The owner:** "agreed on your recommendations for now". All of 129.8 is agreed, and #9 is dropped: Direction's WATCH
+  sentence is removed, not reworded. The batch carries:
+  - SERVICE (#1-3);
+  - NIGHT's room line and chart (#4-5);
+  - the wording (#6-8, #10-12);
+  - R3 stays unprinted (#13);
+  - "(market, tgju)" in the pulse (#14): renamed through Groq first.
+- **The build:** Engineering builds `sp-de-eng-words` on `sp-de-eng-night`. The claims register follows. Its three
+  claims for removed words (the touch caption, WATCH, bullish / bearish) are retired. `funds_week_rates` is re-frozen
+  only after R&D re-verifies the BUYERS words. The phone branch stays held for the owner's steps on the phone.
+- **Engineering's rebase onto 6122232, all clean and local:**
+
+  | Branch | Head | Checks |
+  |---|---|---|
+  | `sp-de-eng-service` | b853d90 | KPI 32/32 |
+  | `sp-de-eng-night` | 456f701 | KPI 32/32 |
+  | `sp-de-eng-claims` | 0ce1ef7 | KPI 31/32: `test_91` fails as designed, because the funds' renderer changed after its verdict |
+  | `sp-de-eng-phone` | 43cae56 | KPI 32/32; unit tests 25/25 on three of four runs, the fourth an invi.ir timeout |
+
+- **Production:** the 09:00 run on 6122232 succeeded. Its stored premium is −1.8356%. WallGold was the cheapest of all
+  platforms and of the gram platforms, so the two bases agree on this reading.
+- **R&D's Telegram fill crashed at 09:03:** a dropped Psiphon connection ("RemoteDisconnected") at bourse24ir
+  2022-07-13, after 4,500 pages and 89,666 posts. Psiphon answers on 52860. R&D is to add retries to the fetcher and
+  resume.
