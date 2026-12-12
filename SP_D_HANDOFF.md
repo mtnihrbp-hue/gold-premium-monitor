@@ -12225,7 +12225,7 @@ gpt-oss again misread several lines, as in 128.2.
     Khabaronline, Borna, ANA, Alef, IRIB, Sputnik, Independent Persian, VOA), it reads the agency's public RSS feed and
     returns the latest items. Optionally it fetches each article page and scrapes it with 2022's page selectors, which
     are likely broken by now. It keeps no history and classifies nothing.
-  - **Against ours:** `collector/news/rss.py` does the same in Python on 12 sources, parked since 12-11. Fars, Mehr,
+  - **Against ours:** `collector/news/rss.py` does the same in Python on 12 sources, parked since 12-11. Only Mehr and
     Tasnim are on both lists (correction of an earlier "Fars, Mehr, Tasnim and BBC Persian", checked against the feed
     URLs). The crawler's other feeds, about 15, are new to us: Fars, BBC Persian, IRNA, ISNA, YJC, ILNA, Moj, Tabnak,
     Khabaronline, Borna, ANA, Alef, IRIB, Sputnik, Independent Persian; VOA's URL was not read.
