@@ -3184,7 +3184,7 @@ class KPICoherence(unittest.TestCase):
         # a retired claim whose words come back, or that names no decision
         r = copy.deepcopy(register)
         live = r["claims"][0]
-        r["retired"] = [dict(live, id="back", retired_on="2026-12-12", retired_in="128.5")]
+        r["retired"] = [dict(live, id="back", retired_on="2026-12-12", retired_in="129.8")]
         self.assertTrue(any("still prints" in p for p in added(fc.problems_retired, r)))
         r["retired"] = [dict(register["retired"][0], retired_in="999.9")]
         self.assertEqual(len(added(fc.problems_retired, r)), 1)

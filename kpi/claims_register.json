@@ -204,6 +204,24 @@
           "module": "analysis.nightly",
           "name": "BUYERS_BELOW",
           "value": 80
+        },
+        {
+          "module": "alerts.telegram_nightly",
+          "name": "NOW_WORDS",
+          "value": {
+            "SELLERS": "above usual, big holders are selling",
+            "BUYERS": "near or a little below usual",
+            "CROWDED": "well below usual, big buyers came in"
+          }
+        },
+        {
+          "module": "alerts.telegram_nightly",
+          "name": "LAST_WORDS",
+          "value": {
+            "SELLERS": "above usual, big holders were selling",
+            "BUYERS": "near or a little below usual",
+            "CROWDED": "well below usual, big buyers came in"
+          }
         }
       ],
       "frozen_on": "2026-12-12",
@@ -710,7 +728,7 @@
         }
       ],
       "retired_on": "2026-12-12",
-      "retired_in": "128.5",
+      "retired_in": "129.8",
       "retired_note": "the owner's sheet, #6: the caption's comparison is no longer printed"
     },
     {
@@ -765,7 +783,7 @@
         }
       ],
       "retired_on": "2026-12-12",
-      "retired_in": "128.8",
+      "retired_in": "129.8",
       "retired_note": "the owner's sheet, #9: the sentence is no longer printed"
     },
     {
@@ -809,7 +827,7 @@
         }
       ],
       "retired_on": "2026-12-12",
-      "retired_in": "128.8",
+      "retired_in": "129.8",
       "retired_note": "the owner's sheet, #10: bullish / bearish are no longer printed"
     }
   ]
