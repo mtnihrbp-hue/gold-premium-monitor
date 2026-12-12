@@ -12072,3 +12072,45 @@ phone.
   - the 06:00 run's time without the backfill.
 - **Still held:** SERVICE, NIGHT's room line and chart, the wording decisions, the claims register (after the wording),
   the phone jobs.
+
+### 129.8 The message sheet, for the owner's yes or no (2026-12-12)
+
+Each item shows the line before and after, its evidence, and its review by Groq. The scores are Qwen's: clear /
+judgeable / useful. The numbers in the example lines are illustrations.
+
+| # | Where | Before | After | Evidence | Groq |
+|---|---|---|---|---|---|
+| 1 | SERVICE, database out | "Paused: ANALYZE, the discount push, the room's report ..." (names parked parts) | "Paused: the GOLD FUNDS and THE ROOM blocks in NIGHT and ANALYZE (they show "Unknown tonight")." Working: UPDATE, DIRECTION, NIGHT, ANALYZE | 128.9: the old text names parts the owner parked | 129.8a |
+| 2 | SERVICE, WallGold | none: a WallGold outage sends no notice | "WallGold's price is unavailable since 19:01; the discount is not computed." / "... updating again, after 2 hours." | the discount rests on WallGold alone (106) | 9 / 9 / 8 |
+| 3 | SERVICE, platforms | "... the discount needs three" | "The where-to-buy list is paused: only 2 of 8 platforms answered since 19:01 (it needs three)." | `MIN_PLATFORMS` now gates only the list | 9 / 9 / 8 (earlier form); 129.8a |
+| 4 | NIGHT, THE ROOM | "130.8M toman, all in gold (5 g) since 4 Azar" | "130.8M toman: 5 g of gold and 2.1M cash, since 4 Azar" | the cash was dropped (128.2) | 129.8a |
+| 5 | NIGHT, chart | "now 25.76"; B/S unexplained; labels overlap | "Daric sell 25.76"; legend "B / S: the room's trades"; labels apart | 128.17. How many overlays the chart carries is the owner's question (C4) | no vision model on Groq |
+| 6 | Pattern caption (evening fallback only) | "(after such bounces the next month was a little stronger than usual)" | the parenthesis dropped; the mark stays | no edge against uptrend days (128.5) | no new words |
+| 7 | UPDATE, before 13:00 | nothing | "Dollar not yet updated today: this discount may be off by about half a point until 13:00." | 11 of 176 answers were stale, up to +0.88 pp (128.6) | 129.8a |
+| 8 | UPDATE, move label | "a large move" from the 50th percentile, "unusually large" from the 80th | 80th / 95th | half of all moves were called large (128.11) | no new words |
+| 9 | DIRECTION, WATCH | "... weaker than usual, by 1 to 6 points" | "... weaker than usual on average, though no more than chance would give." | no cell clears chance (128.8) | 129.8a |
+| 10 | DIRECTION, EMA | "... bullish / bearish since D" | "20D EMA 1.2% above the 50D EMA since 3 Azar." | the cross's edge reversed out of sample | 129.8a |
+| 11 | /Analyze at another hour | rates printed on an intraday base | adds "The rates are for the 21:00 close." | the hours cannot be told apart (128.13) | 129.8a |
+| 12 | NIGHT, GOLD FUNDS, BUYERS | "near usual" | "near or a little below usual" | a 15-25% shortfall in 1 week of 8 (129.6) | 129.8a |
+| 13 | R3 (not printed) | none | stays unprinted until its calibration passes | forecast 7.2% against 16.1% observed (128.10) | none |
+| 14 | "(market, tgju)" | one label for two figures | rename it in the pulse; low priority | 128.8 | after the owner |
+
+**129.8a Groq on the new lines** (probe-lens a2bead0, run 48935586698). Scores are Qwen's, then gpt-oss-120b's;
+gpt-oss again misread several lines, as in 128.2.
+
+| # | Line | Qwen | gpt-oss |
+|---|---|---|---|
+| 1 | SERVICE, database out and back | 9 / 9 / 8 | 4 / 3 / 3 |
+| 3 | SERVICE, where-to-buy paused | 9 / 8 / 7 | 5 / 3 / 4 |
+| 4 | THE ROOM with its cash | 9 / 8 / 8 | 6 / 5 / 6 |
+| 9 | WATCH, "no more than chance would give" | **6 / 2 / 4** | 3 / 4 / 3 |
+| 10 | the EMA line without bullish / bearish | 9 / 10 / 8 | 6 / 7 / 5 |
+| 11 | /Analyze with "The rates are for the 21:00 close." | 8 / 9 / 8 | 5 / 6 / 4 |
+| 7 | UPDATE's stale-dollar line | 9 / 8 / 9 | 7 / 8 / 7 |
+| 12 | BUYERS, "near or a little below usual" | 8 / 9 / 7 | 3 / 2 / 2 |
+
+- **WATCH fails review.** Both models find "weaker than usual" and "chance" unjudgeable. Qwen proposes "... next-month
+  weakness is no stronger than random chance ..., so this drop offers no predictive edge".
+- **My recommendation for WATCH:** drop the sentence, since a claim with no edge gives the reader nothing to act on.
+  Failing that, take a reworded line through another round. It is the owner's choice.
+- Every other new line passes Qwen at 7 or above on all three scores.
