@@ -100,7 +100,7 @@ Production is `main`, dispatched by cron-job.org and the Cloudflare worker with 
 | BUY signal | when `final_decision` is BUY | `alerts/telegram_signal.py` | **parked** by the owner 2026-10-18 (`config.email.send_alerts`; SP-D 50.1): computed and stored, logged as parked, not sent |
 | Deep-discount push | scheduled runs | `analysis/push_trigger.py` | **parked** by the owner until Neon returns ("it may mislead the user") |
 | The room's trades | when the room trades | `alerts/telegram_paper.py` | live; the only PAPER account that pushes |
-| The 21:00 chart | first run from 21:00 | `main._paper_report`, `alerts/chart.py` | live; support and resistance with the patterns (37.5), as its own photo. The room's REPORT rows are still written; the 21:00 text is the nightly message's since 2026-11-10 (SP-D 104.5, 110). The report's text and the evening without a database (35.2, 47) come back with `config.nightly.send` false |
+| The 21:00 chart | first run from 21:00 | `main._night_chart`, `alerts/chart.py` | live; support and resistance with the patterns (37.5), as its own photo, sent before NIGHT's text. Since 2026-12-12 (SP-D 129.17, 129.19) it has no Fibonacci; its levels are the stored Direction panel's, the nearest on each side carrying /Direction's own line; its live mark is the 18K figure NOW prints, "(market, tgju)", and there is no mark without it; B and S stay at the trades' prices. The room's REPORT rows are still written; the 21:00 text is the nightly message's since 2026-11-10 (SP-D 104.5, 110). The report's text and the evening without a database (35.2, 47) come back with `config.nightly.send` false |
 | The nightly message (NIGHT) | first run from 21:00; `/Analyze` pulls it | `main._nightly_run`, `analysis/nightly.py`, `alerts/telegram_nightly.py` | live since 2026-11-10 (SP-D 110); a pull is never recorded or scored; since 2026-12-10 the 3-day chance is one rate, 60%, with the note that the chances are past rates (SP-D 115); `config.nightly.send` |
 | Daily recap | — | `alerts/telegram_*` (email removed 2026-11-04, SP-D 92) | **parked** 2026-10-15 (`config.email.send_daily_recap`) |
 | The pulse | the first scheduled run of a Tehran day (06:00), when the last close broke out of a box, up or down, or out of a flag | `main._chart_pulse`, `alerts/telegram_pulse.py` | live from 2026-10-22 (SP-D 56-57); tgju's candles, no database needed; each break told once, and not when the next close is back inside the box (SP-D 60); no BUY, SELL or WAIT |
@@ -308,7 +308,7 @@ result goes to the owner before it is built (CLAUDE.md, "Decisions in force"; ow
 | Surfaces | NIGHT, the pulse and the vocabulary locked; agreed layouts locked; every new line reviewed by a second AI (Groq) before the owner | 10-15 to 11-10 | live |
 | Surfaces | NIGHT's 3-day chance a flat 60%, with /Analyze's "The rates are for the 21:00 close."; the funds' line B with the per-head sentence; the pattern record on aligned dates | 12-10 to 12-12 | live |
 | Surfaces | the message sheet (SP-D 129.8): WATCH's break sentence dropped, the EMA line without a call, the move label at 80/95, UPDATE's stale-dollar line; SERVICE names only what an outage stops | 12-12 | live |
-| Surfaces | NIGHT's chart: swings stay, Fibonacci out, Direction's two levels in Direction's words; the live mark on NOW's 18K figure | 12-12 | being wired |
+| Surfaces | NIGHT's chart: swings stay, Fibonacci out, Direction's two levels in Direction's words; the live mark on NOW's 18K figure | 12-12 | live (v1.59safe before it) |
 | Research | the base is production's tgju fetch on true dates; tests registered before they run; a verdict's script committed before it is reported; stop rule 2027-01-15 | 12-11, 12-12 | live |
 | Forward test | version 3 (E-1b's calm, R3, hold gold) from 12-12; V3-E1 judged at 18 months, V3-R3 at 24 | 12-11, 12-12 | live |
 | Claims | the claims register: a printed claim re-frozen only on R&D's re-verification | 12-11, 12-12 | live |
@@ -480,12 +480,12 @@ inspect → define the change surface → implement minimally → targeted test 
 batch with its tag.
 
 On 2026-12-12:
-- **Branches:** `main`, SP-D and `sp-de` at one commit after the day's four merges (v1.55safe to v1.58safe before
+- **Branches:** `main`, SP-D and `sp-de` at one commit after the day's five merges (v1.55safe to v1.59safe before
   them). `sp-d-iran-node` carries the phone's node.
-- **SP-De** is closing: the chart's wiring and the first nights after the merges are checked, then the closure is
-  recorded in `SP_D_HANDOFF.md`. The system is observed for a while before the next sprint opens.
+- **SP-De** is closing: the chart is merged (v1.59safe); the first night and morning after the merges are checked, then
+  the closure is recorded in `SP_D_HANDOFF.md`. The system is observed for a while before the next sprint opens.
 - **The next sprint** (owner, 2026-12-12): data-source cleanup and accuracy by the project's needs. For each need, the
   best source, then rewire (SP-D 129.17).
 - **Dated:** 2027-01-15, Track E's one look and the decision layer.
-- **Tests:** unit tests 24 files, KPI suite 32 files, both run in CI; `kpi_coherence` holds the cross-module checks
+- **Tests:** unit tests 25 files, KPI suite 32 files, both run in CI; `kpi_coherence` holds the cross-module checks
   and the claims register.

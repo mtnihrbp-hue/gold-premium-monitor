@@ -113,7 +113,7 @@ SP-De  the quant fit, the room alert at 3 and its  section 35 on    branch sp-de
                                                                    126 three merges; v3's marks; the funds' wording; the guardrail on contradictions (v1.54safe)
                                                                    127 the room and Direction's waiting facts on aligned dates; the room kept
                                                                    128 NIGHT reviewed three ways: NOW mixed series; the overnight work, every branch held for the owner
-                                                                   129 the gram basis, stale mornings out, NOW on our reading (v1.55safe); forward test v3, the backfill paused (v1.56safe); SERVICE, NIGHT's room and chart labels, the message sheet (v1.57safe); the claims register, the pulse's label, the phone's extra jobs (v1.58safe); chart B; the next sprint's direction
+                                                                   129 the gram basis, stale mornings out, NOW on our reading (v1.55safe); forward test v3, the backfill paused (v1.56safe); SERVICE, NIGHT's room and chart labels, the message sheet (v1.57safe); the claims register, the pulse's label, the phone's extra jobs (v1.58safe); NIGHT's chart B, the paperwork (v1.59safe); the next sprint's direction
        member, the LLM member
 ```
 
@@ -12403,3 +12403,32 @@ gpt-oss again misread several lines, as in 128.2.
 - **The owner on the closure:** "once we close everything at the SP-De, will wait for some time and observe the system
   behavior ... the closure of SP-De should be official". The closure is recorded as its own section once the chart is
   merged, tonight's NIGHT and tick save are checked, and the first v3 line (12-13) is in.
+
+### 129.19 Merged: NIGHT's chart B with the live mark on NOW's figure; the paperwork (2026-12-12)
+
+- **v1.59safe → 58cf728** (main before), pushed first. `sp-de` fast-forwarded to Engineering's 3766661 (178560f, the
+  preview's `render(levels=...)`, and 3766661, the wiring), with the paperwork of 129.18 under it.
+- **What NIGHT's chart is now** (owner: "B, is more clear", 129.14; the live mark "ok for now", 129.17):
+  - no Fibonacci levels; the swing lines are the stored Direction panel's (`main._stored_levels`), read, never built
+    again; the nearest on each side carries /Direction's own line, word for word (`kpi_coherence.test_103`);
+  - the live mark is the 18K figure NOW prints, "now 25.88 (market, tgju)", the same value object
+    (`view["market"]["price"]`, `test_104`); without that figure there is no mark, never a venue's price instead;
+  - THE ROOM is still valued at Daric's sell price; B and S stay at the trades' own prices.
+- **The flow changed:** the chart is drawn by NIGHT, not by the PAPER report, because NOW's figure exists only there.
+  `_paper_report` returns a job (`_night_chart`), `_nightly_run` calls it once: the photo still goes before the text,
+  and also when the message fails or was already sent, then without a mark. `kpi_paper` 13c and `kpi_nightly`'s helper
+  follow it. With `config.nightly.send` false the old chart returns unchanged (Fibonacci, the venue's sell price).
+- **Reviewed before the merge (the render, `after.png` in Engineering's scratchpad, and the diff):**
+  - the two worded lines sit on their levels at the left; the legend stays clear of them (`chart._apart`);
+  - the levels' percentages are /Direction's, from its 13:00 panel, while the mark is 21:00's. They can differ by the
+    day's move after 13:00; that is what /Direction says at that moment, which is what "never differ" asks. Accepted.
+  - an older stored panel would draw without /Direction's "⚠ not today". Measured: since 2026-11-01 both slots were
+    stored on every day, 42 of 42, at 06:00 and 13:00 (`direction_snapshots`, read-only), and the 21:00 run retries a
+    missing panel before the chart. Not built; recorded.
+  - the trendline's projection "26.70" sits beside the 26.68 level, and "box breakout" / "box breakdown" still crowd
+    around Aban: the known optional tidy-up, unchanged by this work.
+- **The claims register:** `line_held_ten_days` names its second surface, NIGHT's chart. Its renderer is still
+  `telegram_direction._levels`, which the chart reads, so its freeze covers both; `surface` is not hashed.
+- **Docs:** PROJECT_MEMORY's 21:00 chart row, the decision's status (live), §11; `skills/telegram-product.md`'s locked
+  chart; CLAUDE.md's unit test count (25 files, it said 22); `.project_state.json`.
+- **Tests at the merge:** KPI 32/32 (coherence 99/99, rerun after the register's edit), unit 25/25, compileall OK.

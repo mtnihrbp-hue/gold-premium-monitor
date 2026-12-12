@@ -168,6 +168,12 @@ An agreed layout is locked. These are changed only with the owner's permission, 
   solid and the longer, most-touched one thin and dashed (option C, 49). Patterns are marked when they did
   not do worse than any day (`patterns.shown`), and carry a rate only with lift over any day, shown beside
   it (`patterns.rated`, 52.1). The box shows its levels without rates.
+  NIGHT's chart since 2026-12-12 (version B, SP-D 129.17, 129.19): no Fibonacci; the swing lines are the stored
+  Direction panel's, and the nearest on each side carries /Direction's own line, word for word (`kpi_coherence`
+  103); the live mark is the 18K figure NOW prints, "now 25.88 (market, tgju)", the same value, and there is no
+  mark without it, never a venue's price in its place (104); B and S stay at the room's trade prices. The
+  levels' percentages are /Direction's, from its 13:00 panel. With `config.nightly.send` false the old chart
+  returns, with Fibonacci and the venue's sell price.
 
 The advisor's lines locked on 10-17 and 10-18 wait for it to be built (47.4, 49.4).
 

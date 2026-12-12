@@ -530,7 +530,7 @@
     },
     {
       "id": "line_held_ten_days",
-      "surface": "Direction",
+      "surface": "Direction, NIGHT's chart (since 2026-12-12, SP-D 129.19)",
       "printed": "Resistance level P: broken within 10 days N in 100; Support level P: held 10 days N in 100",
       "map_ref": "9.4",
       "verdict": "holds",
