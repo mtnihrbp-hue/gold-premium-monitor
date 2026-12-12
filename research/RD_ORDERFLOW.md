@@ -967,6 +967,13 @@ commit and the sha of the data the verdict read.
    R3's calibration: done 2026-12-12, RD_DATA_MAP 2.5 (out of sample: over-confident, biased low).
    Forward test v3's evaluator: done 2026-12-12, re-frozen at b70baf1 (on-time lines only; first 9f9ab59), RD_DATA_MAP 2.3.
    Next: the Telegram fill runs under the STOP protocol; when it ends, complete RD_DATA_MAP 6. No new analysis until the owner's morning decisions (main session, 2026-12-12).
+   Queued (owner's decision, SP-D 129.14), after the fill ends and RD_DATA_MAP 6 is complete: draft the news wing's
+   rebuild design, design only (no code, no Neon), to the owner through the main session. It covers: what a news signal
+   must do to earn a place (claim, test registered before the run, pass mark); the sources (the Telegram channels'
+   history, the 12 parked RSS sources, the ~15 feeds of hamid/iranian-news-agencies-crawler listed in SP-D 129.12, the
+   package not adopted), which the runner reaches and which only the phone, and how far back each goes; the defects to
+   design out (relevance as a constant, high_impact_count on the wrong field, NEWS != MARKET DATA, LLM != MARKET
+   CALCULATION); what NIGHT's EVENT line would carry and how it is judged. Until the fill ends, nothing new.
    The Telegram fill was restarted 2026-12-11 on Psiphon's port 52860 (`python research/rd_dm_telegram_fill.py 52860`);
    after a proxy drop, wait and resume the same way, never loop.
 7. Neon: never read directly; queries go through the main session (2026-12-11). The `rd_pr` cache stays in use.
