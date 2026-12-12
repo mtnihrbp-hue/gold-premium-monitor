@@ -3,10 +3,13 @@
   "about": "The printed claims that carry a research verdict (RD_DATA_MAP.md 9.8, rd-orderflow). Owner: the main session; verdicts: R&D. The prose stays in RD_DATA_MAP 9. The KPI (kpi_coherence 90-94) checks what main holds: the renderer's text, the constants' values, the printed words. Evidence scripts and data live on rd-orderflow; their commit and sha256 are recorded, not checked here. Re-freeze with kpi/freeze_claim.py after R&D re-verifies; a verdict is never written by the tool.",
   "evidence_recorded": {
     "branch": "rd-orderflow",
-    "head": "84bc258",
+    "head": "a97f4e5",
     "on": "2026-12-12",
     "by": "Engineering",
-    "note": "script commit = the last commit touching the script; data sha256 = the file in R&D's worktree on that date. R&D confirms or corrects."
+    "note": "script commit = the last commit touching the script; data sha256 = the file in R&D's worktree on that date. R&D confirms or corrects.",
+    "confirmed_by": "R&D",
+    "confirmed_on": "2026-12-12",
+    "confirmation": "8 entries confirmed, 2 corrected (wait_for_a_dip, watch_after_breaks); inputs listed apart from outputs; head = the newest commit cited"
   },
   "claims": [
     {
@@ -30,6 +33,28 @@
           {
             "path": "data/rd_dm/recheck_three_day.txt",
             "sha256": "5549b46587efcc604913623dadc95de06057cbe0f9394d3cfce4db209472860a"
+          }
+        ],
+        "inputs": [
+          {
+            "path": "data/rd_dm/tgju_prod_corrected.json",
+            "sha256": "8f4eb7fa0d81ce3db72a3ab16894cbff6748c250b03700dfd8f997269fc3e556"
+          },
+          {
+            "path": "data/rd_dm/tgju_more_corrected.json",
+            "sha256": "05fa75757f682caea7afcb89d370ed5478d0cf56465ae7433aabb14a8225f369"
+          },
+          {
+            "path": "data/calm_forecasts_b.json",
+            "sha256": "ebfecb3e8bc84ce25047f84197ef2f0de7418a42a0dc83d333605fcf6e65724d"
+          },
+          {
+            "path": "data/tgju_history.json",
+            "sha256": "0c660cf8b723d8972f2b69d279320076ba3826af3de8c4b8af7b233d12c7cea9"
+          },
+          {
+            "path": "data/tgju_more.json",
+            "sha256": "58d96748e2e351178926d437f17b3b613d0807024c6229ff59a1e7d1456f730d"
           }
         ]
       },
@@ -108,6 +133,20 @@
           {
             "path": "data/rd_dm/recheck_funds.txt",
             "sha256": "99a9f25f8ab0338fa3416f9c0ff056692eaff910f823216cb9715e7519f11a61"
+          }
+        ],
+        "inputs": [
+          {
+            "path": "data/rd_dm/tgju_prod_corrected.json",
+            "sha256": "8f4eb7fa0d81ce3db72a3ab16894cbff6748c250b03700dfd8f997269fc3e556"
+          },
+          {
+            "path": "data/rd_dm/tgju_more_corrected.json",
+            "sha256": "05fa75757f682caea7afcb89d370ed5478d0cf56465ae7433aabb14a8225f369"
+          },
+          {
+            "path": "data/calm_forecasts_b.json",
+            "sha256": "ebfecb3e8bc84ce25047f84197ef2f0de7418a42a0dc83d333605fcf6e65724d"
           }
         ]
       },
@@ -205,6 +244,20 @@
             "path": "data/rd_dm/recheck_funds.txt",
             "sha256": "99a9f25f8ab0338fa3416f9c0ff056692eaff910f823216cb9715e7519f11a61"
           }
+        ],
+        "inputs": [
+          {
+            "path": "data/rd_dm/tgju_prod_corrected.json",
+            "sha256": "8f4eb7fa0d81ce3db72a3ab16894cbff6748c250b03700dfd8f997269fc3e556"
+          },
+          {
+            "path": "data/rd_dm/tgju_more_corrected.json",
+            "sha256": "05fa75757f682caea7afcb89d370ed5478d0cf56465ae7433aabb14a8225f369"
+          },
+          {
+            "path": "data/calm_forecasts_b.json",
+            "sha256": "ebfecb3e8bc84ce25047f84197ef2f0de7418a42a0dc83d333605fcf6e65724d"
+          }
         ]
       },
       "renderers": [
@@ -265,6 +318,16 @@
           {
             "path": "data/rd_dm/tgju_prod_18k.json",
             "sha256": "22c82ba8a3527d95eb57b5116a141db01230d8887d5ae0fb868b8e03e8beac43"
+          }
+        ],
+        "inputs": [
+          {
+            "path": "data/tgju_history.json",
+            "sha256": "0c660cf8b723d8972f2b69d279320076ba3826af3de8c4b8af7b233d12c7cea9"
+          },
+          {
+            "path": "data/tgju_more.json",
+            "sha256": "58d96748e2e351178926d437f17b3b613d0807024c6229ff59a1e7d1456f730d"
           }
         ]
       },
@@ -381,6 +444,12 @@
             "path": "data/rd_dm/ema_test.txt",
             "sha256": "c9c60746c1eba7d79e67fd9547d9045dc80adb2f5bb224680ed88aee8b67d7de"
           }
+        ],
+        "inputs": [
+          {
+            "path": "data/rd_dm/tgju_prod_corrected.json",
+            "sha256": "8f4eb7fa0d81ce3db72a3ab16894cbff6748c250b03700dfd8f997269fc3e556"
+          }
         ]
       },
       "renderers": [
@@ -415,14 +484,22 @@
       "evidence": {
         "scripts": [
           {
-            "path": "research/rd_when_scenarios.py",
-            "commit": "4edb48e"
+            "path": "research/rd_dm_wait_facts.py",
+            "commit": "f818718"
           }
         ],
         "data": [
           {
-            "path": "data/tgju_history.json",
-            "sha256": "0c660cf8b723d8972f2b69d279320076ba3826af3de8c4b8af7b233d12c7cea9"
+            "path": "data/rd_dm/wait_facts.txt",
+            "sha256": "c2fb63c42d8b82858e3823ea7bf36e812d0e2f15948e2c538591b2ae86197790"
+          },
+          {
+            "path": "data/rd_dm/tgju_prod_raw.json",
+            "sha256": "98a9046d4ec250f896e283b720d8396b21465de53c71d69c4cbca8ac09d800a3"
+          },
+          {
+            "path": "data/rd_dm/tgju_prod_corrected.json",
+            "sha256": "8f4eb7fa0d81ce3db72a3ab16894cbff6748c250b03700dfd8f997269fc3e556"
           }
         ]
       },
@@ -467,17 +544,29 @@
         "scripts": [
           {
             "path": "research/rd_chart_accuracy.py",
-            "commit": "f4a40cc"
+            "commit": "f4a40cc",
+            "role": "produced the printed numbers (SP-D 15)"
           },
           {
             "path": "research/rd_dm_direction_lines.py",
-            "commit": "e5ab46e"
+            "commit": "e5ab46e",
+            "role": "produced the verdict"
           }
         ],
         "data": [
           {
             "path": "data/rd_dm/direction_lines.txt",
             "sha256": "00b8d823c397af4710fc50a59235e2390209d4cb17039f38fcfab82a25a92a5d"
+          }
+        ],
+        "inputs": [
+          {
+            "path": "data/tgju_history.json",
+            "sha256": "0c660cf8b723d8972f2b69d279320076ba3826af3de8c4b8af7b233d12c7cea9"
+          },
+          {
+            "path": "data/rd_dm/tgju_prod_corrected.json",
+            "sha256": "8f4eb7fa0d81ce3db72a3ab16894cbff6748c250b03700dfd8f997269fc3e556"
           }
         ]
       },
@@ -576,12 +665,20 @@
           {
             "path": "research/rd_dm_direction_lines.py",
             "commit": "e5ab46e"
+          },
+          {
+            "path": "research/rd_dm_watch_luck.py",
+            "commit": "a97f4e5"
           }
         ],
         "data": [
           {
             "path": "data/rd_dm/direction_lines.txt",
             "sha256": "00b8d823c397af4710fc50a59235e2390209d4cb17039f38fcfab82a25a92a5d"
+          },
+          {
+            "path": "data/rd_dm/watch_luck.txt",
+            "sha256": "da946549a0c5f8667b76756065dc9b3ae5c55d2b2a89751e7bb28d57ab9691f9"
           }
         ]
       },
@@ -622,7 +719,8 @@
             "commit": "5b187de"
           }
         ],
-        "data": []
+        "data": [],
+        "document": "SP-D's own record table: the cross's edge reversed out of sample (SP_D_HANDOFF.md sections 1.1-3)"
       },
       "renderers": [
         {
@@ -665,6 +763,16 @@
           {
             "path": "data/rd_dm/update_rank.txt",
             "sha256": "a92e2fd7e9e1dbe2b6decd786a0aafc5fc3621997df3621380e4116e6dd80926"
+          }
+        ],
+        "inputs": [
+          {
+            "path": "data/rd_pr/snapshots.json",
+            "sha256": "80091497c890de8be7a61d862e550c70fdfbc305db6db0e744fe0c5351fb0826"
+          },
+          {
+            "path": "data/rd_pr/platforms.json",
+            "sha256": "50fb415272d7ad204142dd192719676af028c9e854a0b4218749d66148af68dc"
           }
         ]
       },
