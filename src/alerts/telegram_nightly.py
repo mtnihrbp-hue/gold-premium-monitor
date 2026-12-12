@@ -165,11 +165,10 @@ def _room(r):
     cash = r.get("cash") or 0
     cash_part = cash >= ROOM_CASH_SHOWN
     if r.get("afran"):
-        # the parts as printed must add up to the total as printed: when rounding breaks the sum, the gold's
-        # figure is dropped and its grams stand alone, as in the short line below
-        parts = [r["gold"], r["afran"]] + ([cash] if cash_part else [])
-        adds = abs(sum(_printed(x) for x in parts) - _printed(r["total"])) < 0.05
-        gold = f"{_m(r['gold'], 1)} toman in gold ({r['grams']} g)" if adds else f"{r['grams']} g of gold"
+        # the gold is the residual of the printed figures (total - Afran - cash), so the line always adds up on
+        # what the reader sees; it differs from the true value by at most 0.1M, inside the rounding shown
+        shown = _printed(cash) if cash_part else 0.0
+        gold = f"{round(_printed(r['total']) - _printed(r['afran']) - shown, 1):,.1f}M toman in gold ({r['grams']} g)"
         money = f"{_m(r['afran'], 1)} in Afran (fixed income)" + (f" and {_m(cash, 1)} cash" if cash_part else "")
         return [head, f"{gold}, {money}{since} · total {_m(r['total'], 1)}"]
     if cash_part:

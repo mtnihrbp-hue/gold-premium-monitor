@@ -176,8 +176,8 @@ class TheWords(unittest.TestCase):
         self.assertIn("vs tonight's 25.16M", text)
         self.assertIn("to close above 24.", text)
         self.assertIn("Discount 2.1% below world price (was 3.1% below at the close of 18 Aban)", text)
-        # 75.2 + 52.4 is 127.6 on what is printed, not the 127.7 total: the gold figure is dropped (the sum rule)
-        self.assertIn("3 g of gold, 52.4M in Afran (fixed income) since 10 Aban · total 127.7M", text)
+        # 75.2 + 52.4 is 127.6 on what is printed, not the 127.7 total: the gold prints as the residual, 75.3
+        self.assertIn("75.3M toman in gold (3 g), 52.4M in Afran (fixed income) since 10 Aban · total 127.7M", text)
         self.assertNotIn("Early look", text)
 
     def test_12_a_pull_says_so_and_now(self):
@@ -622,19 +622,30 @@ class TheSwitch(unittest.TestCase):
         for cash in (0.0, 999999.0, None):
             self.assertEqual(tn._room(dict(room, cash=cash))[1], "130.8M toman, all in gold (5 g) since 4 Azar")
         self.assertEqual(tn._room(dict(room, cash=1000000.0))[1][-18:], "0.1M cash, since 4 Azar"[-18:])
-        # the Afran line: the cash from 0.1M toman, and the parts as printed add up to the total as printed, or the
-        # gold's figure is dropped and its grams stand alone
+        # the Afran line: the cash from 0.1M toman; the gold is the residual of the printed figures, so the parts
+        # add up exactly on what is printed and the gold's value is never dropped
         def twin(gold, afran, cash):
             return tn._room(dict(room, gold=gold, afran=afran, cash=cash, total=gold + afran + cash, grams=3,
                                  since="2026-11-01"))[1]
         self.assertEqual(twin(750e6, 520e6, 20e6), "75.0M toman in gold (3 g), 52.0M in Afran (fixed income) "
                                                    "and 2.0M cash since 10 Aban · total 129.0M")
-        self.assertEqual(twin(752420190.0, 524491240.0, 21000000.0),         # 75.2 + 52.4 + 2.1 = 129.7, not 129.8
-                         "3 g of gold, 52.4M in Afran (fixed income) and 2.1M cash since 10 Aban · total 129.8M")
+        self.assertEqual(twin(752420190.0, 524491240.0, 21000000.0),         # 75.2 + 52.4 + 2.1 = 129.7: gold 75.3
+                         "75.3M toman in gold (3 g), 52.4M in Afran (fixed income) and 2.1M cash since 10 Aban · "
+                         "total 129.8M")
         self.assertEqual(twin(750e6, 520e6, 0.5e6), "75.0M toman in gold (3 g), 52.0M in Afran (fixed income) "
                                                     "since 10 Aban · total 127.0M")
-        self.assertEqual(twin(752420190.0, 524491240.0, 0.0),                 # 75.2 + 52.4 = 127.6, not 127.7
-                         "3 g of gold, 52.4M in Afran (fixed income) since 10 Aban · total 127.7M")
+        self.assertEqual(twin(752420190.0, 524491240.0, 0.0),                 # 52.4 + 75.3 = 127.7
+                         "75.3M toman in gold (3 g), 52.4M in Afran (fixed income) since 10 Aban · total 127.7M")
+        # the sum holds exactly on the printed figures, whatever the row: no "N g of gold" in this branch
+        import random
+        rng = random.Random(7)
+        for _ in range(300):
+            g, a_, c = (rng.uniform(1e8, 2e9), rng.uniform(1e8, 1e9), rng.choice((0.0, rng.uniform(0, 5e7))))
+            line = twin(g, a_, c)
+            self.assertNotIn("g of gold", line.replace(" g)", ""))
+            figs = [float(x) for x in re.findall(r"(\d[\d,]*\.\d)M", line)]
+            parts, total = figs[:-1], figs[-1]
+            self.assertAlmostEqual(sum(parts), total, places=6, msg=line)
         # every number is the PAPER row's: total (value), grams (holding) and cash
         for part in ("130.8", "5 g", "2.1M"):
             self.assertIn(part, tn._room(room)[1])
