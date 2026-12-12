@@ -12339,3 +12339,42 @@ gpt-oss again misread several lines, as in 128.2.
   - Engineering recommends A. I recommend B, which keeps the swing lines, per the owner's "the swings stay".
   - Wired, the chart reads the stored panel /Direction answers from.
   - The owner's choice is pending.
+
+### 129.17 The chart's live mark; the dollar's backup; the next sprint's direction (owner, 2026-12-12)
+
+- **Chart B:** "B, is more clear and we can do it". Engineering wires it. The chart reads the stored panel that /Direction
+  answers from (`kpi_coherence` 103).
+- **The live mark:** the owner asked "why daric, i remmebr we locked the wallgold and tgju for these purposes".
+  - The locks are WallGold for the discount (106) and tgju for the candles. The chart's mark sat at Daric's sell price
+    because the chart is the room's, and the room values at its venue (the chain Daric > Goldika > Ayyareh, 10-04).
+  - 128.17 only named it.
+  - The owner: "ok for now", and "at that time we decided upon daric, the wallgold and tgju didnt have clean data, now
+    they have".
+  - The mark becomes NOW's 18K figure, "(market, tgju)", the same value object (`test_104`), and is not drawn when that
+    figure is missing.
+  - THE ROOM keeps Daric's sell price, and B and S stay at the room's trade prices.
+- **The dollar's time:** the owner did not object, so tgju's dollar ticks from the phone are the record (129.16).
+- **A backup for bonbast:** the owner: "as we have a firm foot over tgju and nobitex, if the bonbast is failing, we can
+  use that data".
+  - Today a failed bonbast read leaves the run without a dollar, so it has no fair price and no discount
+    (`main.py` ~2164).
+  - No scheduled reading stored since 09-01 lacks a dollar (1,384 rows). A run whose dollar failed may not store a
+    reading at all, so how often bonbast failed needs the run logs.
+  - **The caution:** tgju's dollar runs about 1% from bonbast's (129.16), and Nobitex's Tether is another instrument.
+    A discount computed on either is a different series: a 1% dollar offset moves the discount by about 1 pp, against
+    a deep level near 3.5%.
+  - **So:** the backup goes into the next sprint's data-source work. Measure the offset first, from the ticks against
+    bonbast. Then any backup reading carries degraded provenance, is named in UPDATE, and stays out of the pools and
+    the signal checks. It is not built now.
+- **The next sprint's direction** (owner): "once we finish this round of development and closing the SP-DE ... one thing
+  for the next sprint will be data source cleanup and accuracy based on the project needs. so if we need volume or
+  intraday figures and so on, and we know which source could give us the best, then we have to rewire and make things
+  more clear. although the room now trades at daric, but maybe we decide to go evertyhing over wallgold or tgju or so."
+  Its first inputs are on record:
+  - the three 18K figures of one message (128.2);
+  - the dollar's backup and its offset;
+  - the room's venue;
+  - the cross-check of the phone against the runner (129.16);
+  - tgju's ticks for intraday;
+  - the gold funds' flow from TSETMC and fipiran;
+  - Nobitex's Tether.
