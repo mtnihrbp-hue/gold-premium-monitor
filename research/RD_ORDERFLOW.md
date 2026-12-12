@@ -898,10 +898,15 @@ survive: the data is git-ignored and is rebuilt from the sources below.*
 `research/` is written: scripts `research/rd_of_*.py`, this note, `research/RD_PREDICTION.md`. Data in `research/data/`,
 never tracked.
 
-**Rules that hold throughout:** nothing in production (no `src/main.py`, no workflow dispatch, no Telegram); Neon read
-only (`conn.set_session(readonly=True)`, URL from `~/.gpm_neon_url`, never printed), small, cached, under 100 MB in all;
-free sources; TSETMC at about 2 requests a second; atomic saves; the STOP flag `research/data/rd_of/STOP` stops every
-fetcher after its current file.
+**Rules that hold throughout:** nothing in production (no `src/main.py`, no workflow dispatch, no Telegram); Neon is
+never read or written directly since 2026-12-11 (owner): a query goes, with its purpose, to the main session, which
+runs it read-only; the rd_pr cache already held stays in use, and no secret is ever printed; free sources; TSETMC at
+about 2 requests a second; atomic saves; the STOP flag `research/data/rd_of/STOP` stops every fetcher after its current
+file.
+
+**Evidence (SP_D_HANDOFF 128.16, 2026-12-12):** commit a verdict's script before reporting the verdict. An inline run
+is not evidence. The script writes its output to a file under `research/data/`, so the claims register can record the
+commit and the sha of the data the verdict read.
 
 **Network (workstation in Iran):** TSETMC and tgju direct; foreign sites through Psiphon's HTTP proxy (port from
 `Get-NetTCPConnection -State Listen` on the psiphon process); GitHub and Neon with `HTTPS_PROXY` unset.
