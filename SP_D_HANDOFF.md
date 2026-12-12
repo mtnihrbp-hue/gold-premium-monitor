@@ -12242,3 +12242,19 @@ gpt-oss again misread several lines, as in 128.2.
       goes.
 
     RSS stays parked (119.6).
+
+### 129.13 The three claims hold (R&D, `rd_dm_claims_12911.py` 302d176, marks first; 4e6075b output only); the 13:00 observation
+
+- **`three_day_chances`, `funds_week_rates` (with `NOW_WORDS` and `LAST_WORDS`) and `deep_discount_rank`:** all hold on
+  main 555495c. Output sha256 e0d24651…, read without a database. Relayed to Engineering for `freeze_claim.py`.
+- **#7, a correction of 129.11's "no false warning on record":** that held for the last 70 days in Neon (39 of 39 flagged
+  mornings moved later).
+  - Over R&D's longer cache, the line flags 281 readings. On 223 the dollar moved later: error 10th/90th percentiles
+    −0.55 / +0.66 pp. On 58 it never moved, so the line warned with no error.
+  - "May be off" is true of both. About 1 flagged reading in 5 on the longer record had nothing to be off by.
+- **The 13:00 observation, reported and not judged by R&D:** 47 readings on 22 days, taken from 13:00 on, still carried
+  yesterday's dollar, and it moved later the same day.
+  - The UPDATE line stops at 13:00, and the signal confirmation treats the dollar as live from 13:00 (a decision in
+    force, 2026-09-29).
+  - Whether these were a late update or a real afternoon move cannot be told without the dollar source's own timestamps.
+  - Under the contradiction rule this goes to the owner as an open measurement, not yet a contradiction.
