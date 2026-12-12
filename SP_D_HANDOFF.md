@@ -12226,7 +12226,9 @@ gpt-oss again misread several lines, as in 128.2.
     returns the latest items. Optionally it fetches each article page and scrapes it with 2022's page selectors, which
     are likely broken by now. It keeps no history and classifies nothing.
   - **Against ours:** `collector/news/rss.py` does the same in Python on 12 sources, parked since 12-11. Fars, Mehr,
-    Tasnim and BBC Persian are already on our list; the crawler names about 12 more feeds.
+    Tasnim are on both lists (correction of an earlier "Fars, Mehr, Tasnim and BBC Persian", checked against the feed
+    URLs). The crawler's other feeds, about 15, are new to us: Fars, BBC Persian, IRNA, ISNA, YJC, ILNA, Moj, Tabnak,
+    Khabaronline, Borna, ANA, Alef, IRIB, Sputnik, Independent Persian; VOA's URL was not read.
   - **Verdict:** it solves none of the news wing's real problems:
     - no history to test news against prices: RSS serves the last tens of items;
     - no classification (the `relevance` constant, the `high_impact_count` field);
