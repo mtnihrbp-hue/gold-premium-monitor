@@ -897,8 +897,8 @@ def _paper_run(markets, signal_state, now):
     """The PAPER portfolio's run (SP-D, SP_D_HANDOFF.md sections 9-10): evaluate the four
     accounts, trade where the contract allows, push the brave analyst's trades, and from
     21:00 write the day's report. Never raises: a hypothetical account must not cost the
-    run its push, recap or history. Returns the day's chart as sent, for the nightly
-    message's record ({"png", "accepted"}), or None."""
+    run its push, recap or history. With the nightly message on, returns the job that
+    draws and sends the day's chart once NOW's figure is known (_night_chart), or None."""
     from analysis import paper
     from analysis.direction import GOLD, load_series
     from alerts.telegram_paper import build_trade_message, send_paper
@@ -1236,13 +1236,11 @@ def _paper_report(session, accounts, day, quote, sig, now, view=None, fund=(None
                f"{to_tehran(t.at):%H:%M}") for t in paper_rows_on(session, front.id, day, "TRADE")]
     holding, cash, base, base_day, units, value = lines[front_name]
     if _nightly_on():
-        # the words go in the nightly message (SP_D_HANDOFF.md 104.5, 105.4); the chart stays, as its own photo
-        from alerts.telegram import _send_photo
-        png = _paper_chart(session, front, sell, venue)
-        accepted = bool(_send_photo(png, f"18K daily · {persian_day(day)}")) if png else False
-        print(f"PAPER report stored: {holding} g + {units:,.0f} {paper.FUND} units + {cash:,.0f} cash at {sell:,.0f} ({venue}), "
-              f"chart {'yes' if png else 'no'}")
-        return {"png": png, "accepted": accepted} if png else None
+        # the words go in the nightly message (SP_D_HANDOFF.md 104.5, 105.4); the chart stays, as its own photo, and
+        # the message draws it: its live mark is the 18K figure NOW prints (129.17)
+        print(f"PAPER report stored: {holding} g + {units:,.0f} {paper.FUND} units + {cash:,.0f} cash at {sell:,.0f} ({venue})")
+        front_id, name = front.id, front.name
+        return lambda price: _night_chart(day, front_id, name, price)
     hold = lines.get(paper.HOLD)
     if front_name == paper.ROOM:
         text = build_room_report_message(day, venue, sell, note, holding, units, fund_price, fund_estimated, value,
@@ -1260,15 +1258,69 @@ def _paper_report(session, accounts, day, quote, sig, now, view=None, fund=(None
           f"chart {'yes' if png else 'no'}")
 
 
+def _night_chart(day, account_id, name, price):
+    """NIGHT's chart, drawn and sent: `price` is the 18K figure NOW prints, None leaves the live mark out
+    (SP_D_HANDOFF.md 129.17). Returns {"png", "accepted"} for the message's record, or None. Never raises."""
+    try:
+        from types import SimpleNamespace
+        from alerts.telegram import _send_photo
+        from timeutil import persian_day
+
+        session = get_session()
+        if session is None:
+            print("PAPER chart: no database session")
+            return None
+        try:
+            png = _paper_chart(session, SimpleNamespace(id=account_id, name=name), price,
+                               night={"stored": _stored_levels(session)})
+        finally:
+            session.close()
+        accepted = bool(_send_photo(png, f"18K daily · {persian_day(day)}")) if png else False
+        print(f"PAPER chart {'yes' if png else 'no'}, live mark {'yes' if price else 'no'}")
+        return {"png": png, "accepted": accepted} if png else None
+    except Exception as e:  # noqa: BLE001 -- a picture must not cost the message
+        print(f"PAPER chart failed: {type(e).__name__}")
+        return None
+
+
 def _usable(rows, o, h, l, c):
     """Candles whose range can be read: complete, and not a flat bar (tgju's placeholder days)."""
     return [r.source_quality == "COMPLETE" and not (o[j] == h[j] == l[j] == c[j]) for j, r in enumerate(rows)]
 
 
-def _chart_png(rows, trades, live, title, live_label="now", trades_label=None):
+def _stored_levels(session):
+    """The levels of the panel /Direction answers from, for NIGHT's chart (SP_D_HANDOFF.md 129.17): the nearest
+    on each side with the line /Direction prints for it, the rest bare. Read, never built again, so the two cannot
+    differ. None when no panel can be read: the chart then keeps its own swing lines, without words."""
+    from alerts.telegram_direction import _levels
+    from analysis.direction import DirectionPanel
+    from database.repository import latest_direction_snapshot
+    try:
+        row = latest_direction_snapshot(session)
+        if row is None:
+            return None
+        panel = DirectionPanel.from_json(row.panel)
+        printed = (_levels(panel) or "").split("\n")
+        out = {"levels": []}
+        for kind in ("resistance", "support"):
+            found = (panel.levels or {}).get(f"{kind}s") or []
+            words = next((line for line in printed if line.startswith(f"{kind.title()} level ")), None)
+            if words:
+                out["levels"].append((found[0]["price"], kind, words))
+            out[f"{kind}s"] = [x["price"] for x in found[1 if words else 0:]]
+        return out
+    except Exception as e:  # noqa: BLE001 -- the chart goes out with its own lines
+        print(f"Chart levels unavailable: {str(e).strip().splitlines()[0][:160]}")
+        session.rollback()
+        return None
+
+
+def _chart_png(rows, trades, live, title, live_label="now", trades_label=None, night=None):
     """The 21:00 chart from daily candles, oldest first: the last 120, EMA20 and EMA50, the swing
     supports and resistances, the trendlines, a rally's Fibonacci levels, `trades` and the live
-    price. None with fewer than 260 candles or on failure."""
+    price. NIGHT's chart passes `night` (SP_D_HANDOFF.md 129.17): no Fibonacci; the stored panel's levels
+    (_stored_levels, under "stored") in place of its own; the live figure NOW prints, named as NOW names it.
+    None with fewer than 260 candles or on failure."""
     try:
         import numpy as np
         import talib
@@ -1287,8 +1339,15 @@ def _chart_png(rows, trades, live, title, live_label="now", trades_label=None):
         trend = trendlines(h, l, c, upto=len(c) - 1, usable=usable)
         direction, start = rally_legs(c)
         fib = fibonacci(c[start[-1]], c[start[-1]:].max()) if direction[-1] == "up" else []
-        return render(dates, o, h, l, c, ema20=talib.EMA(c, 20), ema50=talib.EMA(c, 50),
-                      supports=[x["price"] for x in supports[:3]], resistances=[x["price"] for x in resistances[:2]],
+        lines = {"supports": [x["price"] for x in supports[:3]],
+                 "resistances": [x["price"] for x in resistances[:2]]}
+        extra = {}
+        if night is not None:
+            fib, extra = [], {"live_note": "(market, tgju)"}
+            if night.get("stored"):
+                lines = {k: night["stored"][k] for k in ("supports", "resistances")}
+                extra["levels"] = night["stored"]["levels"]
+        return render(dates, o, h, l, c, ema20=talib.EMA(c, 20), ema50=talib.EMA(c, 50), **lines, **extra,
                       trades=trades, live=live, title=title, trend=trend, fib=fib, patterns=_pattern_overlay(dates, h, l, c),
                       live_label=live_label, trades_label=trades_label)
     except Exception as e:
@@ -1315,9 +1374,10 @@ def _pattern_overlay(dates, h, l, c):
         return {}
 
 
-def _paper_chart(session, analyst, live_sell, venue=None):
+def _paper_chart(session, analyst, live_sell, venue=None, night=None):
     """The analyst's chart for the 21:00 report: tgju's stored candles, the analyst's trades and
-    the venue's live sell price, named by the venue (_chart_png). None on failure: the report then goes out as text."""
+    the venue's live sell price, named by the venue (_chart_png); on NIGHT's chart (`night`) `live_sell` is NOW's 18K
+    figure instead. None on failure: the report then goes out as text."""
     try:
         from analysis import paper as paper_module
         from analysis.direction import GOLD
@@ -1332,8 +1392,9 @@ def _paper_chart(session, analyst, live_sell, venue=None):
                   session.query(PaperActivity).filter(PaperActivity.account_id == analyst.id,
                                                       PaperActivity.kind == "TRADE").all()]
         whose = "the room's" if analyst.name == paper_module.ROOM else f"{analyst.name}'s"
+        extra = {} if night is None else {"night": night}
         return _chart_png(rows, trades, live_sell, f"18K daily · PAPER {analyst.name}",
-                          live_label=f"{venue} sell" if venue else "now", trades_label=f"B / S: {whose} trades")
+                          live_label=f"{venue} sell" if venue else "now", trades_label=f"B / S: {whose} trades", **extra)
     except Exception as e:
         print(f"PAPER chart unavailable: {e}")
         return None
@@ -1753,9 +1814,12 @@ def _keep_night(now, text, sent, chart):
         print(f"NIGHTLY: the message not kept: {type(e).__name__}")
 
 
-def _nightly_run(markets, world, usd, now, state, config=None, chart=None):
+def _nightly_run(markets, world, usd, now, state, config=None, night_chart=None):
     """The one nightly message, once per Tehran day from 21:00, kept in state.json with the ceasefire's odds for
-    tomorrow's "(was ...)", under the LENS's key so the odds carry over. Never raises."""
+    tomorrow's "(was ...)", under the LENS's key so the odds carry over. `night_chart` draws and sends the day's
+    chart with NOW's 18K figure as its live mark; it is called once whatever happens to the message, without a
+    mark when there is no figure. Never raises."""
+    drawn, chart = False, None
     try:
         from analysis import paper
         from alerts.telegram_nightly import build_nightly_message, send_nightly
@@ -1768,6 +1832,8 @@ def _nightly_run(markets, world, usd, now, state, config=None, chart=None):
         if kept.get("date") == day:
             return
         view = _nightly_view(markets, world, usd, now, previous_odds=kept.get("odds"))
+        if night_chart:
+            drawn, chart = True, night_chart((view.get("market") or {}).get("price"))
         text = build_nightly_message(view)
         sent = send_nightly(text)
         _keep_night(now, text, sent, chart)
@@ -1782,6 +1848,9 @@ def _nightly_run(markets, world, usd, now, state, config=None, chart=None):
               f"{'yes' if view['funds'] else 'unknown'}, room {'yes' if view['room'] else 'unknown'}")
     except Exception as e:  # noqa: BLE001 -- a message must not cost the run
         print(f"NIGHTLY failed: {e}")
+    finally:
+        if night_chart and not drawn:        # no message this run: the picture still goes, without a live mark
+            night_chart(None)
 
 
 def _collect_read_only(now, state):

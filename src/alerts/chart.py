@@ -58,15 +58,15 @@ def _apart(fig, labels, fixed=(), pad=1.5, passes=40):
 
 def render(dates, opens, highs, lows, closes, ema20=None, ema50=None, supports=(), resistances=(),
            value_area=None, trades=(), live=None, title="18K", days=120, trend=None, fib=(), project=10,
-           patterns=None, live_label="now", trades_label=None, levels=()):
+           patterns=None, live_label="now", trades_label=None, levels=(), live_note=""):
     """PNG bytes. `supports`/`resistances`: prices (rial); `value_area`: {"val","vah","poc"};
     `trades`: (date, "BUY"|"SELL", price); `live`: today's price, drawn after the last candle;
     `trend`: caluclator.technical.trendlines() on the same arrays, drawn from their first
     swing and projected `project` days ahead (dotted); `fib`: [(ratio, price)] retracements.
     `live_label`: what the live price is called ("Daric sell"); `trades_label`: the legend's words for the B and
-    S markers. `levels`: [(price, "support"|"resistance", words)], a flat line with its words above it (PREVIEW,
-    not wired: the levels /Direction prints). Labels that would print over each other are moved apart vertically
-    (_apart)."""
+    S markers. `levels`: [(price, "support"|"resistance", words)], a flat line with its words above it (the two
+    levels /Direction prints). `live_note`: what follows the live figure ("(market, tgju)"). Labels that would
+    print over each other are moved apart vertically (_apart)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -158,14 +158,14 @@ def render(dates, opens, highs, lows, closes, ema20=None, ema50=None, supports=(
     if live:
         y = live / RIAL_PER_M_TOMAN
         ax.scatter([len(c)], [y], color=COLORS["live"], s=28, zorder=5)
-        labels.append(ax.text(len(c) + 0.6, y, f" {live_label} {y:.2f}", color=COLORS["live"], fontsize=8,
+        labels.append(ax.text(len(c) + 0.6, y, f" {live_label} {y:.2f} {live_note}".rstrip(), color=COLORS["live"], fontsize=8,
                               va="center", fontweight="bold"))
     ticks = list(range(0, len(c), max(1, len(c) // 6)))
     ax.set_xticks(ticks)
     from timeutil import persian_day
     # the Persian dates every message uses (owner, 2026-10-22: "turn all into persian")
     ax.set_xticklabels([persian_day(ds[t]) for t in ticks], fontsize=8)
-    ax.set_xlim(-1, len(c) + 16)           # room for the live label's venue before it
+    ax.set_xlim(-1, len(c) + (23 if live_note else 16))      # room for the words around the live figure
     ax.tick_params(axis="y", labelsize=8)
     ax.set_ylabel("M toman", fontsize=8)
     ax.set_title(title, fontsize=10, loc="left")

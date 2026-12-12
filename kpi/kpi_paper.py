@@ -267,7 +267,9 @@ class KPIPaper(unittest.TestCase):
         pngs = []
         tg._send_photo = lambda png, caption: pngs.append(png) or 321
         main._nightly_on = lambda config=None: True
-        chart = main._paper_run(_markets(), _State(), datetime(2026, 10, 4, 17, 31))     # 21:01 Tehran
+        draw = main._paper_run(_markets(), _State(), datetime(2026, 10, 4, 17, 31))      # 21:01 Tehran
+        self.assertEqual(pngs, [], "drawn once the message knows NOW's figure (129.17)")
+        chart = draw(258_800_000.0)
         self.assertEqual(len(pngs), 1)
         self.assertEqual(chart, {"png": pngs[0], "accepted": True})
         self.assertIsNone(main._paper_run(_markets(), _State(), datetime(2026, 10, 4, 17, 45)), "the report runs once")

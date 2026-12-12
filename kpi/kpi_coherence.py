@@ -3339,6 +3339,130 @@ class KPICoherence(unittest.TestCase):
         for surface in (telegram_nightly._now, telegram_direction._head):
             self.assertNotIn("tgju's close)", inspect.getsource(surface))
 
+    # -- NIGHT's chart, the owner's calls of 2026-12-12 (SP_D_HANDOFF.md 129.14, 129.17) ------
+
+    def _night_chart_run(self, view=None, fail=False):
+        """One 21:05 run's picture, from a stored panel and daily candles: what was handed to the renderer, what
+        was written on the picture, and what /Direction answers from the same store."""
+        import io as _io
+        from contextlib import redirect_stdout
+        from types import SimpleNamespace
+        from matplotlib.axes import Axes
+        import kpi_direction as kd
+        import main
+        import persistence.candle_cache as cc
+        from alerts import chart, telegram, telegram_direction, telegram_nightly
+        from analysis import direction
+        from database.models import DirectionSnapshot, PaperActivity
+        from database.repository import save_direction_snapshot
+
+        when = datetime(2030, 1, 1, 9, 30)                    # later than any panel another test stored
+        gold = kd._series([v * 1e6 for v in kd._cycles(1200)])
+        rows = [SimpleNamespace(trade_date=d, open=c, high=h, low=lo, close=c, source_quality="COMPLETE")
+                for d, h, lo, c in zip(*gold)]
+        session = _test_get_session()
+        session.query(DirectionSnapshot).delete()
+        panel = direction.build_panel(gold, kd._usd(1200), now=when)
+        save_direction_snapshot(session, panel, when.date(), "13:00")
+        session.query(PaperActivity).filter(PaperActivity.account_id == 999999).delete()
+        session.add(PaperActivity(account_id=999999, at=when, local_date=gold[0][-3], kind="TRADE", action="BUY",
+                                  grams=5, price=gold[3][-3], cash=0, holding=5, value=0))
+        session.commit()
+        session.close()
+
+        got = {"render": [], "texts": [], "photos": [], "panel": None, "order": [], "kept": []}
+        real_render, real_text = chart.render, Axes.text
+
+        def render(*args, **kwargs):
+            got["render"].append(kwargs)
+            return real_render(*args, **kwargs)
+
+        def text(axes, x, y, s, *args, **kwargs):
+            got["texts"].append(s)
+            return real_text(axes, x, y, s, *args, **kwargs)
+
+        def the_view(*args, **kwargs):
+            if fail:
+                raise RuntimeError("no view")
+            return view
+
+        saved = (main.get_session, main._nightly_view, main._record_nightly, main._keep_night, cc.candles,
+                 telegram._send_photo, telegram_direction.send_direction, telegram_nightly.build_nightly_message,
+                 telegram_nightly.send_nightly, direction.build_panel)
+        try:
+            main.get_session = _test_get_session
+            cc.candles = lambda *a, **k: rows
+            telegram_direction.send_direction = lambda p: got.__setitem__("panel", p)
+            main._send_direction_report()
+            direction.build_panel = lambda *a, **k: self.fail("the chart built a second panel")
+            chart.render, Axes.text = render, text
+            telegram._send_photo = lambda png, caption: got["order"].append("photo") or got["photos"].append(png) or 7
+            main._nightly_view = the_view
+            main._record_nightly = lambda *a: None
+            main._keep_night = lambda now, body, sent, picture: got["kept"].append(picture)
+            telegram_nightly.build_nightly_message = lambda v: "the message"
+            telegram_nightly.send_nightly = lambda body: got["order"].append("text") or 8
+            with redirect_stdout(_io.StringIO()):
+                main._nightly_run({}, None, None, datetime(2026, 11, 10, 17, 35), {}, {"nightly": {"send": True}},
+                                  lambda price: main._night_chart(when.date(), 999999, "room", price))
+        finally:
+            (main.get_session, main._nightly_view, main._record_nightly, main._keep_night, cc.candles,
+             telegram._send_photo, telegram_direction.send_direction, telegram_nightly.build_nightly_message,
+             telegram_nightly.send_nightly, direction.build_panel) = saved
+            chart.render, Axes.text = real_render, real_text
+            session = _test_get_session()
+            session.query(DirectionSnapshot).delete()
+            session.query(PaperActivity).filter(PaperActivity.account_id == 999999).delete()
+            session.commit()
+            session.close()
+        got["trade_price"] = float(gold[3][-3])
+        return got
+
+    def test_103_the_charts_worded_levels_are_the_ones_direction_prints(self):
+        """One stored panel, two surfaces: the chart's two worded lines carry /Direction's own lines at its own
+        prices, the bare lines are the panel's others, and there are no Fibonacci levels."""
+        from alerts.telegram_direction import build_direction_message
+        got = self._night_chart_run({"odds_state": {}, "market": None, "three_day": None, "funds": None, "room": None})
+        said = build_direction_message(got["panel"]).split("\n")
+        levels = got["panel"].levels
+        drawn = got["render"][0]
+        printed = [line for line in said if line.startswith(("Resistance level ", "Support level "))]
+        self.assertEqual(len(printed), 2, "the fixture has a level on each side")
+        self.assertEqual([words for _p, _k, words in drawn["levels"]], printed)
+        self.assertEqual([(p, k) for p, k, _w in drawn["levels"]],
+                         [(levels["resistances"][0]["price"], "resistance"), (levels["supports"][0]["price"], "support")])
+        self.assertEqual(drawn["supports"], [x["price"] for x in levels["supports"][1:]])
+        self.assertEqual(drawn["resistances"], [x["price"] for x in levels["resistances"][1:]])
+        self.assertEqual(drawn["fib"], [])
+        for line in printed:
+            self.assertIn(line, got["texts"], "written on the picture")
+
+    def test_104_the_charts_live_mark_is_nows_18k_figure_or_nothing(self):
+        """The mark is the value NOW prints, named as NOW names it, not a venue's sell price. Without the figure
+        there is no mark, and the picture still goes, once, before the words. B and S stay at the trade prices."""
+        from alerts import telegram_nightly
+        price = 215_870_000.0
+        market = {"ref_date": "2026-11-09", "price": price, "world": 4073.0, "usd": 2_608_000.0, "tether": None,
+                  "price_pct": -1.5, "world_pct": -1.7, "usd_pct": -1.2}
+        view = {"odds_state": {}, "market": market, "three_day": None, "funds": None, "room": None}
+        got = self._night_chart_run(view)
+        drawn = got["render"][0]
+        self.assertIs(drawn["live"], market["price"], "the same value, not a second reading of it")
+        self.assertIn("18K 21.59M (market, tgju)", "\n".join(telegram_nightly._now({"market": market, "discount": None})))
+        self.assertIn(" now 21.59 (market, tgju)", got["texts"])
+        self.assertEqual([(a, round(p)) for _d, a, p in drawn["trades"]], [("BUY", round(got["trade_price"]))],
+                         "B and S stay at the trades' own prices")
+        self.assertEqual(drawn["trades_label"], "B / S: the room's trades")
+        self.assertEqual(got["order"], ["photo", "text"])
+        self.assertEqual(got["kept"], [{"png": got["photos"][0], "accepted": True}])
+        for missing in (dict(view=dict(view, market=None)), dict(view=dict(view, market=dict(market, price=None))),
+                        dict(fail=True)):
+            got = self._night_chart_run(**missing)
+            self.assertIsNone(got["render"][0]["live"], missing)
+            self.assertEqual(len(got["photos"]), 1, "the picture still goes")
+            self.assertFalse([t for t in got["texts"] if "(market, tgju)" in t or t.startswith(" now")])
+
+
 if __name__ == "__main__":
     print("=" * 55)
     print("CROSS-CUTTING COHERENCE")

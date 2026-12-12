@@ -426,7 +426,7 @@ class TheMessagesKept(unittest.TestCase):
             tn._send = lambda text: sent.append(text) or answer
             with redirect_stdout(io.StringIO()) as out:
                 main._nightly_run({}, None, None, self.AT_2100, {} if state is None else state,
-                                  {"nightly": {"send": True}}, chart)
+                                  {"nightly": {"send": True}}, (lambda price: chart) if chart else None)
         finally:
             main.get_session, main._nightly_view, main._record_nightly, tn.build_nightly_message, tn._send = real
         self.assertNotIn("the end", out.getvalue(), "the message is never printed")
