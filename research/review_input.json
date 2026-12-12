@@ -1,18 +1,34 @@
 [
  {
-  "aim": "A service notice in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. It says what an outage stops and what still works, so the reader knows which messages to trust today. It must never name a feature the owner switched off on purpose. NIGHT is the 21:00 nightly message; ANALYZE is a reader's request for it at any hour; UPDATE and DIRECTION are other messages; the 'where-to-buy list' is UPDATE's list of the cheapest gold platforms. This one: the database is out of reach.",
-  "text": "The database is out of reach since 19:01 (its free monthly limit).\nWorking: UPDATE, DIRECTION, NIGHT, ANALYZE.\nPaused: the gold funds' week and the room in NIGHT and ANALYZE (they read unknown).\nPrices and news are still collected and kept.\nExpected back: 11 Dey."
+  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. SERVICE notice, the database is out of reach; it must say what an outage stops and never name a part switched off on purpose. NIGHT is the 21:00 nightly message with blocks headed GOLD FUNDS and THE ROOM; ANALYZE is a reader's request for it.",
+  "text": "The database is out of reach since 19:01 (its free monthly limit).\nWorking: UPDATE, DIRECTION, NIGHT, ANALYZE.\nPaused: the GOLD FUNDS and THE ROOM blocks in NIGHT and ANALYZE (they show \"Unknown tonight\").\nPrices and news are still collected and kept.\nExpected back: 11 Dey.\n(later) The GOLD FUNDS and THE ROOM blocks in NIGHT and ANALYZE work again."
  },
  {
-  "aim": "A service notice in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. It says what an outage stops and what still works, so the reader knows which messages to trust today. It must never name a feature the owner switched off on purpose. NIGHT is the 21:00 nightly message; ANALYZE is a reader's request for it at any hour; UPDATE and DIRECTION are other messages; the 'where-to-buy list' is UPDATE's list of the cheapest gold platforms. This one: the database is back.",
-  "text": "The gold funds' week and the room in NIGHT and ANALYZE work again."
+  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. SERVICE notice: too few platforms answered for UPDATE's where-to-buy list (the cheapest gold platforms).",
+  "text": "The where-to-buy list is paused: only 2 of 8 platforms answered since 19:01 (it needs three)."
  },
  {
-  "aim": "A service notice in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. It says what an outage stops and what still works, so the reader knows which messages to trust today. It must never name a feature the owner switched off on purpose. NIGHT is the 21:00 nightly message; ANALYZE is a reader's request for it at any hour; UPDATE and DIRECTION are other messages; the 'where-to-buy list' is UPDATE's list of the cheapest gold platforms. This one: WallGold, the one platform the discount (local gold price against the world price) rests on, stopped answering; then it is back.",
-  "text": "WallGold's price is unavailable since 19:01; the discount is not computed.\n(later) WallGold's price is updating again, after 2 hours."
+  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. NIGHT's THE ROOM block: a paper (simulated) portfolio's value, what it holds, and since when it has held it.",
+  "text": "THE ROOM (PAPER)\n130.8M toman: 5 g of gold and 2.1M cash, since 4 Azar"
  },
  {
-  "aim": "A service notice in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. It says what an outage stops and what still works, so the reader knows which messages to trust today. It must never name a feature the owner switched off on purpose. NIGHT is the 21:00 nightly message; ANALYZE is a reader's request for it at any hour; UPDATE and DIRECTION are other messages; the 'where-to-buy list' is UPDATE's list of the cheapest gold platforms. This one: too few gold platforms answered for the where-to-buy list; then they are back.",
-  "text": "Only 2 of 8 platforms answered since 19:01; the where-to-buy list needs three.\n(later) The where-to-buy list has its platforms again: 6 of 8, after 2 hours."
+  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. DIRECTION's WATCH line after the 18K price broke a level. Measured: after past breaks the next month was weaker than usual on average, but random days were as weak 12-32% of the time, so it is no edge.",
+  "text": "After past breaks, 18K's next month was weaker than usual on average, though no more than chance would give."
+ },
+ {
+  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. DIRECTION's trend line, data only, without calling it bullish or bearish.",
+  "text": "20D EMA 1.2% above the 50D EMA since 3 Azar."
+ },
+ {
+  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. ANALYZE pulled at 10:00: the 3-day chances were measured from the 21:00 close, so the reader must know they are for that close, not for this hour.",
+  "text": "18K, 3 days from now vs 25.76M now: 60% to close higher; 90% to close above 25.19M (−2.2%).\nThe rates are for the 21:00 close."
+ },
+ {
+  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. UPDATE before 13:00, when the dollar rate used is still yesterday's; the discount shown can then be off (median error near 0, 10th-90th percentile -0.55 to +0.66 points).",
+  "text": "Dollar not yet updated today: this discount may be off by about half a point until 13:00."
+ },
+ {
+  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. NIGHT's GOLD FUNDS line: sellers' per-head amount against buyers', against its typical value; in this zone the ratio usually sits a little below typical.",
+  "text": "Sellers' per-head amount 1.52 times the buyers' (typical 1.64 over the past year): near or a little below usual."
  }
 ]
