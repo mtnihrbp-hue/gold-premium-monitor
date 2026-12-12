@@ -335,7 +335,7 @@ def run_ticks(testing, now=None):
 #    redemption NAV and net assets, which are the money that really entered or left the funds and their premium to
 #    NAV. One request returns every fund; a fund's record carries its own date, and fipiran updates the funds on
 #    different days, so a record is saved once per fund and date. Asked at 09:07, 15:07 and 21:07 Tehran.
-NOBITEX = "https://api.nobitex.ir/v3/orderbook/USDTIRT"
+NOBITEX = "https://apiv2.nobitex.ir/v3/orderbook/USDTIRT"   # apiv2: Nobitex's documented host (github nobitex/docs-api); api.nobitex.ir does not resolve from the phone (2026-12-12). Prices in RIAL (docs: USDTIRT ~278,000 in 2022-02)
 FIPIRAN = "https://fipiran.ir/services/fund/fundcompare"
 FIPIRAN_KEEP = ("regNo", "name", "fundType", "date", "statisticalNav", "cancelNav", "issueNav", "netAsset",
                 "investedUnits", "insCode", "dailyEfficiency")
