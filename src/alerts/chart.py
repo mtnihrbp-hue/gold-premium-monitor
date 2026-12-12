@@ -17,13 +17,54 @@ COLORS = {"up": "#2e7d32", "down": "#c62828", "ema20": "#1565c0", "ema50": "#ef6
           "pattern": "#00838f", "target": "#00838f"}
 
 
+def _apart(fig, labels, fixed=(), pad=1.5, passes=40):
+    """Move labels that overlap another apart, vertically, in the order given: the later one goes up when its
+    centre is at or above the other's, down when below. Text against text, and against `fixed` boxes (the legend);
+    a label keeps its x. The right-hand price labels (gid "gutter") stand in one column and collide on height
+    alone: a trend line's end at 26.70 and a level at 26.68 are read as one pair though they sit at different x."""
+    from matplotlib.text import Annotation, Text
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    scale = 72.0 / fig.dpi                        # pixels to points, for an annotation's offset
+
+    def box(t):
+        return t if hasattr(t, "x0") else Text.get_window_extent(t, renderer)
+
+    def shift(t, dy):
+        if isinstance(t, Annotation):
+            x, y = t.xyann
+            t.xyann = (x, y + dy * scale)
+        else:
+            ax = t.axes
+            px = ax.transData.transform(t.get_position())
+            t.set_position(ax.transData.inverted().transform((px[0], px[1] + dy)))
+
+    def overlaps(t, p):
+        b, o = box(t), box(p)
+        both = hasattr(p, "get_gid") and t.get_gid() == p.get_gid() == "gutter"
+        return (both or (b.x0 < o.x1 + pad and o.x0 < b.x1 + pad)) and b.y0 < o.y1 + pad and o.y0 < b.y1 + pad
+
+    placed = list(fixed)
+    for t in labels:
+        for _ in range(passes):
+            hit = next((p for p in placed if overlaps(t, p)), None)
+            if hit is None:
+                break
+            b, o = box(t), box(hit)
+            up = (b.y0 + b.y1) / 2 >= (o.y0 + o.y1) / 2
+            shift(t, (o.y1 - b.y0 + pad) if up else -(b.y1 - o.y0 + pad))
+        placed.append(t)
+
+
 def render(dates, opens, highs, lows, closes, ema20=None, ema50=None, supports=(), resistances=(),
            value_area=None, trades=(), live=None, title="18K", days=120, trend=None, fib=(), project=10,
-           patterns=None):
+           patterns=None, live_label="now", trades_label=None):
     """PNG bytes. `supports`/`resistances`: prices (rial); `value_area`: {"val","vah","poc"};
     `trades`: (date, "BUY"|"SELL", price); `live`: today's price, drawn after the last candle;
     `trend`: caluclator.technical.trendlines() on the same arrays, drawn from their first
-    swing and projected `project` days ahead (dotted); `fib`: [(ratio, price)] retracements."""
+    swing and projected `project` days ahead (dotted); `fib`: [(ratio, price)] retracements.
+    `live_label`: what the live price is called ("Daric sell"); `trades_label`: the legend's words for the B and
+    S markers. Labels that would print over each other are moved apart vertically (_apart)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -33,6 +74,7 @@ def render(dates, opens, highs, lows, closes, ema20=None, ema50=None, supports=(
     ds = list(dates[k:])
     x = np.arange(len(c))
     fig, ax = plt.subplots(figsize=(9, 5.2), dpi=110)
+    labels, markers = [], []                     # the texts _apart may move; the B and S, which sit on a price, stay
     ax.set_facecolor("white")
     ax.grid(True, color=COLORS["grid"], linewidth=0.6)
     for i in range(len(c)):
@@ -66,23 +108,26 @@ def render(dates, opens, highs, lows, closes, ema20=None, ema50=None, supports=(
         ahead = np.array([k + last, k + last + project])
         ya = (line["y1"] + slope * (ahead - line["i1"])) / RIAL_PER_M_TOMAN
         ax.plot(ahead - k, ya, color=color, linewidth=1.2, linestyle=":")
-        ax.text(last + project + 0.3, ya[-1], f"{ya[-1]:.2f}", color=color, fontsize=7, va="center")
+        labels.append(ax.text(last + project + 0.3, ya[-1], f"{ya[-1]:.2f}", color=color, fontsize=7, va="center",
+                              gid="gutter"))
     for ratio, price in fib:
         y = price / RIAL_PER_M_TOMAN
         ax.axhline(y, color=COLORS["fib"], linewidth=0.7, linestyle=(0, (1, 3)), alpha=0.9)
-        ax.text(0.5, y, f"Fib {ratio * 100:.1f}% {y:.2f}", color=COLORS["fib"], fontsize=7, va="bottom")
+        labels.append(ax.text(0.5, y, f"Fib {ratio * 100:.1f}% {y:.2f}", color=COLORS["fib"], fontsize=7, va="bottom"))
     right = len(c) + 1.5
     for price, kind in [(p, "support") for p in supports] + [(p, "resistance") for p in resistances]:
         y = price / RIAL_PER_M_TOMAN
         ax.axhline(y, color=COLORS[kind], linewidth=0.9, linestyle="--", alpha=0.8)
-        ax.text(right, y, f"{y:.2f}", color=COLORS[kind], fontsize=8, va="center")
+        labels.append(ax.text(right, y, f"{y:.2f}", color=COLORS[kind], fontsize=8, va="center", gid="gutter"))
     index = {d: i for i, d in enumerate(ds)}
+    drawn_trades = False
     for day, action, price in trades:
         if day in index:
-            ax.annotate("B" if action == "BUY" else "S", (index[day], price / RIAL_PER_M_TOMAN),
+            drawn_trades = True
+            markers.append(ax.annotate("B" if action == "BUY" else "S", (index[day], price / RIAL_PER_M_TOMAN),
                         color="white", fontsize=7, ha="center", va="center", fontweight="bold",
                         bbox=dict(boxstyle="circle,pad=0.25", fc=COLORS["up"] if action == "BUY" else COLORS["down"],
-                                  ec="none"))
+                                  ec="none")))
     # the chart reader's findings (SP_D_HANDOFF.md section 37.4): ranges as boxes, events as markers,
     # a live pattern's measured target as a dotted line; nothing is drawn unless passed
     pat = patterns or {}
@@ -93,31 +138,44 @@ def render(dates, opens, highs, lows, closes, ema20=None, ema50=None, supports=(
         x1 = index.get(end, len(c) - 1)
         ax.add_patch(plt.Rectangle((x0 - 0.5, lo / RIAL_PER_M_TOMAN), x1 - x0 + 1, (hi - lo) / RIAL_PER_M_TOMAN,
                                    facecolor=COLORS["pattern"], alpha=0.10, edgecolor=COLORS["pattern"], linewidth=0.9))
-        ax.text(x0, hi / RIAL_PER_M_TOMAN, label, color=COLORS["pattern"], fontsize=7, va="bottom")
+        labels.append(ax.text(x0, hi / RIAL_PER_M_TOMAN, label, color=COLORS["pattern"], fontsize=7, va="bottom"))
     for day, price, label in pat.get("marks", ()):
         if day in index:
-            ax.annotate(label, (index[day], price / RIAL_PER_M_TOMAN), xytext=(0, -16), textcoords="offset points",
-                        color=COLORS["pattern"], fontsize=7, ha="center",
-                        arrowprops=dict(arrowstyle="->", color=COLORS["pattern"], lw=0.8))
+            labels.append(ax.annotate(label, (index[day], price / RIAL_PER_M_TOMAN), xytext=(0, -16),
+                                      textcoords="offset points", color=COLORS["pattern"], fontsize=7, ha="center",
+                                      arrowprops=dict(arrowstyle="->", color=COLORS["pattern"], lw=0.8)))
     for price, label in pat.get("targets", ()):
         y = price / RIAL_PER_M_TOMAN
         ax.axhline(y, color=COLORS["target"], linewidth=0.9, linestyle=(0, (4, 3)))
-        ax.text(len(c) + 1.5, y, f"{y:.2f} {label}", color=COLORS["target"], fontsize=7, va="center")
+        labels.append(ax.text(len(c) + 1.5, y, f"{y:.2f} {label}", color=COLORS["target"], fontsize=7, va="center",
+                              gid="gutter"))
     if live:
         y = live / RIAL_PER_M_TOMAN
         ax.scatter([len(c)], [y], color=COLORS["live"], s=28, zorder=5)
-        ax.text(len(c) + 0.6, y, f" now {y:.2f}", color=COLORS["live"], fontsize=8, va="center", fontweight="bold")
+        labels.append(ax.text(len(c) + 0.6, y, f" {live_label} {y:.2f}", color=COLORS["live"], fontsize=8,
+                              va="center", fontweight="bold"))
     ticks = list(range(0, len(c), max(1, len(c) // 6)))
     ax.set_xticks(ticks)
     from timeutil import persian_day
     # the Persian dates every message uses (owner, 2026-10-22: "turn all into persian")
     ax.set_xticklabels([persian_day(ds[t]) for t in ticks], fontsize=8)
-    ax.set_xlim(-1, len(c) + 13)
+    ax.set_xlim(-1, len(c) + 16)           # room for the live label's venue before it
     ax.tick_params(axis="y", labelsize=8)
     ax.set_ylabel("M toman", fontsize=8)
     ax.set_title(title, fontsize=10, loc="left")
-    ax.legend(loc="upper left", fontsize=7, frameon=False)
+    from matplotlib.legend_handler import HandlerTuple
+    from matplotlib.lines import Line2D
+    handles, names = ax.get_legend_handles_labels()
+    if trades_label and drawn_trades:
+        handles.append(tuple(Line2D([], [], marker="o", linestyle="", markersize=6, markerfacecolor=COLORS[k],
+                                    markeredgecolor="none") for k in ("up", "down")))
+        names.append(trades_label)
+    legend = ax.legend(handles, names, loc="upper left", fontsize=7, frameon=False,
+                       handler_map={tuple: HandlerTuple(ndivide=None, pad=0.3)})
     fig.tight_layout()
+    fig.canvas.draw()
+    _apart(fig, labels, fixed=[legend.get_window_extent(fig.canvas.get_renderer())]
+           + [m.get_bbox_patch().get_window_extent(fig.canvas.get_renderer()) for m in markers])
     buf = io.BytesIO()
     fig.savefig(buf, format="png")
     plt.close(fig)

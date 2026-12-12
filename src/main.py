@@ -1238,7 +1238,7 @@ def _paper_report(session, accounts, day, quote, sig, now, view=None, fund=(None
     if _nightly_on():
         # the words go in the nightly message (SP_D_HANDOFF.md 104.5, 105.4); the chart stays, as its own photo
         from alerts.telegram import _send_photo
-        png = _paper_chart(session, front, sell)
+        png = _paper_chart(session, front, sell, venue)
         accepted = bool(_send_photo(png, f"18K daily · {persian_day(day)}")) if png else False
         print(f"PAPER report stored: {holding} g + {units:,.0f} {paper.FUND} units + {cash:,.0f} cash at {sell:,.0f} ({venue}), "
               f"chart {'yes' if png else 'no'}")
@@ -1254,7 +1254,7 @@ def _paper_report(session, accounts, day, quote, sig, now, view=None, fund=(None
         engine = lines.get(paper.QUANT)
         text = build_report_message(day, venue, sell, note, (holding, cash, base), hold[:3] if hold else None,
                                     base_day, trades, plan, quant=engine[:3] if engine else None)
-    png = _paper_chart(session, front, sell)
+    png = _paper_chart(session, front, sell, venue)
     send_paper_report(text, png)
     print(f"PAPER report sent: {holding} g + {units:,.0f} {paper.FUND} units + {cash:,.0f} cash at {sell:,.0f} ({venue}), "
           f"chart {'yes' if png else 'no'}")
@@ -1265,7 +1265,7 @@ def _usable(rows, o, h, l, c):
     return [r.source_quality == "COMPLETE" and not (o[j] == h[j] == l[j] == c[j]) for j, r in enumerate(rows)]
 
 
-def _chart_png(rows, trades, live, title):
+def _chart_png(rows, trades, live, title, live_label="now", trades_label=None):
     """The 21:00 chart from daily candles, oldest first: the last 120, EMA20 and EMA50, the swing
     supports and resistances, the trendlines, a rally's Fibonacci levels, `trades` and the live
     price. None with fewer than 260 candles or on failure."""
@@ -1289,7 +1289,8 @@ def _chart_png(rows, trades, live, title):
         fib = fibonacci(c[start[-1]], c[start[-1]:].max()) if direction[-1] == "up" else []
         return render(dates, o, h, l, c, ema20=talib.EMA(c, 20), ema50=talib.EMA(c, 50),
                       supports=[x["price"] for x in supports[:3]], resistances=[x["price"] for x in resistances[:2]],
-                      trades=trades, live=live, title=title, trend=trend, fib=fib, patterns=_pattern_overlay(dates, h, l, c))
+                      trades=trades, live=live, title=title, trend=trend, fib=fib, patterns=_pattern_overlay(dates, h, l, c),
+                      live_label=live_label, trades_label=trades_label)
     except Exception as e:
         print(f"Chart unavailable: {e}")
         return None
@@ -1314,10 +1315,11 @@ def _pattern_overlay(dates, h, l, c):
         return {}
 
 
-def _paper_chart(session, analyst, live_sell):
+def _paper_chart(session, analyst, live_sell, venue=None):
     """The analyst's chart for the 21:00 report: tgju's stored candles, the analyst's trades and
-    the venue's live sell price (_chart_png). None on failure: the report then goes out as text."""
+    the venue's live sell price, named by the venue (_chart_png). None on failure: the report then goes out as text."""
     try:
+        from analysis import paper as paper_module
         from analysis.direction import GOLD
         from database.models import PaperActivity
         from persistence.candle_cache import candles
@@ -1329,7 +1331,9 @@ def _paper_chart(session, analyst, live_sell):
         trades = [(to_tehran(t.at).date(), t.action, float(t.price)) for t in
                   session.query(PaperActivity).filter(PaperActivity.account_id == analyst.id,
                                                       PaperActivity.kind == "TRADE").all()]
-        return _chart_png(rows, trades, live_sell, f"18K daily · PAPER {analyst.name}")
+        whose = "the room's" if analyst.name == paper_module.ROOM else f"{analyst.name}'s"
+        return _chart_png(rows, trades, live_sell, f"18K daily · PAPER {analyst.name}",
+                          live_label=f"{venue} sell" if venue else "now", trades_label=f"B / S: {whose} trades")
     except Exception as e:
         print(f"PAPER chart unavailable: {e}")
         return None
@@ -1604,7 +1608,7 @@ def _nightly_room(session):
     afran = float(fund.get("units") or 0) * float(fund.get("price") or 0)
     total, cash = float(last.value), float(last.cash or 0)
     trade = paper_latest(session, account.id, kinds=("TRADE",))
-    return {"total": total, "afran": afran, "gold": total - afran - cash, "grams": last.holding,
+    return {"total": total, "afran": afran, "gold": total - afran - cash, "cash": cash, "grams": last.holding,
             "since": trade.local_date.isoformat() if trade is not None else None}
 
 

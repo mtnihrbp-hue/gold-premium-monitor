@@ -612,5 +612,43 @@ class TheSwitch(unittest.TestCase):
             self.assertNotIn("round(", f.read())
 
 
+    def test_32_the_room_names_its_cash_when_it_is_worth_naming(self):
+        room = {"total": 1308429607.0, "afran": 0.0, "gold": 1287777850.0, "cash": 20651757.0, "grams": 5,
+                "since": "2026-11-25"}
+        self.assertEqual(tn._room(room), ["<b>THE ROOM</b> (PAPER)", "130.8M toman: 5 g of gold and 2.1M cash, since 4 Azar"])
+        self.assertEqual(tn._room(dict(room, since=None))[1], "130.8M toman: 5 g of gold and 2.1M cash")
+        # under 0.1M toman of cash (1,000,000 rial) the room is all in gold, as before; so when the cash is not read
+        for cash in (0.0, 999999.0, None):
+            self.assertEqual(tn._room(dict(room, cash=cash))[1], "130.8M toman, all in gold (5 g) since 4 Azar")
+        self.assertEqual(tn._room(dict(room, cash=1000000.0))[1][-18:], "0.1M cash, since 4 Azar"[-18:])
+        # the room's Afran line is not this change's
+        afran = dict(room, afran=524491240.0, gold=752420190.0, grams=3)
+        self.assertIn("in Afran (fixed income)", tn._room(afran)[1])
+        # every number is the PAPER row's: total (value), grams (holding) and cash
+        for part in ("130.8", "5 g", "2.1M"):
+            self.assertIn(part, tn._room(room)[1])
+
+    def test_33_the_nightly_room_carries_the_rows_cash(self):
+        import main
+        from analysis import paper
+        from database.models import PaperAccount, PaperActivity
+        engine = create_engine("sqlite:///:memory:")
+        Base.metadata.create_all(engine)
+        session = sessionmaker(bind=engine)()
+        try:
+            account = PaperAccount(name=paper.ROOM, policy="room", venue="Daric", start_cash=1.35e9, started_at=datetime(2026, 10, 5))
+            session.add(account)
+            session.flush()
+            session.add(PaperActivity(account_id=account.id, at=datetime(2026, 11, 25, 9, 0), local_date=date(2026, 11, 25),
+                                      kind="TRADE", action="BUY", grams=5, price=255528140, cash=20651757, holding=5,
+                                      value=1308429607, trade_no=1))
+            session.flush()
+            room = main._nightly_room(session)
+            self.assertEqual((room["total"], room["cash"], room["grams"], room["since"]),
+                             (1308429607.0, 20651757.0, 5, "2026-11-25"))
+            self.assertAlmostEqual(room["gold"], 1308429607.0 - 20651757.0)
+        finally:
+            session.close()
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

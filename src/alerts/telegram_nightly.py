@@ -149,6 +149,9 @@ def _funds(v):
     return lines
 
 
+ROOM_CASH_SHOWN = 1e6                 # rial: 0.1M toman, below which the room is "all in gold"
+
+
 def _room(r):
     head = "<b>THE ROOM</b> (PAPER)"
     if not r:
@@ -157,6 +160,11 @@ def _room(r):
     if r.get("afran"):
         return [head, f"{_m(r['gold'], 1)} toman in gold ({r['grams']} g), {_m(r['afran'], 1)} in Afran (fixed income){since} · "
                       f"total {_m(r['total'], 1)}"]
+    cash = r.get("cash") or 0
+    if cash >= ROOM_CASH_SHOWN:
+        # the cash is part of the total (the PAPER row's value = gold + cash): named when it is 0.1M toman or more
+        return [head, f"{_m(r['total'], 1)} toman: {r['grams']} g of gold and {_m(cash, 1)} cash"
+                      + (f", {since.strip()}" if since else "")]
     return [head, f"{_m(r['total'], 1)} toman, all in gold ({r['grams']} g){since}"]
 
 

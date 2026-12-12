@@ -324,6 +324,90 @@ class KPIPaper(unittest.TestCase):
         finally:
             tg._send_photo, tp._send = orig_photo, orig_send
 
+    def test_13f_the_chart_names_its_price_and_its_trades_and_keeps_labels_apart(self):
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.axes
+        import matplotlib.pyplot as plt
+        from alerts import chart
+        days = [date(2026, 5, 1) + timedelta(days=k) for k in range(150)]
+        close = _uptrend(150)
+        seen = {"text": [], "legend": []}
+        orig_text, orig_legend = matplotlib.axes.Axes.text, matplotlib.axes.Axes.legend
+
+        def text(self, x, y, s, *a, **k):
+            seen["text"].append(s.strip())
+            return orig_text(self, x, y, s, *a, **k)
+
+        def legend(self, handles=None, labels=None, *a, **k):
+            seen["legend"].append(list(labels or []))
+            return orig_legend(self, handles, labels, *a, **k)
+        matplotlib.axes.Axes.text, matplotlib.axes.Axes.legend = text, legend
+        try:
+            args = (days, close, [x * 1.005 for x in close], [x * 0.995 for x in close], close)
+            png = chart.render(*args, trades=[(days[-5], "BUY", close[-5])], live=close[-1] * 1.01,
+                               live_label="Daric sell", trades_label="B / S: the room's trades")
+            self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
+            self.assertTrue(any(s.startswith("Daric sell ") for s in seen["text"]), seen["text"])
+            self.assertIn("B / S: the room's trades", seen["legend"][-1])
+            seen["text"].clear(), seen["legend"].clear()
+            chart.render(*args, trades=[(days[-5], "BUY", close[-5])], live=close[-1] * 1.01)
+            self.assertTrue(any(s.startswith("now ") for s in seen["text"]), "the default label is as it was")
+            self.assertNotIn("B / S", " ".join(seen["legend"][-1]), "no trades_label: no legend entry")
+            seen["legend"].clear()
+            chart.render(*args, live=close[-1], trades_label="B / S: the room's trades")
+            self.assertNotIn("B / S", " ".join(seen["legend"][-1]), "no trade drawn: no legend entry")
+        finally:
+            matplotlib.axes.Axes.text, matplotlib.axes.Axes.legend = orig_text, orig_legend
+        # _apart: two labels on one spot are separated; a right-hand pair at one height and two x's too; a label
+        # clear of everything stays where it was; a fixed box (the legend, a B) is stepped around
+        fig, ax = plt.subplots(figsize=(6, 4), dpi=100)
+        ax.set_xlim(0, 100), ax.set_ylim(0, 100)
+        a = ax.text(50, 50, "box breakout", fontsize=8)
+        b = ax.text(50, 50, "20D EMA touch", fontsize=8)
+        g1 = ax.text(80, 20, "26.68", fontsize=8, gid="gutter")
+        g2 = ax.text(95, 20.2, "26.70", fontsize=8, gid="gutter")
+        alone = ax.text(10, 90, "alone", fontsize=8)
+        near_fixed = ax.text(10, 10, "Fib 23.6%", fontsize=8)
+        fig.canvas.draw()
+        renderer = fig.canvas.get_renderer()
+        from matplotlib.text import Text
+        fixed = Text.get_window_extent(near_fixed, renderer).expanded(1.0, 1.0)
+        before = alone.get_position()
+        chart._apart(fig, [a, b, g1, g2, alone, near_fixed], fixed=[fixed])
+        fig.canvas.draw()
+        ext = lambda t: Text.get_window_extent(t, renderer)
+        self.assertFalse(ext(a).overlaps(ext(b)), "two labels on one spot are apart")
+        self.assertTrue(ext(g1).y1 <= ext(g2).y0 + 1.6 or ext(g2).y1 <= ext(g1).y0 + 1.6, "one column, one height at a time")
+        self.assertEqual(alone.get_position(), before, "a label with nothing near it does not move")
+        self.assertFalse(ext(near_fixed).overlaps(fixed), "a label standing on a fixed box steps off it")
+        self.assertNotEqual(near_fixed.get_position(), (10, 10))
+        plt.close(fig)
+
+    def test_13g_the_report_chart_names_the_venue_and_whose_trades(self):
+        import main
+        import persistence.candle_cache as cc
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+        seen = {}
+        orig_png, orig_candles = main._chart_png, cc.candles
+        main._chart_png = lambda rows, trades, live, title, live_label="now", trades_label=None: seen.update(
+            live_label=live_label, trades_label=trades_label, title=title) or b"png"
+        cc.candles = lambda session, source, instrument: [object()] * 300
+        session = MagicMock()
+        session.query.return_value.filter.return_value.all.return_value = []
+        try:
+            room = SimpleNamespace(id=3, name="room")
+            self.assertEqual(main._paper_chart(session, room, 257555570.0, "Daric"), b"png")
+            self.assertEqual((seen["live_label"], seen["trades_label"], seen["title"]),
+                             ("Daric sell", "B / S: the room's trades", "18K daily · PAPER room"))
+            main._paper_chart(session, SimpleNamespace(id=4, name="analyst"), 1.0, "Goldika")
+            self.assertEqual((seen["live_label"], seen["trades_label"]), ("Goldika sell", "B / S: analyst's trades"))
+            main._paper_chart(session, room, 1.0)
+            self.assertEqual(seen["live_label"], "now", "no venue: the old word")
+        finally:
+            main._chart_png, cc.candles = orig_png, orig_candles
+
     def test_13e_trend_lines_and_fibonacci(self):
         import numpy as np
         from caluclator.technical import fibonacci, trendlines
