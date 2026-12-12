@@ -2887,14 +2887,14 @@ class KPICoherence(unittest.TestCase):
         tgju = lens.market_now(258_800_000.0, 3713.89, 2_909_000.0, candles, "2026-12-11")
         self.assertEqual((tgju["ref_source"], tgju["ref_date"]), ("tgju", "2026-12-10"))
         text = "\n".join(tn._now({"market": tgju, "discount": {"now": -1.4, "then": -1.7, "index": "WallGold"}}))
-        self.assertIn("<b>NOW</b> vs tgju's close of ", text)
+        self.assertRegex(text, r"<b>NOW</b> vs tgju's close of [^\n]+ \(our own reading not available\)\n")
         self.assertIn("(was 1.7% below at the close of ", text)
         session = self._now_session([(datetime(2026, 12, 10, 17, 31), 263327333.73, 3724.6, 293200.0, {"WallGold": 258780000.0})])
         ref = lens.reference_from(repo.last_scheduled_reading(session, date(2026, 12, 10)), date(2026, 12, 10),
                                   __import__("analysis.direction", fromlist=["x"]).live_gold_price, "WallGold")
         mine = lens.market_now(258_800_000.0, 3713.89, 2_909_000.0, candles, "2026-12-11", ref)
         text = "\n".join(tn._now({"market": mine, "discount": {"now": -1.4, "then": ref["index_gap"], "index": "WallGold"}}))
-        self.assertIn("<b>NOW</b> vs 19 Azar, 21:01", text)
+        self.assertIn("<b>NOW</b> vs our reading of 19 Azar, 21:01\n", text)
         self.assertIn("(was 1.7% below at 19 Azar, 21:01)", text)
         self.assertNotIn("tgju's close", text)
         # the stored reference unreadable (no row, or a database that errors): None, and the run goes on

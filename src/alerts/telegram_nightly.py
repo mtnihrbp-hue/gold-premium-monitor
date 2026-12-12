@@ -1,7 +1,7 @@
 """GOLDPremium: NIGHT, the one nightly message (locked by the owner on 2026-11-08; SP_D_HANDOFF.md 105.4, 106.3 and 109).
 Formats analysis/nightly and analysis/lens; computes nothing.
 
-The day against its last close, the next 3 days, the gold funds' week, the event as the LENS sends it, and the room
+The day against our own last reading of the day before (tgju's close when it is missing), the next 3 days, the gold funds' week, the event as the LENS sends it, and the room
 as how much. Replaces the PAPER report's text and the LENS; the chart goes as its own photo. /Analyze pulls the same
 message with the time of the pull: never recorded, never scored. Persian dates only; the vocabulary of
 skills/telegram-product.md. Only <b> and <i>; no bare "<", ">" or "&".
@@ -56,7 +56,8 @@ def _now(v):
     m = v["market"]
     if not m:
         return ["<b>NOW</b>", "<i>tgju's closes could not be read.</i>"]
-    head = _reading_of(m) if m.get("ref_source") == "reading" else f"tgju's close of {_day(m['ref_date'])}"
+    head = (f"our reading of {_reading_of(m)}" if m.get("ref_source") == "reading"     # the words reviewed (SP-D 128.7)
+            else f"tgju's close of {_day(m['ref_date'])} (our own reading not available)")
     lines = [f"<b>NOW</b> vs {head}",
              _vs(f"18K {_m(m['price'])} (market, tgju)", m["price_pct"]) if m["price"] else "18K: the platforms could not be read",
              _vs(f"World gold ${m['world']:,.0f}", m["world_pct"]) if m["world"] else "World gold: not read",

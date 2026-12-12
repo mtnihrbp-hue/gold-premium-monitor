@@ -133,7 +133,7 @@ alert at 3 of 8 (agreed, not built). The Telegram-channel news reader
 4. **Store the observations** (`price_observations`): the representative price, and BUY and SELL rows
    for the two-sided platforms.
 5. **Decide**:
-   - fair value and the premium from the single cheapest platform;
+   - fair value and the premium from the single cheapest gram platform (galleries excluded since 2026-12-12);
    - the valuation leg, as a rank;
    - momentum, structure and the conflict matrix give the candidate;
    - the confirmation, then hysteresis, give `final_decision`.
@@ -177,10 +177,12 @@ measured before any change.
   2026-11-08, SP-D 106). No backup: a reading without WallGold has no discount and says so. The gold-product platforms (Eligold, HoorGold, Parasteh,
   MioGold; `src/platforms.py`) are shown apart, since 2026-10-29 (SP-D 65), and only HoorGold and Parasteh are
   still read (SP-D 104). The 30-day record is rebuilt on the same basis.
-- **The stored `premium_percent`:** from the single cheapest platform. The engine, outcomes and
+- **The stored `premium_percent`:** from the single cheapest gram platform since 2026-12-12 (every platform before,
+  galleries included; SP-D 129). The engine, outcomes and
   snapshots read this one, and the split is deliberate (`SP_C_HANDOFF.md` 15.1).
 - **The deep-discount level:** one number for every surface, `deep_discount_threshold()` over the
-  settled non-user pool. Never rounded before a comparison (`SP_C_HANDOFF.md` 24).
+  settled non-user pool, without the morning readings that still carried yesterday's dollar (since 2026-12-12,
+  `analysis/morning_dollar.py`, SP-D 129). Never rounded before a comparison (`SP_C_HANDOFF.md` 24).
 - **The representative price:** Milli, then Ayyareh, then WallGold, else UNKNOWN; first valid wins,
   with provenance kept.
 

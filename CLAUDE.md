@@ -127,7 +127,8 @@ wallgold", `SP_D_HANDOFF.md` section 106). There is no backup: a reading without
 jewellery galleries' prices and often frozen, are shown apart and enter no discount, its record, the push or the BUY confirmation. One
 definition, `src/platforms.py`; `kpi_coherence.test_65` holds every reader to it
 (`SP_D_HANDOFF.md` section 65). `market_snapshots.premium_percent` is
-still computed from the single cheapest of every platform and is what the decision engine,
+computed from the single cheapest gram platform (rows stored before 2026-12-12 used every platform, galleries
+included; `kpi_coherence.test_78`, `SP_D_HANDOFF.md` 129) and is what the decision engine,
 `outcome_evaluations` and `analysis_snapshots` consume. This split is deliberate and
 documented in `SP_C_HANDOFF.md` section 15.1 — do not compare a displayed discount
 against a stored one without accounting for it, and do not "fix" one to match the
@@ -138,7 +139,8 @@ other without the phase and approval that change requires.
 `Deep discount` appears in UPDATE, in ANALYZE and in the push, and it is one number.
 It is resolved by `analysis/bubble_position.deep_discount_threshold()` at
 `DEEP_DISCOUNT_PERCENTILE` over the pool returned by `reference_readings()` — settled
-days, user rows excluded. `analyze_report.DEEP_ZONE_PERCENTILE` and
+days, user rows excluded, and since 2026-12-12 the morning readings that still carried yesterday's dollar
+(`analysis/morning_dollar.py`; they stay stored, `kpi_coherence.test_81`-`82`, `SP_D_HANDOFF.md` 129). `analyze_report.DEEP_ZONE_PERCENTILE` and
 `push_trigger.FIRE_PERCENTILE` are aliases of that constant, not independent copies.
 
 Until 2026-09-21 each surface chose its own rank and the same words carried 3.29% and
@@ -148,7 +150,8 @@ the source to stop it. The rule: **the number a reader is shown is the number th
 system acts on.** See `SP_C_HANDOFF.md` section 24.
 
 `Bigger than X%` is a different question — it ranks the current reading and gates
-nothing — so it keeps the scheduled-preference pool of `resolve_relative_valuation`.
+nothing — so it keeps the scheduled-preference pool of `resolve_relative_valuation`, less the same stale
+mornings.
 That difference is deliberate and documented; it is not drift to be tidied up.
 
 Thresholds that get compared against readings (`fire_at`, `rearm_at`, the deep-zone

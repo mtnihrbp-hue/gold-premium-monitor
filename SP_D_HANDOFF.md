@@ -12004,3 +12004,26 @@ phone.
 - A verdict's script is committed before the verdict is reported (R&D's standing rule, 128.16).
 - The Afran room line prints the gold as the residual of the printed figures.
 - No merge. Nothing reached `main`, `SP-D` or `sp-d-iran-node`.
+
+### 129.5 Merged: the gram branch, the stale mornings and NOW (owner, 2026-12-12: "yes, merge a, b and c with v1.55safe first")
+
+- **v1.55safe → a338310** (main before), pushed first.
+- Cherry-picked onto `sp-de`:
+  - from `sp-de-eng-gram`: 58a98e2, 26439a9, bddac10, 92382b2;
+  - from `sp-de-eng-stale`: ecb4e9a, with `kpi_coherence`'s tail conflict resolved by keeping both test blocks;
+  - from `sp-de-eng-now`: 095d167, f81cbff.
+- **The NOW header uses the reviewed words** (128.7), set at the merge:
+  - "NOW vs our reading of 19 Azar, 21:01";
+  - the fallback: "NOW vs tgju's close of 19 Azar (our own reading not available)".
+  - `kpi_coherence.test_85` holds both.
+- **The documents:**
+  - CLAUDE.md: the stored premium's basis; the deep-discount pool and the "Bigger than" pool, without the stale
+    mornings.
+  - PROJECT_MEMORY: the same two points.
+  - `skills/telegram-product.md`: NOW's reference.
+- **Rows stored before the merge keep the old basis** (every platform, and the stale mornings stored).
+- **Checks:** KPI 32/32 (`kpi_coherence` 80/80, tests 78-85 new), unit tests 23/23, compileall.
+- **Still held:** the phone jobs, forward test v3, SERVICE, the backfill pause, the claims register, NIGHT's room line
+  and chart, the wording decisions (129.3).
+- **For R&D:** re-verify the funds' rates claim against the new funds' sentence before the claims register merges.
+- **To check:** tonight's NIGHT, the first on the new NOW; the 21:00 run's stored premium on the gram basis.
