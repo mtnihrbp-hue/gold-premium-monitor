@@ -11881,3 +11881,18 @@ drop at read time already covers (ecb4e9a).
   unmarked one fails.
 - **No coverage regex.**
 - **Built on `sp-de-eng-claims`. The merge waits for the owner.**
+
+### 128.16 The register built; its evidence checked by R&D
+
+- **The register** (`sp-de-eng-claims` 9431ba2; KPI 32/32, `kpi_coherence` 90-94; proven by a scratch edit of
+  `CHANCE_HIGHER` and one printed word, which both failed with the re-verify instruction):
+  - 3 claims open: the touch caption, WATCH, and "bullish / bearish";
+  - 2 corrected: the funds' rates and the pattern record;
+  - 5 hold.
+- **R&D's check of the evidence:** 8 confirmed. Two verdicts came from inline runs that were never committed:
+  - `wait_for_a_dip`, now `rd_dm_wait_facts.py` f818718;
+  - WATCH's luck, now `rd_dm_watch_luck.py` a97f4e5.
+  Both reproduce their figures exactly.
+- **The data:** no data file behind a verdict has been refreshed since. Most verdicts rest on `tgju_prod_corrected.json`.
+  Engineering applies the corrections and the inputs' sha256 as metadata.
+- **Lesson:** a verdict computed inline is not evidence until its script is committed. R&D commits before it reports.
