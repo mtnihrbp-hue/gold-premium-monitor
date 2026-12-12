@@ -12027,3 +12027,22 @@ phone.
   and chart, the wording decisions (129.3).
 - **For R&D:** re-verify the funds' rates claim against the new funds' sentence before the claims register merges.
 - **To check:** tonight's NIGHT, the first on the new NOW; the 21:00 run's stored premium on the gram basis.
+
+### 129.6 The funds' rates against the merged sentence (R&D, `rd_dm_funds_sentence.py` bd8afa6, marks first; 8df87e4 adds one reported-only line)
+
+- **The rates carry:** production's zone (`nightly.funds_view` from main c468b37) equals the zone the rates were measured
+  on in 339 of 339 ranked weeks. `WEEK_RECORD` and `TYPICAL_LOWER` are unchanged. Read from the seed only, no Neon.
+- **The words** (X the sellers' per-head amount over the buyers', Y its median over the 52 weeks ranked):
+
+  | Zone | Words | Verdict |
+  |---|---|---|
+  | SELLERS | above usual | holds: X > Y in 145 of 145 weeks, printed too |
+  | CROWDED | well below usual | holds: X < Y in 64 of 64; X/Y ≤ 0.85 in 97% |
+  | BUYERS | near usual | fails R&D's own registered mark narrowly: 10th-90th percentile of X/Y 0.843-1.040 against 0.85-1.15; 15 of 130 weeks 15-25% below typical, all on the low side; printed X below printed Y in 98 of 130 |
+
+  The lean is built in: the BUYERS zone sits at 40-80 by power, so X ranks 20-60 against its own weeks.
+- **"Over the past year":** since 2025 the 52 counted weeks span a median 399 days. Holiday weeks of fewer than three
+  sessions are skipped. Accurate to about 8 weeks.
+- **For the owner's wording decisions:** BUYERS as "near or a little below usual", or keep "near usual" and accept that
+  about 1 week in 8 sits 15-25% below. The ±15% band is R&D's reading of "near", not the owner's.
+- Output sha256 cbc48a95…, checked by me; the seed's blob is the same on rd-orderflow and main.
