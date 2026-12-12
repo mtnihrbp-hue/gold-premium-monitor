@@ -422,56 +422,6 @@
       ]
     },
     {
-      "id": "ema_touch_caption",
-      "surface": "the evening fallback's caption (PAPER); the chart's mark",
-      "printed": "Touched the 20D EMA ... (after such bounces the next month was a little stronger than usual)",
-      "map_ref": "9.1a",
-      "verdict": "holds",
-      "verdict_note": "holds against all days (+1.94% against +1.74%; +5.49% against +3.71%), no edge against its own uptrend (uptrend days ran +2.61% and +6.13%)",
-      "verdict_date": "2026-12-11",
-      "verdict_by": "R&D",
-      "status": "open",
-      "open_ref": "128.5",
-      "evidence": {
-        "scripts": [
-          {
-            "path": "research/rd_dm_ema_test.py",
-            "commit": "fdc270b"
-          }
-        ],
-        "data": [
-          {
-            "path": "data/rd_dm/ema_test.txt",
-            "sha256": "c9c60746c1eba7d79e67fd9547d9045dc80adb2f5bb224680ed88aee8b67d7de"
-          }
-        ],
-        "inputs": [
-          {
-            "path": "data/rd_dm/tgju_prod_corrected.json",
-            "sha256": "8f4eb7fa0d81ce3db72a3ab16894cbff6748c250b03700dfd8f997269fc3e556"
-          }
-        ]
-      },
-      "renderers": [
-        {
-          "file": "src/alerts/telegram_paper.py",
-          "function": "pattern_lines",
-          "contains": [
-            "a little stronger than usual"
-          ],
-          "sha256": "62c683628bad6e3a98afb4d5eb56dc5d8654dfb4b41b80cfdc86f5c739f2ce44"
-        }
-      ],
-      "constants": [],
-      "frozen_on": "2026-12-12",
-      "freeze_log": [
-        {
-          "on": "2026-12-12",
-          "note": "first freeze: the current sp-de code against R&D's 9.8"
-        }
-      ]
-    },
-    {
       "id": "wait_for_a_dip",
       "surface": "Direction",
       "printed": "BUY NOW OR WAIT: waiting for a 3% drop came N in 100; buying now was X% better",
@@ -650,99 +600,6 @@
       ]
     },
     {
-      "id": "watch_after_breaks",
-      "surface": "Direction",
-      "printed": "After past breaks, 18K's next month was weaker than usual, by 1 to 6 points.",
-      "map_ref": "9.4",
-      "verdict": "changed",
-      "verdict_note": "on aligned dates 1 to 3 points (0.8-2.7 on medians) and no cell is distinguishable from random days (luck 11-32%)",
-      "verdict_date": "2026-12-12",
-      "verdict_by": "R&D",
-      "status": "open",
-      "open_ref": "128.8",
-      "evidence": {
-        "scripts": [
-          {
-            "path": "research/rd_dm_direction_lines.py",
-            "commit": "e5ab46e"
-          },
-          {
-            "path": "research/rd_dm_watch_luck.py",
-            "commit": "a97f4e5"
-          }
-        ],
-        "data": [
-          {
-            "path": "data/rd_dm/direction_lines.txt",
-            "sha256": "00b8d823c397af4710fc50a59235e2390209d4cb17039f38fcfab82a25a92a5d"
-          },
-          {
-            "path": "data/rd_dm/watch_luck.txt",
-            "sha256": "da946549a0c5f8667b76756065dc9b3ae5c55d2b2a89751e7bb28d57ab9691f9"
-          }
-        ]
-      },
-      "renderers": [
-        {
-          "file": "src/alerts/telegram_direction.py",
-          "function": "_watch",
-          "contains": [
-            "After past breaks, 18K's next month was weaker than usual, by 1 to 6 points."
-          ],
-          "sha256": "0e7089f8beaf5263891167a47d12dfedc2d6ad6f1a9c1a2ac2d00453aa929aba"
-        }
-      ],
-      "constants": [],
-      "frozen_on": "2026-12-12",
-      "freeze_log": [
-        {
-          "on": "2026-12-12",
-          "note": "first freeze: the current sp-de code against R&D's 9.8"
-        }
-      ]
-    },
-    {
-      "id": "ema_cross_words",
-      "surface": "Direction",
-      "printed": "20D EMA X% above the 50D EMA: bullish / bearish since D",
-      "map_ref": "9.4",
-      "verdict": "no evidence",
-      "verdict_note": "the EMA 20/50 cross's edge reversed out of sample (SP-D's own record); not rerun on aligned dates",
-      "verdict_date": "2026-12-12",
-      "verdict_by": "R&D",
-      "status": "open",
-      "open_ref": "128.8",
-      "evidence": {
-        "scripts": [
-          {
-            "path": "research/rd_ema_cross.py",
-            "commit": "5b187de"
-          }
-        ],
-        "data": [],
-        "document": "SP-D's own record table: the cross's edge reversed out of sample (SP_D_HANDOFF.md sections 1.1-3)"
-      },
-      "renderers": [
-        {
-          "file": "src/alerts/telegram_direction.py",
-          "function": "_trend",
-          "contains": [
-            "bullish",
-            "bearish"
-          ],
-          "sha256": "5e740bf90cb86cbe83d93d387f072a10f7b446573fd00559a80d66264786a967"
-        }
-      ],
-      "constants": [],
-      "frozen_on": "2026-12-12",
-      "freeze_log": [
-        {
-          "on": "2026-12-12",
-          "note": "first freeze: the current sp-de code against R&D's 9.8"
-        }
-      ]
-    },
-    {
       "id": "deep_discount_rank",
       "surface": "UPDATE (and the parked push)",
       "printed": "Deep discount: If X% or more (30D)",
@@ -800,6 +657,160 @@
           "note": "first freeze: the current sp-de code against R&D's 9.8"
         }
       ]
+    }
+  ],
+  "retired": [
+    {
+      "id": "ema_touch_caption",
+      "surface": "the evening fallback's caption (PAPER); the chart's mark",
+      "printed": "Touched the 20D EMA ... (after such bounces the next month was a little stronger than usual)",
+      "map_ref": "9.1a",
+      "verdict": "holds",
+      "verdict_note": "holds against all days (+1.94% against +1.74%; +5.49% against +3.71%), no edge against its own uptrend (uptrend days ran +2.61% and +6.13%)",
+      "verdict_date": "2026-12-11",
+      "verdict_by": "R&D",
+      "status": "open",
+      "open_ref": "128.5",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_dm_ema_test.py",
+            "commit": "fdc270b"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/rd_dm/ema_test.txt",
+            "sha256": "c9c60746c1eba7d79e67fd9547d9045dc80adb2f5bb224680ed88aee8b67d7de"
+          }
+        ],
+        "inputs": [
+          {
+            "path": "data/rd_dm/tgju_prod_corrected.json",
+            "sha256": "8f4eb7fa0d81ce3db72a3ab16894cbff6748c250b03700dfd8f997269fc3e556"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_paper.py",
+          "function": "pattern_lines",
+          "contains": [
+            "a little stronger than usual"
+          ],
+          "sha256": "62c683628bad6e3a98afb4d5eb56dc5d8654dfb4b41b80cfdc86f5c739f2ce44"
+        }
+      ],
+      "constants": [],
+      "frozen_on": "2026-12-12",
+      "freeze_log": [
+        {
+          "on": "2026-12-12",
+          "note": "first freeze: the current sp-de code against R&D's 9.8"
+        }
+      ],
+      "retired_on": "2026-12-12",
+      "retired_in": "128.5",
+      "retired_note": "the owner's sheet, #6: the caption's comparison is no longer printed"
+    },
+    {
+      "id": "watch_after_breaks",
+      "surface": "Direction",
+      "printed": "After past breaks, 18K's next month was weaker than usual, by 1 to 6 points.",
+      "map_ref": "9.4",
+      "verdict": "changed",
+      "verdict_note": "on aligned dates 1 to 3 points (0.8-2.7 on medians) and no cell is distinguishable from random days (luck 11-32%)",
+      "verdict_date": "2026-12-12",
+      "verdict_by": "R&D",
+      "status": "open",
+      "open_ref": "128.8",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_dm_direction_lines.py",
+            "commit": "e5ab46e"
+          },
+          {
+            "path": "research/rd_dm_watch_luck.py",
+            "commit": "a97f4e5"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/rd_dm/direction_lines.txt",
+            "sha256": "00b8d823c397af4710fc50a59235e2390209d4cb17039f38fcfab82a25a92a5d"
+          },
+          {
+            "path": "data/rd_dm/watch_luck.txt",
+            "sha256": "da946549a0c5f8667b76756065dc9b3ae5c55d2b2a89751e7bb28d57ab9691f9"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_direction.py",
+          "function": "_watch",
+          "contains": [
+            "After past breaks, 18K's next month was weaker than usual, by 1 to 6 points."
+          ],
+          "sha256": "0e7089f8beaf5263891167a47d12dfedc2d6ad6f1a9c1a2ac2d00453aa929aba"
+        }
+      ],
+      "constants": [],
+      "frozen_on": "2026-12-12",
+      "freeze_log": [
+        {
+          "on": "2026-12-12",
+          "note": "first freeze: the current sp-de code against R&D's 9.8"
+        }
+      ],
+      "retired_on": "2026-12-12",
+      "retired_in": "128.8",
+      "retired_note": "the owner's sheet, #9: the sentence is no longer printed"
+    },
+    {
+      "id": "ema_cross_words",
+      "surface": "Direction",
+      "printed": "20D EMA X% above the 50D EMA: bullish / bearish since D",
+      "map_ref": "9.4",
+      "verdict": "no evidence",
+      "verdict_note": "the EMA 20/50 cross's edge reversed out of sample (SP-D's own record); not rerun on aligned dates",
+      "verdict_date": "2026-12-12",
+      "verdict_by": "R&D",
+      "status": "open",
+      "open_ref": "128.8",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_ema_cross.py",
+            "commit": "5b187de"
+          }
+        ],
+        "data": [],
+        "document": "SP-D's own record table: the cross's edge reversed out of sample (SP_D_HANDOFF.md sections 1.1-3)"
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_direction.py",
+          "function": "_trend",
+          "contains": [
+            "bullish",
+            "bearish"
+          ],
+          "sha256": "5e740bf90cb86cbe83d93d387f072a10f7b446573fd00559a80d66264786a967"
+        }
+      ],
+      "constants": [],
+      "frozen_on": "2026-12-12",
+      "freeze_log": [
+        {
+          "on": "2026-12-12",
+          "note": "first freeze: the current sp-de code against R&D's 9.8"
+        }
+      ],
+      "retired_on": "2026-12-12",
+      "retired_in": "128.8",
+      "retired_note": "the owner's sheet, #10: bullish / bearish are no longer printed"
     }
   ]
 }

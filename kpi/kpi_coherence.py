@@ -3093,7 +3093,8 @@ class KPICoherence(unittest.TestCase):
     def test_90_the_claims_register_is_whole_and_a_changed_line_is_corrected_or_open(self):
         fc, register = self._claims()
         self.assertEqual(fc.problems_shape(register), [])
-        ids = {c["id"] for c in register["claims"]}
+        self.assertEqual(fc.problems_retired(register), [])
+        ids = {c["id"] for c in register["claims"] + register.get("retired", [])}
         # RD_DATA_MAP 9.8's ten printed claims: the register cannot shrink without this test saying so
         self.assertTrue({"three_day_chances", "funds_week_rates", "since_2018", "pattern_record", "ema_touch_caption",
                          "wait_for_a_dip", "line_held_ten_days", "watch_after_breaks", "ema_cross_words",
@@ -3132,6 +3133,11 @@ class KPICoherence(unittest.TestCase):
             self.assertNotEqual(hashed(body.replace("x + 1", "x + 2")), base)
             with self.assertRaises(LookupError):
                 fc.function_hash(path, "missing")
+
+        register = copy.deepcopy(register)             # the controls start from current hashes: a claim that
+        for c in register["claims"]:                   # already awaits R&D would hide the fault planted on it
+            for r in c["renderers"]:
+                r["sha256"] = fc.function_hash(r["file"], r["function"])
 
         def added(check, mutated):
             """What the check says about the mutated register and did not say about the real one: the controls
@@ -3175,6 +3181,13 @@ class KPICoherence(unittest.TestCase):
         r = copy.deepcopy(register)
         del r["claims"][0]["verdict_date"]
         self.assertEqual(len(added(fc.problems_shape, r)), 1)
+        # a retired claim whose words come back, or that names no decision
+        r = copy.deepcopy(register)
+        live = r["claims"][0]
+        r["retired"] = [dict(live, id="back", retired_on="2026-12-12", retired_in="128.5")]
+        self.assertTrue(any("still prints" in p for p in added(fc.problems_retired, r)))
+        r["retired"] = [dict(register["retired"][0], retired_in="999.9")]
+        self.assertEqual(len(added(fc.problems_retired, r)), 1)
         # an open line is listed, a closed one is not
         self.assertEqual({c["id"] for c in fc.open_claims(register)},
                          {c["id"] for c in register["claims"] if c["status"] == "open"})

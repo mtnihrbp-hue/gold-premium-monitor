@@ -106,6 +106,28 @@ def _label(claim, extra=""):
     return f"claim '{claim.get('id')}' (verdict {claim.get('verdict_date')}){extra}"
 
 
+def problems_retired(register, handoff=HANDOFF):
+    """A retired claim is kept for the record: its words are printed no more, and it names the decision."""
+    out, live = [], {c.get("id") for c in register.get("claims", [])}
+    with io.open(handoff, encoding="utf-8") as f:
+        headings = f.read()
+    for claim in register.get("retired", []):
+        if claim.get("id") in live:
+            out.append(_label(claim, ": both retired and live"))
+        ref = str(claim.get("retired_in"))
+        if not (claim.get("retired_on") and re.search(r"^#+ " + re.escape(ref) + r"(?=[ .])", headings, re.M)):
+            out.append(_label(claim, ": retired without a date or the section that decided it"))
+        for r in claim.get("renderers", []):
+            try:
+                source = function_source(r["file"], r["function"])
+            except (LookupError, OSError):
+                continue                                                # the renderer is gone with its words
+            for words in r.get("contains", []):
+                if words in source:
+                    out.append(_label(claim, f": retired, but {r['file']}::{r['function']} still prints {words!r}"))
+    return out
+
+
 def problems_shape(register, handoff=HANDOFF):
     """The entry is whole; its verdict is one of three; a changed line is corrected or open for the owner."""
     out, seen = [], set()
