@@ -58,13 +58,15 @@ def _apart(fig, labels, fixed=(), pad=1.5, passes=40):
 
 def render(dates, opens, highs, lows, closes, ema20=None, ema50=None, supports=(), resistances=(),
            value_area=None, trades=(), live=None, title="18K", days=120, trend=None, fib=(), project=10,
-           patterns=None, live_label="now", trades_label=None):
+           patterns=None, live_label="now", trades_label=None, levels=()):
     """PNG bytes. `supports`/`resistances`: prices (rial); `value_area`: {"val","vah","poc"};
     `trades`: (date, "BUY"|"SELL", price); `live`: today's price, drawn after the last candle;
     `trend`: caluclator.technical.trendlines() on the same arrays, drawn from their first
     swing and projected `project` days ahead (dotted); `fib`: [(ratio, price)] retracements.
     `live_label`: what the live price is called ("Daric sell"); `trades_label`: the legend's words for the B and
-    S markers. Labels that would print over each other are moved apart vertically (_apart)."""
+    S markers. `levels`: [(price, "support"|"resistance", words)], a flat line with its words above it (PREVIEW,
+    not wired: the levels /Direction prints). Labels that would print over each other are moved apart vertically
+    (_apart)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -114,6 +116,10 @@ def render(dates, opens, highs, lows, closes, ema20=None, ema50=None, supports=(
         y = price / RIAL_PER_M_TOMAN
         ax.axhline(y, color=COLORS["fib"], linewidth=0.7, linestyle=(0, (1, 3)), alpha=0.9)
         labels.append(ax.text(0.5, y, f"Fib {ratio * 100:.1f}% {y:.2f}", color=COLORS["fib"], fontsize=7, va="bottom"))
+    for price, kind, words in levels:
+        y = price / RIAL_PER_M_TOMAN
+        ax.axhline(y, color=COLORS[kind], linewidth=1.1, linestyle="--", alpha=0.9)
+        labels.append(ax.text(0.5, y, words, color=COLORS[kind], fontsize=7, va="bottom"))
     right = len(c) + 1.5
     for price, kind in [(p, "support") for p in supports] + [(p, "resistance") for p in resistances]:
         y = price / RIAL_PER_M_TOMAN
