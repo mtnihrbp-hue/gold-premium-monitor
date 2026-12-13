@@ -3462,6 +3462,25 @@ class KPICoherence(unittest.TestCase):
             self.assertEqual(len(got["photos"]), 1, "the picture still goes")
             self.assertFalse([t for t in got["texts"] if "(market, tgju)" in t or t.startswith(" now")])
 
+    def test_105_the_llm_shadow_holds_the_two_ai_keys_alone_and_sends_nothing(self):
+        """The shadow comparison of the headline judges (SP_D_HANDOFF.md 130.5): its own workflow beside production,
+        holding GROQ_API_KEY and OPENROUTER_API_KEY only, no environment (so production's secrets cannot be read,
+        section 92), writing to the branch llm-shadow alone; the script opens no database and sends no message."""
+        flow = (REPO / ".github" / "workflows" / "llm-shadow.yml").read_text(encoding="utf-8")
+        steps = "\n".join(line for line in flow.splitlines() if not line.lstrip().startswith("#"))
+        for word in ("environment:", "DATABASE_URL", "TELEGRAM_", "toJSON(secrets", "secrets: inherit"):
+            self.assertNotIn(word, steps, word)
+        self.assertEqual(sorted(re.findall(r"secrets\.(\w+)", flow)), ["GROQ_API_KEY", "OPENROUTER_API_KEY"])
+        self.assertIn('workflows: ["Gold Premium Monitor"]', steps)
+        self.assertIn("contains(github.event.workflow_run.run_started_at, 'T17:')", steps, "after the 21:00 Tehran run")
+        self.assertIn("LEDGER_BRANCH: llm-shadow", steps)
+        self.assertEqual(flow.count("git push"), 1)
+        self.assertIn('git push -q origin "HEAD:${LEDGER_BRANCH}"', steps)
+        production = (REPO / ".github" / "workflows" / "gold-monitor.yml").read_text(encoding="utf-8")
+        self.assertNotIn("shadow.py", production, "production's workflow does not run it")
+        script = (REPO / "research" / "llm_shadow.py").read_text(encoding="utf-8")
+        self.assertNotRegex(script, r"(?m)^ *(?:from|import) +(?:database|alerts|persistence)\b", "no database, no message")
+
 
 if __name__ == "__main__":
     print("=" * 55)

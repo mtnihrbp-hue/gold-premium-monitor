@@ -1,0 +1,198 @@
+"""The shadow comparison of the headline judges (research/llm_shadow.py; SP_D_HANDOFF.md 130.5): the HTTP layer and the
+channels faked. No network, no database.
+
+    python tests/test_llm_shadow.py
+"""
+
+import json
+import os
+import sys
+import tempfile
+import unittest
+from datetime import datetime
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "src"))
+sys.path.insert(0, os.path.join(HERE, "..", "research"))
+import llm_shadow as shadow                       # noqa: E402
+from intelligence import news_lens               # noqa: E402
+
+NOW = datetime(2026, 12, 13, 17, 40)             # 21:10 Tehran
+QWEN, GPTOSS = news_lens.MODELS
+MUSE, NEMOTRON = shadow.MUSE, shadow.NEMOTRON
+POSTS = ["ترامپ: حمله به ایران روی میز است", "عراقچی: مذاکرات با آمریکا ادامه دارد", "قیمت طلا امروز افزایش یافت"]
+
+
+def fetch(channel, since, max_pages=15):
+    if channel != news_lens.CHANNELS[0]:
+        return []
+    return [{"at": datetime(2026, 12, 13, 15, 3 - i), "text": text} for i, text in enumerate(POSTS)]
+
+
+def picks(who):
+    return {"strike": [{"id": 1, "en": f"Trump says a strike is on the table, {who}"}],
+            "deal": [{"id": 2, "en": f"Araghchi says talks go on, {who}"}],
+            "gold": [{"id": 3, "en": f"Gold rose today, {who}"}]}
+
+
+READ = {"read": "The picked lines point both ways, toward a strike and toward talks."}
+
+
+class Answer:
+    def __init__(self, status=200, content="", finish="stop", text=None):
+        self.status_code, self.headers = status, {}
+        self.body = {"choices": [{"message": {"content": content}, "finish_reason": finish}]}
+        self.text = text if text is not None else json.dumps(self.body)
+
+    def json(self):
+        return self.body
+
+    def raise_for_status(self):
+        if self.status_code != 200:
+            raise RuntimeError(f"{self.status_code}")
+
+
+class Http:
+    """Every model answers its picks; `script` gives a model other answers, used in turn (the last one stays)."""
+
+    def __init__(self, **script):
+        self.script, self.calls, self.slept = script, [], []
+
+    def __call__(self, url, headers=None, json=None, timeout=None):
+        import json as j
+        model, system = json["model"], json["messages"][0]["content"]
+        self.calls.append((url, headers, json))
+        name = shadow.NAMES[model]
+        if system == news_lens.SUM_UP:
+            return Answer(content=j.dumps(READ))
+        if name in self.script:
+            answers = self.script[name]
+            return answers.pop(0) if len(answers) > 1 else answers[0]
+        content = j.dumps(picks(name))
+        return Answer(content=content if url == news_lens.URL else f"Here it is:\n```json\n{content}\n```")
+
+
+class TheShadow(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.saved = {k: os.environ.get(k) for k in ("GROQ_API_KEY", "OPENROUTER_API_KEY")}
+        os.environ["GROQ_API_KEY"], os.environ["OPENROUTER_API_KEY"] = "groq-test", "router-test"
+        self.sleep = news_lens.time.sleep
+        news_lens.time.sleep = lambda seconds: None
+
+    def tearDown(self):
+        news_lens.time.sleep = self.sleep
+        for name, value in self.saved.items():
+            os.environ.pop(name, None) if value is None else os.environ.__setitem__(name, value)
+        self.dir.cleanup()
+
+    def run_it(self, http, trigger="workflow_run", now=NOW):
+        return shadow.run(self.dir.name, trigger, now=now, post=http, fetch=fetch, sleep=http.slept.append)
+
+    def lines(self, name=shadow.NIGHTLY):
+        path = os.path.join(self.dir.name, name)
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as f:
+            return [json.loads(line) for line in f]
+
+    def test_all_four_answer_one_line_with_both_pairs(self):
+        http = Http()
+        self.assertEqual(self.run_it(http), 0)
+        line, = self.lines()
+        self.assertEqual((line["date"], line["recorded_at"], line["trigger"]),
+                         ("2026-12-13", "2026-12-13T17:40:00Z", "workflow_run"))
+        self.assertEqual(line["headlines"], POSTS)
+        self.assertEqual(list(line["judges"]), ["qwen", "gptoss", "muse", "nemotron"])
+        for name, judge in line["judges"].items():
+            self.assertEqual((judge["answered"], judge["error"], judge["finish_reason"]), (True, None, "stop"), name)
+            self.assertIn(f"on the table, {name}", judge["raw"])
+            self.assertEqual(judge["picks"]["deal"], [[POSTS[1], f"Araghchi says talks go on, {name}"]])
+        groq, free = line["pairs"]["groq"], line["pairs"]["free"]
+        self.assertEqual(groq["strike"], [[POSTS[0], "Trump says a strike is on the table, gptoss"]])
+        self.assertEqual(groq["gold"], [[POSTS[2], "Gold rose today, qwen"]])
+        self.assertEqual(free["strike"], [[POSTS[0], "Trump says a strike is on the table, nemotron"]])
+        self.assertEqual(free["gold"], [[POSTS[2], "Gold rose today, muse"]])
+        self.assertEqual((groq["read"], free["read"]), (READ["read"], READ["read"]))
+        self.assertEqual([c[2]["model"] for c in http.calls], [QWEN, GPTOSS, GPTOSS, MUSE, NEMOTRON, MUSE])
+
+    def test_the_groq_side_sends_exactly_what_production_sends(self):
+        ours, theirs = Http(), Http()
+        self.run_it(ours)
+        news_lens.read(news_lens.day_headlines(NOW, fetch=fetch), key="groq-test", post=theirs)
+        groq = [c for c in ours.calls if c[0] == news_lens.URL]
+        self.assertEqual(groq, theirs.calls)
+        listing = groq[0][2]["messages"][1]["content"]
+        for url, headers, body in ours.calls:
+            if url == shadow.OPENROUTER:
+                self.assertEqual((headers["Authorization"], body["max_tokens"]), ("Bearer router-test", 12000))
+                if body["messages"][0]["content"] == news_lens.SYSTEM:
+                    self.assertEqual(body["messages"][1]["content"], listing, "one listing for all four")
+
+    def test_a_429_from_openrouter_is_asked_twice_more_20_seconds_apart(self):
+        busy = Answer(429, text='{"error": {"message": "rate limited", "user_id": "user_2abc"}}')
+        http = Http(muse=[busy])
+        self.assertEqual(self.run_it(http), 0)
+        self.assertEqual(http.slept, [20, 20])
+        self.assertEqual(sum(c[2]["model"] == MUSE for c in http.calls), 3)
+        line, = self.lines()
+        muse = line["judges"]["muse"]
+        self.assertFalse(muse["answered"])
+        self.assertTrue(muse["error"].startswith("HTTP 429:"))
+        self.assertNotIn("user_2abc", muse["error"])
+        self.assertEqual(line["pairs"]["free"]["models"], [NEMOTRON], "one judge alone stands, as in production")
+        self.assertIsNone(line["pairs"]["free"]["sum_up"])
+        self.assertTrue(line["judges"]["nemotron"]["answered"])
+
+    def test_a_503_that_clears_is_answered(self):
+        http = Http(nemotron=[Answer(503, text="busy"), Answer(content=json.dumps(picks("nemotron")))])
+        self.run_it(http)
+        self.assertEqual(http.slept, [20])
+        self.assertTrue(self.lines()[0]["judges"]["nemotron"]["answered"])
+
+    def test_empty_content_says_why_and_costs_the_others_nothing(self):
+        http = Http(nemotron=[Answer(content="", finish="length")])
+        self.assertEqual(self.run_it(http), 0)
+        line, = self.lines()
+        judge = line["judges"]["nemotron"]
+        self.assertEqual((judge["answered"], judge["finish_reason"], judge["picks"], judge["raw"]),
+                         (False, "length", None, ""))
+        self.assertEqual(judge["error"], "no text (finish_reason length)")
+        self.assertEqual(line["pairs"]["free"]["models"], [MUSE])
+        self.assertEqual(http.slept, [])
+
+    def test_nothing_raises_when_every_model_is_down(self):
+        def down(url, **kwargs):
+            raise ConnectionError("no line")
+
+        self.assertEqual(shadow.run(self.dir.name, "workflow_run", now=NOW, post=down, fetch=fetch), 0)
+        line, = self.lines()
+        self.assertEqual({j["error"] for j in line["judges"].values()}, {"ConnectionError: no line"})
+        self.assertEqual(line["pairs"], {"groq": None, "free": None})
+
+    def test_without_a_key_that_side_is_not_asked(self):
+        del os.environ["OPENROUTER_API_KEY"]
+        http = Http()
+        self.run_it(http)
+        self.assertFalse([c for c in http.calls if c[0] == shadow.OPENROUTER])
+        self.assertEqual(self.lines()[0]["judges"]["muse"]["error"], "not asked: no key")
+
+    def test_one_line_a_night_and_a_manual_start_keeps_its_own_file(self):
+        self.run_it(Http(), "workflow_dispatch")
+        self.run_it(Http(), "workflow_dispatch")
+        self.assertEqual((len(self.lines(shadow.MANUAL)), self.lines()), (2, []), "a test never takes the night's slot")
+        self.run_it(Http())
+        again = Http()
+        self.assertEqual(self.run_it(again), 0)
+        self.assertEqual((len(self.lines()), again.calls), (1, []), "the date is there: no model is asked")
+        self.run_it(Http(), now=datetime(2026, 12, 14, 17, 40))
+        self.assertEqual([x["date"] for x in self.lines()], ["2026-12-13", "2026-12-14"])
+
+    def test_no_headlines_records_nothing(self):
+        http = Http()
+        got = shadow.run(self.dir.name, "workflow_run", now=NOW, post=http, fetch=lambda *a, **k: [])
+        self.assertEqual((got, http.calls, self.lines()), (1, [], []))
+
+
+if __name__ == "__main__":
+    unittest.main()

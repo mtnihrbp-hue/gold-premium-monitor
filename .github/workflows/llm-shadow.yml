@@ -1,0 +1,77 @@
+name: LLM shadow
+
+# The headline judges compared in the shadow (SP_D_HANDOFF.md 130.5): research/llm_shadow.py asks Groq's two models, as
+# production does, and two free models on OpenRouter about the same headlines, and records one line a night. Nothing is
+# sent to anyone. It holds the two AI keys alone, both repository secrets: it declares no environment, so production's
+# database and Telegram secrets cannot be read here (SP_D_HANDOFF.md 92). It writes only to the branch llm-shadow.
+#
+# Started when the production workflow's 21:00 Tehran run finishes (dispatched at 17:30 UTC as ANALYZE). A start by
+# hand writes to a file of its own, so a test never takes the night's line.
+
+on:
+  workflow_run:
+    workflows: ["Gold Premium Monitor"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: llm-shadow
+  cancel-in-progress: false
+
+env:
+  LEDGER_BRANCH: llm-shadow
+
+jobs:
+
+  line:
+    if: >-
+      github.event_name != 'workflow_run'
+      || (github.event.workflow_run.display_title == 'ANALYZE'
+          && contains(github.event.workflow_run.run_started_at, 'T17:'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+
+      - uses: actions/checkout@v4
+
+      # The branch holds the ledger alone; it is made, without history, the first time.
+      - name: The ledger branch
+        run: |
+          if git ls-remote --exit-code --heads origin "$LEDGER_BRANCH" >/dev/null; then
+            git fetch -q --depth=1 origin "$LEDGER_BRANCH"
+            git worktree add -q --detach ledger FETCH_HEAD
+          else
+            git worktree add -q --detach ledger
+            git -C ledger checkout -q --orphan "$LEDGER_BRANCH"
+            git -C ledger rm -rfq .
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Only what the script imports, at production's pins.
+      - name: Install
+        run: pip install $(grep -E '^(requests|beautifulsoup4|lxml)==' requirements.txt)
+
+      - name: The night's line
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python research/llm_shadow.py ledger/data
+
+      - name: Commit it to the ledger
+        run: |
+          cd ledger
+          if [ ! -d data ]; then echo "Nothing recorded."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "No new line: nothing committed."; exit 0; fi
+          git commit -q -m "The LLM shadow's line, ${GITHUB_EVENT_NAME} (main ${GITHUB_SHA::7})"
+          git push -q origin "HEAD:${LEDGER_BRANCH}"
+          git log --oneline -1
