@@ -747,6 +747,20 @@ Against bonbast's dollar as production read it (1,688 readings, 2026-08 to 12):
 - the free market's dollar itself has no intraday history from here: bonbast's readings (production, from 2026-08) and
   tgju's ticks (one day) only.
 
+**Closed hours (the main session's note of 2026-12-13, SP_D_HANDOFF 130.3-130.4, 698b4d3 on sp-de).**
+- The central bank closes Iran's Tether-toman market at night, per news reports (not the bank's own text):
+  - from 8 Mehr 1405 (2026-09-30): 21:00 to 09:00 Tehran;
+  - since 8 Azar 1405 (2026-11-29): 23:30 to 11:30 Tehran.
+- Nobitex's book has refused the phone every night since then. Production's rows: last OK 23:22, first 403 at 23:37.
+- So any Tether figure stamped in those hours comes from a closed market, tgju's `crypto-tether-irr` ticks included.
+  Mark those hours in any Tether series or comparison, including the 13:00-rule work.
+- Bearing on this section, not yet re-measured:
+  - tgju's daily Tether was found closest to the exchanges at 23:00 Tehran. From 2026-09-30 to 11-28 that hour fell
+    inside the closed window.
+  - The longest one-minute gaps above (Wallex 10.8 h from 2026-10-24, Ramzinex 17.7 h from 2026-11-28) fall in the
+    same period and may be closures, not outages.
+  - Every comparison above runs to 2026-12-10. Its 2026-09-30 to 12-10 part includes closed hours.
+
 ## 5. D3: world gold and the dollar
 
 ### 5a. XAU/USD and the dollar index, one minute (HistData.com)
