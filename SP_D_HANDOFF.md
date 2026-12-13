@@ -12539,5 +12539,7 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
   - None of the three is the bank's own text; the hours are the outlets' reports.
 - **Decision: no change.** The stats answer during the halt, but they are quotes from a closed market, a stale price
   under another name. The 403 rows are the honest record of the closure, and the hours have changed once already, so
-  a hard-coded window would go stale. The fallback was dropped before it was pushed. To confirm: the book answers
+  a hard-coded window would go stale. The fallback was dropped before it was pushed (Engineering had built and tested
+  it; both local branches were deleted). The stats' own `"isClosed"` said `false` at 08:10 and 08:19 Tehran, inside
+  the halt, so that field does not mark it. To confirm: the book answers
   again from 11:30 Tehran.
