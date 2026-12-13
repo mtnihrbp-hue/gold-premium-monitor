@@ -54,9 +54,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Only what the script imports, at production's pins.
+      # Only what the script imports, at production's pins: news_lens's package imports the database package, hence
+      # sqlalchemy (no database is opened; the first run by hand failed without it, 2026-12-13).
       - name: Install
-        run: pip install $(grep -E '^(requests|beautifulsoup4|lxml)==' requirements.txt)
+        run: pip install $(grep -E '^(requests|beautifulsoup4|lxml|sqlalchemy)==' requirements.txt)
 
       - name: The night's line
         env:
