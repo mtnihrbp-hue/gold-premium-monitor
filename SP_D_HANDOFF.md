@@ -114,7 +114,7 @@ SP-De  the quant fit, the room alert at 3 and its  sections 35-130  branch sp-de
                                                                    127 the room and Direction's waiting facts on aligned dates; the room kept
                                                                    128 NIGHT reviewed three ways: NOW mixed series; the overnight work, every branch held for the owner
                                                                    129 the gram basis, stale mornings out, NOW on our reading (v1.55safe); forward test v3, the backfill paused (v1.56safe); SERVICE, NIGHT's room and chart labels, the message sheet (v1.57safe); the claims register, the pulse's label, the phone's extra jobs (v1.58safe); NIGHT's chart B, the paperwork (v1.59safe); the next sprint's direction
-                                                                   130 SP-De closed: the checks passed; Nobitex's book refused; what is carried
+                                                                   130 SP-De closed: the checks passed; Nobitex's nightly halt; what is carried
        member, the LLM member
 ```
 
@@ -12490,9 +12490,11 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
 
 ### 130.3 Carried open into the observation period and the next sprint
 
-- **The phone's Nobitex read** has been refused since 2026-12-12 20:07 UTC: "403 Forbidden" from ArvanCloud. Its order
-  book is refused to everyone (from Iran direct, with a browser's identity, and via Psiphon); its public market stats
-  still answer. Recorded in 130.4.
+- **The phone's Nobitex read** is refused every night, "403 Forbidden": the central bank's nightly halt of Tether-toman
+  trading, 23:30 to 11:30 Tehran (130.4). Nothing to fix; the first daytime row to check is 11:37 Tehran on 12-13.
+- **Tether at night is a closed market** on the Iranian exchanges, since 8 Mehr 1405 (21:00-09:00 then, 23:30-11:30
+  since 8 Azar). Any Tether series read across those hours, tgju's ticks included, must mark them: for R&D and the
+  next sprint's source cleanup (130.4).
 - **Invi on the phone:** intermittent read timeouts, and eight "Could not extract current_price" between 20:52 and
   23:22 Tehran on 12-12. It is a cross-check only; watched.
 - **NIGHT's 3-day line** reads v3's forecast from tonight; the first check is 2026-12-13 21:00.
@@ -12527,3 +12529,15 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
   - no depth and no time stamp.
 - **Prepared, not pushed:** the node tries the book first and falls back to the stats, named as such in the row's
   detail. It is held for the owner's call, since the phone must pull it.
+- **The cause, from the owner, checked in the news:** "the nobitex being down is an internal regulation that forces
+  tether platforms to shutdown over night to avoid price manipulation". The news agrees.
+  - From 8 Mehr 1405 the central bank's notice stopped Tether-toman trading 21:00-09:00, and Nobitex hid that market's
+    chart during the halt (charsooeghtesad, 12 Mehr; nabzgheymat, 13 Mehr: "to control volatility", extended to
+    14 Mehr).
+  - From 8 Azar 1405 (2026-11-29) the market closes every night from 23:30 to 11:30 (tahlilbazaar, 8 Azar).
+  - Our rows fit that window to the quarter hour: the last OK at 23:22 Tehran, the first 403 at 23:37.
+  - None of the three is the bank's own text; the hours are the outlets' reports.
+- **Decision: no change.** The stats answer during the halt, but they are quotes from a closed market, a stale price
+  under another name. The 403 rows are the honest record of the closure, and the hours have changed once already, so
+  a hard-coded window would go stale. The fallback was dropped before it was pushed. To confirm: the book answers
+  again from 11:30 Tehran.
