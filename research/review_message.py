@@ -1,6 +1,10 @@
 """A second model reviews a message line before the owner sees it (the owner, 2026-11-07; SP_D_HANDOFF.md section 102;
-temporary probe). Reads research/review_input.json, a list of {"aim", "text"}; asks gpt-oss-120b and Qwen 3.8 on Groq
-to read each line as its reader would; prints what each concluded, its scores, its problems and a better line.
+temporary probe). Reads research/review_input.json, a list of {"aim", "text"}; asks each reviewer to read each line as its
+reader would; prints what each concluded, its scores, its problems and a better line.
+
+Reviewers since 2026-12-13 (the owner: "go ahead", after SP_D_HANDOFF.md 130.5, where both Groq models missed a flaw the
+free OpenRouter models caught): Muse Ember 1.1 first, Nemotron 3.5 Super second (both free on OpenRouter, both read
+charts), gpt-oss-120b on Groq third. A reviewer that fails is reported and the others still answer.
 
     python research/review_message.py
 """
@@ -13,8 +17,15 @@ import time
 import requests
 
 sys.stdout.reconfigure(encoding="utf-8")
-URL = "https://api.groq.com/openai/v1/chat/completions"
-MODELS = {"openai/gpt-oss-120b": {"reasoning_effort": "medium"}, "qwen/qwen3.8-27b": {"reasoning_format": "hidden"}}
+GROQ = "https://api.groq.com/openai/v1/chat/completions"
+OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
+# (name, url, model id, key's environment variable, options, reads images)
+REVIEWERS = [
+    ("Muse Ember 1.1", OPENROUTER, "meta/muse-ember-1.1:free", "OPENROUTER_API_KEY", {}, True),
+    ("Nemotron 3.5 Super", OPENROUTER, "nvidia/nemotron-3.5-super-vl:free", "OPENROUTER_API_KEY", {}, True),
+    ("gpt-oss-120b", GROQ, "openai/gpt-oss-120b", "GROQ_API_KEY", {"reasoning_effort": "medium",
+                                                                  "response_format": {"type": "json_object"}}, False),
+]
 SYSTEM = """You review one line of a Telegram message before it is sent. Its readers are Iranian retail investors in 18K
 gold, reading English on a phone; they hold gold or rial and decide whether to buy, hold or move to fixed income. You are
 given the line and its aim. Read it as such a reader would, and be demanding: a line that a reader cannot act on, or
@@ -46,85 +57,65 @@ on a phone. Be demanding. Answer with JSON only:
  "improvements": ["<concrete change to the chart, no new data>"]}"""
 
 
-def vision_models(key):
-    try:
-        ids = [m["id"] for m in requests.get("https://api.groq.com/openai/v1/models",
-                                             headers={"Authorization": f"Bearer {key}"}, timeout=60).json()["data"]]
-    except Exception as e:  # noqa: BLE001
-        print(f"models list failed: {type(e).__name__}")
-        return []
-    print("groq models:", ", ".join(sorted(ids)))
-    return [i for i in ids if any(w in i.lower() for w in ("vision", "llama-4", "scout", "maverick", "-vl"))]
-
-
-def ask(key, body):
+def ask(reviewer, system, user, tokens=2000):
+    """One reviewer's JSON answer, or None. Retries a 429 or 503 twice, 20 seconds apart."""
+    name, url, model, keyname, options, _ = reviewer
+    body = {"model": model, "temperature": 0, "max_tokens": tokens, **options,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+    r = None
     for attempt in range(3):
-        r = requests.post(URL, headers={"Authorization": f"Bearer {key}"}, json=body, timeout=180)
+        try:
+            r = requests.post(url, headers={"Authorization": f"Bearer {os.environ.get(keyname, '')}"}, json=body, timeout=180)
+        except Exception as e:  # noqa: BLE001
+            print(f"    {name}: no review ({type(e).__name__})")
+            return None
         if r.status_code in (429, 503):
             time.sleep(20)
             continue
         break
     try:
-        return json.loads(r.json()["choices"][0]["message"]["content"])
+        text = r.json()["choices"][0]["message"]["content"]
+        return json.loads(text[text.index("{"): text.rindex("}") + 1])
     except Exception as e:  # noqa: BLE001
-        print(f"    no review ({r.status_code}: {type(e).__name__}: {r.text[:300]})")
+        print(f"    {name}: no review ({r.status_code}: {type(e).__name__}: {r.text[:300]})")
         return None
 
 
-def review_message(key, item):
+def review_message(item):
     import base64
     print("\n=== WHOLE MESSAGE")
-    for model, options in MODELS.items():
-        got = ask(key, {"model": model, "temperature": 0, "max_completion_tokens": 4000, **options,
-                        "response_format": {"type": "json_object"},
-                        "messages": [{"role": "system", "content": MESSAGE_SYSTEM},
-                                     {"role": "user", "content": f"Aim: {item['aim']}\nMessage:\n{item['text']}"}]})
-        print(f"--- {model}")
+    for reviewer in REVIEWERS:
+        got = ask(reviewer, MESSAGE_SYSTEM, f"Aim: {item['aim']}\nMessage:\n{item['text']}", 4000)
+        print(f"--- {reviewer[0]}")
         print(json.dumps(got, ensure_ascii=False, indent=1))
     if not item.get("chart"):
         return
     png = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), item["chart"]), "rb").read()
     url = "data:image/png;base64," + base64.b64encode(png).decode()
-    found = vision_models(key)
-    print("\n=== CHART; vision models found:", found or "none")
-    for model in found[:2]:
-        got = ask(key, {"model": model, "temperature": 0, "max_completion_tokens": 2000,
-                        "response_format": {"type": "json_object"},
-                        "messages": [{"role": "system", "content": CHART_SYSTEM},
-                                     {"role": "user", "content": [{"type": "text", "text": "The chart, sent under the message:\n" + item["text"]},
-                                                                  {"type": "image_url", "image_url": {"url": url}}]}]})
-        print(f"--- {model}")
+    print("\n=== CHART")
+    for reviewer in [r for r in REVIEWERS if r[5]]:
+        got = ask(reviewer, CHART_SYSTEM, [{"type": "text", "text": "The chart, sent under the message:\n" + item["text"]},
+                                           {"type": "image_url", "image_url": {"url": url}}])
+        print(f"--- {reviewer[0]}")
         print(json.dumps(got, ensure_ascii=False, indent=1))
 
 
 def main():
-    key = os.environ["GROQ_API_KEY"]
     items = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "review_input.json"), encoding="utf-8"))
     for item in items:
         if item.get("mode") == "message":
-            review_message(key, item)
+            review_message(item)
             continue
         print(f"\n=== LINE: {item['text']}\n    AIM: {item['aim']}")
-        for model, options in MODELS.items():
-            body = {"model": model, "temperature": 0, "max_completion_tokens": 2000, **options,
-                    "response_format": {"type": "json_object"},
-                    "messages": [{"role": "system", "content": SYSTEM},
-                                 {"role": "user", "content": f"Aim: {item['aim']}\nLine: {item['text']}"}]}
-            for attempt in range(3):
-                r = requests.post(URL, headers={"Authorization": f"Bearer {key}"}, json=body, timeout=120)
-                if r.status_code in (429, 503):
-                    time.sleep(20)
-                    continue
-                break
-            try:
-                got = json.loads(r.json()["choices"][0]["message"]["content"])
-                print(f"--- {model}: clear {got.get('clear')}, judgeable {got.get('judgeable')}, useful {got.get('useful')}")
-                print(f"    concludes: {got.get('reader_concludes')}")
-                for p in got.get("problems") or []:
-                    print(f"    problem: {p}")
-                print(f"    better: {got.get('better')}")
-            except Exception as e:  # noqa: BLE001
-                print(f"--- {model}: no review ({r.status_code}: {type(e).__name__})")
+        for reviewer in REVIEWERS:
+            got = ask(reviewer, SYSTEM, f"Aim: {item['aim']}\nLine: {item['text']}")
+            if got is None:
+                continue
+            print(f"--- {reviewer[0]}: clear {got.get('clear')}, judgeable {got.get('judgeable')}, useful {got.get('useful')}")
+            print(f"    concludes: {got.get('reader_concludes')}")
+            for p in got.get("problems") or []:
+                print(f"    problem: {p}")
+            print(f"    better: {got.get('better')}")
 
 
 if __name__ == "__main__":
