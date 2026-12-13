@@ -479,11 +479,11 @@ inspect → define the change surface → implement minimally → targeted test 
 `.project_state.json` holds the live position, and `SP_D_HANDOFF.md`'s sub-sprint table lists each
 batch with its tag.
 
-On 2026-12-12:
+On 2026-12-13:
 - **Branches:** `main`, SP-D and `sp-de` at one commit after the day's five merges (v1.55safe to v1.59safe before
   them). `sp-d-iran-node` carries the phone's node.
-- **SP-De** is closing: the chart is merged (v1.59safe); the first night and morning after the merges are checked, then
-  the closure is recorded in `SP_D_HANDOFF.md`. The system is observed for a while before the next sprint opens.
+- **SP-De** closed on 2026-12-13 (`SP_D_HANDOFF.md` 130), after the chart's merge (v1.59safe) and the first night and
+  morning were checked. The system is observed for a while before the next sprint opens; 130.3 lists what is carried.
 - **The next sprint** (owner, 2026-12-12): data-source cleanup and accuracy by the project's needs. For each need, the
   best source, then rewire (SP-D 129.17).
 - **Dated:** 2027-01-15, Track E's one look and the decision layer.

@@ -3,7 +3,7 @@
   "project": "Gold Premium Monitor",
   "active_branch": "sp-de; main, SP-D and sp-de at one commit after 2026-12-12's five merges (v1.55safe-v1.59safe before them); main is production; sp-d-iran-node carries the phone's node (ee9ced3)",
   "current_phase": "SP-D (SP_D_HANDOFF.md): Direction live on main since 2026-10-03 (sections 1-8); the PAPER portfolio, the room as its front office, live on main since 2026-10-05 18:01 (sections 9-28); health check and record 2026-10-06 (section 29). Proposed next, for the owner's decision: Taline's frozen copies, the Iran-side node, the news leg with the LLM (section 29)",
-  "current_phase_status": "SP-C CLOSED (2026-09-28). SP-D IN PROGRESS; its sub-sprint SP-De is CLOSING (2026-12-12): the chart (B, live mark on NOW's figure) is merged (v1.59safe); the first night and morning after the merges are checked, then the closure is recorded in SP_D_HANDOFF.md and the system is observed before the next sprint (data-source cleanup and accuracy, 129.17). Earlier detail: SP_D_HANDOFF.md's sub-sprint table.",
+  "current_phase_status": "SP-C CLOSED (2026-09-28). SP-D IN PROGRESS; its sub-sprint SP-De is CLOSED (2026-12-13, SP_D_HANDOFF.md 130, after the chart's merge with v1.59safe and the first night and morning were checked); the system is observed before the next sprint (data-source cleanup and accuracy, 129.17). Earlier detail: SP_D_HANDOFF.md's sub-sprint table.",
   "completed_phases": [
     "SP-B.1",
     "SP-B.2",
@@ -308,7 +308,7 @@
     ],
     "note": "Consolidated 2026-10-16 (SP_D_HANDOFF.md 37.9): the order is stated in PROJECT_MEMORY.md section 1 and CLAUDE.md. Prompt_Guide.md, PROJECT_ORCHESTRATION.md, MASTER_PLAN_STATUS.md, C14_HANDOFF.md, C14C_HANDOFF.md, C14C_IMPLEMENTATION.md, UPDATE_V1_IMPLEMENTATION.md and the old PROJECT_MEMORY.md (archive/PROJECT_MEMORY_HISTORY.md) are in archive/, unchanged."
   },
-  "next_gate": "2026-12-12: close SP-De officially after the first checks (tonight's NIGHT and tick save, 12-13's first v3 line); observe; then open the next sprint on data sources (129.17). Dated: 2027-01-15 Track E and the decision layer. Decisions in force: PROJECT_MEMORY.md section 6.",
+  "next_gate": "2026-12-13: SP-De closed (SP_D_HANDOFF.md 130); observe the system (first: NIGHT's 3-day line on v3, 12-13 21:00; the forward ledger's 12-16/17 lines on 12-17/18); then open the next sprint on data sources (129.17); carried items in 130.3. Dated: 2027-01-15 Track E and the decision layer. Decisions in force: PROJECT_MEMORY.md section 6.",
   "operational_state": {
     "collection_cadence": "hourly since 2026-09-14 (was once daily)",
     "cron_job_id": 8179679,

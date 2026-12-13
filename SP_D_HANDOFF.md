@@ -16,7 +16,7 @@ SP-Db  PAPER and the room                          sections 9-29    merged 2026-
 SP-Dc  the Iran-side node, the sanity ranges       sections 30-31   merged 2026-10-07 (v1.8safe)
 SP-Dd  money flow, the phone's reads, the trend    sections 32-34   branch sp-d-trend-rd, merged 2026-10-15 (v1.9safe)
        R&D, Neon's transfer cuts
-SP-De  the quant fit, the room alert at 3 and its  section 35 on    branch sp-de; 35.1-35.2 merged 2026-10-15 (v1.10safe);
+SP-De  the quant fit, the room alert at 3 and its  sections 35-130  branch sp-de, closed 2026-12-13 (130); 35.1-35.2 merged 2026-10-15 (v1.10safe);
        push, Direction's EMA lines, Tether as a                     35.4 (the spool) merged 2026-10-15 (v1.11safe);
                                                                    35.5-35.6 merged 2026-10-15 (v1.12safe);
                                                                    35.8 merged 2026-10-15 (v1.13safe);
@@ -114,6 +114,7 @@ SP-De  the quant fit, the room alert at 3 and its  section 35 on    branch sp-de
                                                                    127 the room and Direction's waiting facts on aligned dates; the room kept
                                                                    128 NIGHT reviewed three ways: NOW mixed series; the overnight work, every branch held for the owner
                                                                    129 the gram basis, stale mornings out, NOW on our reading (v1.55safe); forward test v3, the backfill paused (v1.56safe); SERVICE, NIGHT's room and chart labels, the message sheet (v1.57safe); the claims register, the pulse's label, the phone's extra jobs (v1.58safe); NIGHT's chart B, the paperwork (v1.59safe); the next sprint's direction
+                                                                   130 SP-De closed: the checks passed; Nobitex's book refused; what is carried
        member, the LLM member
 ```
 
@@ -12432,3 +12433,97 @@ gpt-oss again misread several lines, as in 128.2.
 - **Docs:** PROJECT_MEMORY's 21:00 chart row, the decision's status (live), §11; `skills/telegram-product.md`'s locked
   chart; CLAUDE.md's unit test count (25 files, it said 22); `.project_state.json`.
 - **Tests at the merge:** KPI 32/32 (coherence 99/99, rerun after the register's edit), unit 25/25, compileall OK.
+
+## 130. SP-De closed (2026-12-13)
+
+The owner, 2026-12-12: "once we close everything at the SP-De, will wait for some time and observe the system
+behavior. with a clear path of work, will start the next sprint, the closure of SP-De should be official by the way."
+
+### 130.1 The checks the closure waited for (129.17-129.18), all passed
+
+- **NIGHT's chart B**, merged with v1.59safe (129.19). Last night's 21:00 run (49004158369, on `ffe50d3`) logged
+  "PAPER chart yes, live mark yes" and kept the message with its chart (97,647 bytes, both accepted). The kept chart,
+  read back from `nightly_messages`:
+  - the mark "now 25.71 (market, tgju)" is NOW's own "18K 25.71M (market, tgju)";
+  - the two worded levels are /Direction's lines: "Resistance level 26.68M (+3.9%): broken within 10 days 34 in 100"
+    and "Support level 25.37M (−1.2%): held 10 days 63 in 100";
+  - no Fibonacci.
+- **The phone's first full tick save**, 2026-12-12 20:06 UTC (23:36 Tehran). All four series came back OK:
+  - `price_dollar_rl`: 14,755 ticks, 82 KB;
+  - `geram18`: 4,273 ticks;
+  - Tether: 5,445 ticks;
+  - `ons`: 42 ticks.
+- **Forward test v3:** two lines on `forward-ledger`, 12-10's (`e56f4dd`) and 12-12's (`b497030`). Version 2 closed with
+  one line, "stopped, superseded by v3", whose last line is 12-10's.
+  - **The 12-10 line was written late.** GitHub's 08:00 fallback schedule fired 15.5 hours late, at 2026-12-12 19:58 UTC.
+    Version 3's ledger was still empty then, so it recorded the latest closed day, 12-10, two days after its date. Its
+    inputs stop at 12-10 (`inputs_last`), but under `PROJECT_OPERATIONS.md` §18 the primary verdict uses only lines
+    committed by the end of the Tehran day after their date. So the line is outside the primary verdict, and v3's
+    clocks run from 12-12's line, the first on time, as §18 already says. The branch is never edited by hand, so the
+    line stays.
+- **The 06:00 run without the hourly backfill:** 2 min 22 s on 12-13, against 2 min 28 s to 3 min 44 s from 12-07 to
+  12-12.
+- **Production:** every run since the day's merges succeeded, on `ffe50d3` since 2026-12-12 17:00 Tehran.
+
+### 130.2 What SP-De was
+
+- **Span:** sections 35-130, 2026-10-15 to 2026-12-13, safe tags v1.10safe to v1.59safe, all on the branch `sp-de`.
+  `main`, SP-D and `sp-de` stood at one commit at the close.
+- **What it leaves running:** `PROJECT_MEMORY.md` §5-§6 describe the system and hold the decisions in force; §11 says
+  where things stand. The main lines are:
+  - Direction v7 (35.11);
+  - the room and its chart (35, 37, 49, 129.19);
+  - the patterns and the pulse (37.4-37.5, 56-57);
+  - writes held, and reads served, while Neon is out of reach (the spool, the mirror; 35.4, 37.12);
+  - eight platforms with WallGold as the discount's index, the galleries apart (65, 104, 106);
+  - NIGHT in place of the room's text and the LENS (110);
+  - the phone's node with the ticks and its extra jobs (124, 129.15);
+  - the forward test to v3 (126, 129.7);
+  - the claims register (129.15);
+  - the decision map and the guardrail on contradictions (125-126);
+  - the stored premium on the gram basis, and the stale mornings out of the deep-discount pool (129.5).
+- **Parked by the owner, unchanged at the close:**
+  - the BUY alert (50.1);
+  - the deep-discount push (106);
+  - most of the Analysis Wing, and its outcome backfill (37.2, 129.7);
+  - RSS ingestion (124).
+
+### 130.3 Carried open into the observation period and the next sprint
+
+- **The phone's Nobitex read** has been refused since 2026-12-12 20:07 UTC: "403 Forbidden" from ArvanCloud. Its order
+  book is refused to everyone (from Iran direct, with a browser's identity, and via Psiphon); its public market stats
+  still answer. Recorded in 130.4.
+- **Invi on the phone:** intermittent read timeouts, and eight "Could not extract current_price" between 20:52 and
+  23:22 Tehran on 12-12. It is a cross-check only; watched.
+- **NIGHT's 3-day line** reads v3's forecast from tonight; the first check is 2026-12-13 21:00.
+- **Dated:**
+  - 2026-12-17/18: the forward ledger's 12-16/17 lines, with X present in v3;
+  - 2027-01-15: Track E's one look and the decision layer.
+- **The 13:00 rule:** after about two weeks of dollar ticks, R&D lines them up against the stored readings (129.16).
+- **For the next sprint:**
+  - measure bonbast against tgju before any backup for the dollar (129.17);
+  - data-source cleanup and accuracy by the project's needs: for each need, the best source, then rewire (129.17).
+- **R&D:** the Telegram fill (bourse24ir going back toward 2017), then `RD_DATA_MAP` 6, then the news wing's design,
+  to the owner through the main session.
+- **Optional:** the chart's crowded labels ("box breakout" over "box breakdown" around Aban; the trendline's "26.70"
+  beside the 26.68 level).
+- **Parked by the owner:** the USB copy.
+
+**Next:** the system is observed for a while (owner). The next sprint opens with a clear path of work.
+
+### 130.4 Nobitex's order book refused; its market stats still answer (2026-12-13 08:10 Tehran)
+
+- **Measured in Neon:** 34 phone rows for `nobitex` since 2026-12-12 20:07 UTC (23:37 Tehran), all "403 Client Error:
+  Forbidden". Before that it was OK, 24 rows from 12:07 UTC.
+- **The other sources** read fine in the same minutes. Separately, every source failed with connection errors from 14:00
+  to 16:00 UTC on 12-12: the phone was off the network.
+- **From the workstation**, `https://apiv2.nobitex.ir/v3/orderbook/USDTIRT` also answers 403, with ArvanCloud's HTML
+  block page. That holds direct from Iran with curl's, python-requests' and a phone browser's user agents, and via
+  Psiphon's foreign address. So the refusal is the server's, not the phone's. `/v2/orderbook/USDTIRT` and
+  `/v2/trades/USDTIRT` answer 403 too.
+- **`/market/stats?srcCurrency=usdt&dstCurrency=rls` answers 200:**
+  - `bestBuy`, `bestSell`, `latest` and the day's open, high, low and close, in rial (`bestBuy` 2,931,500,
+    `bestSell` 2,931,600 at 08:10);
+  - no depth and no time stamp.
+- **Prepared, not pushed:** the node tries the book first and falls back to the stats, named as such in the row's
+  detail. It is held for the owner's call, since the phone must pull it.
