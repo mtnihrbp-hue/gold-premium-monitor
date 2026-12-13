@@ -771,3 +771,25 @@ A secret production needs is added to the environment, never to the repository.
   4. `neonctl auth`, through Psiphon (section 15).
   5. `git worktree add ../gpm-eng sp-de-eng` and `git worktree add ../gpm-rd-orderflow rd-orderflow`.
   6. Read `CLAUDE.md`'s reading order.
+
+## 21. The headline judges' shadow line (2026-12-13)
+
+`llm-shadow.yml` runs `research/llm_shadow.py` after the 21:00 Tehran run (owner, 2026-12-13: "builiding them to run
+alongside the production ... after one week we will have enough data to decide"; `SP_D_HANDOFF.md` 130.5-130.6).
+
+```text
+what        the day's headlines, read the way production reads them (news_lens.day_headlines), judged by four
+            models on one listing: Groq's Qwen 3.8 and gpt-oss-120b (production's pair, production's logic), and
+            OpenRouter's free Muse Ember 1.1 and Nemotron 3.5 Super; each pair combined by news_lens.agree, with
+            its sum-up
+started     when a Gold Premium Monitor run started at 17:xx UTC (21:00 Tehran) finishes; by hand for a test
+writes      one line a Tehran night to data/llm_shadow.jsonl on the branch llm-shadow (a manual run writes to
+            llm_shadow_manual.jsonl); sends nothing, writes no database
+secrets     GROQ_API_KEY and OPENROUTER_API_KEY, repository secrets; no environment, so production's keys stay
+            readable by the production run alone (section 19)
+judged      after about a week, on criteria fixed before the first night (SP_D_HANDOFF.md 130.6); any switch of
+            production's judges goes to the owner, with Groq kept as the fallback
+```
+
+The free models allow 50 requests a day on OpenRouter, shared with the review of message lines (130.5); a night uses
+about three.

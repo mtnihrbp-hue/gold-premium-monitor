@@ -12584,3 +12584,41 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
     close as the channel's label for the live median; gpt-oss did not.
   - **Production is unchanged:** NIGHT's headline picks and translations stay on Groq until the shadow run of the next
     sprint.
+
+### 130.6 The headline judges in the shadow, from tonight (owner, 2026-12-13)
+
+- **The owner:** "builiding them to run alongside the production and store in NEON, from now, and then after one week
+  we will have enough data to decide ... so once switching we dont face an unprecedented event". On the design below:
+  "go ahead, and take necesarry actions".
+- **Neon was not used, with the owner's agreement**, because both routes into it break a decision in force:
+  - writing from the production run changes production code during the observation period (130), and adds a table,
+    which needs its own approved migration;
+  - writing from another workflow gives it the production database key, which since 2026-11-04 the production run
+    alone may read (92, KPI E0-5).
+  - So the shadow is a separate workflow with its own branch, as the forward test is: `PROJECT_OPERATIONS.md` §21.
+- **The design:**
+  - One listing of the day's headlines, read as production reads them, goes to four judges: Groq's Qwen 3.8 and
+    gpt-oss-120b (production's pair and logic), and OpenRouter's free Muse Ember 1.1 and Nemotron 3.5 Super.
+  - Each pair is combined by `news_lens.agree` and summed up.
+  - One line a night goes to `llm-shadow`. Nothing is sent, and nothing goes to the database.
+- **Criteria, registered before the first night:**
+  1. **Answered:** the nights each judge returned a readable reply; a 429 or an empty reply counts against it.
+  2. **Wrong side:** headlines put on "strike" or "deal" that belong to the other side or to neither.
+  3. **Missed:** headlines plainly toward a strike or a deal that a pair left out.
+  4. **Translation:** English lines that drop or change a name, a number or a negation.
+  5. **The read:** the sum-up's claims that the picked headlines do not support.
+  - After about a week, the main session grades the nights blind (the pairs' labels hidden) on 2-5, counts 1, and
+    shows the owner three nights side by side.
+  - The free pair replaces Groq's only if it is no worse on 1 by more than one night, and better on 2-4 together.
+    Groq stays as the fallback. The switch is the owner's call.
+- **Built and merged the same morning:** Engineering's `43715d1` (`research/llm_shadow.py`, `llm-shadow.yml`,
+  `tests/test_llm_shadow.py` with 9 tests, `kpi_coherence.test_105`: the workflow names no environment, no
+  `DATABASE_URL`, no `TELEGRAM_` secret, only the two AI keys). `gold-monitor.yml` untouched.
+  - The Groq side runs through `news_lens.read` itself: production's requests, retry, `agree` and sum-up.
+  - The free pair: Nemotron's strike and deal lines, Muse's gold lines, summed up by Muse.
+  - The branch `llm-shadow` is public, as the repository is: it holds public headlines and the models' replies, with
+    account ids stripped from error text.
+  - A night with no headlines records nothing and the run fails, so it is seen.
+  - **At the merge:** v1.60safe → `ffe50d3` (main before), pushed first. KPI 32/32 (coherence 100/100), unit 26/26,
+    compileall OK. The first real run is a dispatch by hand, writing to the manual file; the first night's line follows
+    the 21:00 run.

@@ -311,6 +311,7 @@ result goes to the owner before it is built (CLAUDE.md, "Decisions in force"; ow
 | Surfaces | NIGHT's chart: swings stay, Fibonacci out, Direction's two levels in Direction's words; the live mark on NOW's 18K figure | 12-12 | live (v1.59safe before it) |
 | Research | the base is production's tgju fetch on true dates; tests registered before they run; a verdict's script committed before it is reported; stop rule 2027-01-15 | 12-11, 12-12 | live |
 | Forward test | version 3 (E-1b's calm, R3, hold gold) from 12-12; V3-E1 judged at 18 months, V3-R3 at 24 | 12-11, 12-12 | live |
+| AI models | the review of message lines: Muse Ember 1.1, Nemotron 3.5 Super (OpenRouter, free), gpt-oss third; production's headline judges stay on Groq while the four run side by side in the shadow (`llm-shadow`) for about a week, then the owner decides, Groq kept as the fallback | 12-13 | review live; shadow from 12-13 |
 | Claims | the claims register: a printed claim re-frozen only on R&D's re-verification | 12-11, 12-12 | live |
 | Ops | a safe tag before a merge; secrets in `production`; Telegram only; the assistants; Neon through the main session; contradictions to the owner | 10-03 to 12-11 | live |
 | Phone | the node reads Daric, WallGold and Goldika on stand-by, TSETMC, tgju's ticks at 23:30, and the extra jobs (Nobitex in rial on apiv2, the cross-check of Ayyareh, Invi and Milli, fipiran); `iran_node` may only INSERT | 10-07 to 12-12 | live |
@@ -487,5 +488,5 @@ On 2026-12-13:
 - **The next sprint** (owner, 2026-12-12): data-source cleanup and accuracy by the project's needs. For each need, the
   best source, then rewire (SP-D 129.17).
 - **Dated:** 2027-01-15, Track E's one look and the decision layer.
-- **Tests:** unit tests 25 files, KPI suite 32 files, both run in CI; `kpi_coherence` holds the cross-module checks
+- **Tests:** unit tests 26 files, KPI suite 32 files, both run in CI; `kpi_coherence` holds the cross-module checks
   and the claims register.
