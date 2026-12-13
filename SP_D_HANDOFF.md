@@ -12574,3 +12574,13 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
     reviewer is a tool used before the owner sees a line, not production.
   - Change nothing in production's headline picks yet. Run the free models in the shadow on real nights in the next
     sprint, with Groq as the fallback, because free models can answer 429 (Gemma).
+- **Done (owner, 2026-12-13: "go ahead"):** the reviewer of message lines (`research/review_message.py` on `probe-lens`,
+  `bb6de6a`) asks Muse Ember 1.1 first, Nemotron 3.5 Super second, gpt-oss-120b on Groq third. Charts go to the first
+  two, which read images.
+  - The first run returned no text from either OpenRouter model: reasoning used the whole 2,000-token allowance
+    ("finish_reason: length"). The allowance is now 12,000 (16,000 for a whole message), and a reply without text says
+    why.
+  - Rerun on the pulse's two label lines (run 49072546591): both OpenRouter reviewers flagged "(market, tgju)" on a
+    close as the channel's label for the live median; gpt-oss did not.
+  - **Production is unchanged:** NIGHT's headline picks and translations stay on Groq until the shadow run of the next
+    sprint.
