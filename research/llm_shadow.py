@@ -33,8 +33,11 @@ NIGHT_TRIGGER = "workflow_run"
 OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
 MUSE, NEMOTRON = "meta/muse-ember-1.1:free", "nvidia/nemotron-3.5-super-vl:free"
 NAMES = {news_lens.MODELS[0]: "qwen", news_lens.MODELS[1]: "gptoss", MUSE: "muse", NEMOTRON: "nemotron"}
-# The free models think before they answer, and the allowance covers both: at 2,000 they returned no text (130.5).
-TOKENS = 12000
+# The free models think before they answer, and the allowance covers both: at 2,000 they returned no text (130.5); at
+# 12,000 Nemotron still thought until the end on 70 headlines (the first run by hand, 2026-12-13). The thinking is capped
+# and the answer has room after it.
+TOKENS = 24000
+REASONING = {"max_tokens": 10000}
 TIMEOUT = 180
 RETRIES, WAIT = 2, 20            # a 429 or 503 from OpenRouter; Groq's retry is production's own
 RAW_LIMIT = 20000
@@ -91,7 +94,7 @@ class Recorder:
 
 def _openrouter(post, key, model, system, content, sleep):
     """The model's JSON reply, or None. A 429 or 503 is asked again twice, 20 seconds apart. Never raises."""
-    body = {"model": model, "temperature": 0, "max_tokens": TOKENS,
+    body = {"model": model, "temperature": 0, "max_tokens": TOKENS, "reasoning": REASONING,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]}
     for attempt in range(1 + RETRIES):
         try:
