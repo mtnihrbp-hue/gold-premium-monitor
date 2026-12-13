@@ -12622,3 +12622,13 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
   - **At the merge:** v1.60safe → `ffe50d3` (main before), pushed first. KPI 32/32 (coherence 100/100), unit 26/26,
     compileall OK. The first real run is a dispatch by hand, writing to the manual file; the first night's line follows
     the 21:00 run.
+  - **Two fixes after the merge, each with a safe tag first:**
+    - v1.61safe: the workflow installs sqlalchemy, since `intelligence`'s package imports the database package. The
+      first run by hand failed on it; no database is opened.
+    - v1.62safe: the free models' thinking is capped at 10,000 tokens inside 24,000. At 12,000, Nemotron thought until
+      the end on 70 headlines and returned no text.
+    - The second fix was pushed before its unit test was rerun. That test still asserted 12,000 and failed; it was
+      corrected in the next commit. The suites were green again before this was recorded.
+  - **The third run by hand** (49076187380, 70 headlines): all four judges answered. Qwen took 1.5 s, gpt-oss 1.5 s,
+    Muse 49.9 s, Nemotron 116.4 s. The second run (49075696562), before the cap, had Groq's pair keeping 1 strike
+    and 0 deals after `agree`, and Muse alone 3 strikes and 1 deal.
