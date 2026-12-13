@@ -760,6 +760,10 @@ Against bonbast's dollar as production read it (1,688 readings, 2026-08 to 12):
   - The longest one-minute gaps above (Wallex 10.8 h from 2026-10-24, Ramzinex 17.7 h from 2026-11-28) fall in the
     same period and may be closures, not outages.
   - Every comparison above runs to 2026-12-10. Its 2026-09-30 to 12-10 part includes closed hours.
+- **Production is not affected** (the main session, 2026-12-13): its daily Tether row (etfbaz) is stored at the first
+  run from 21:00 Tehran (`main._collect_room_inputs`), and NIGHT prints Tether at the same time. Under 21:00-09:00 that
+  is the moment of closure, and under 23:30-11:30 it is open trading. Either way it is the day's last traded price.
+  The three points above stay research items, for after the Telegram fill.
 
 ## 5. D3: world gold and the dollar
 

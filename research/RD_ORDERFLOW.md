@@ -967,6 +967,8 @@ commit and the sha of the data the verdict read.
    R3's calibration: done 2026-12-12, RD_DATA_MAP 2.5 (out of sample: over-confident, biased low).
    Forward test v3's evaluator: done 2026-12-12, re-frozen at b70baf1 (on-time lines only; first 9f9ab59), RD_DATA_MAP 2.3.
    Next: the Telegram fill runs under the STOP protocol; when it ends, complete RD_DATA_MAP 6. No new analysis until the owner's morning decisions (main session, 2026-12-12).
+   Queued research items, after the fill (RD_DATA_MAP 4, Tether's closed hours): tgju's 23:00 match from 2026-09-30;
+   the long one-minute gaps that may be closures; the comparisons after 09-30. Production needs no change.
    Queued (owner's decision, SP-D 129.14), after the fill ends and RD_DATA_MAP 6 is complete: draft the news wing's
    rebuild design, design only (no code, no Neon), to the owner through the main session. It covers: what a news signal
    must do to earn a place (claim, test registered before the run, pass mark); the sources (the Telegram channels'
