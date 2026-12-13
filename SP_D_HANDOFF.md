@@ -12543,3 +12543,34 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
   it; both local branches were deleted). The stats' own `"isClosed"` said `false` at 08:10 and 08:19 Tehran, inside
   the halt, so that field does not mark it. To confirm: the book answers
   again from 11:30 Tehran.
+
+### 130.5 Free models on OpenRouter against Groq's, on three of our tasks (owner, 2026-12-13)
+
+- **The owner:** "the groq free tier, i dont think they are good enough". He named Muse Ember 1.1, pplx-decider v1.3 and
+  Nemotron 3.5 Super VL (free on OpenRouter), asked for at most three use cases, closed in 15 minutes.
+- **Kimi K2.6 is not free:** OpenRouter's public model list (466 models, read 2026-12-13) has no free Kimi; K2.6 costs
+  $0.65 / $3.41 per million tokens. pplx-decider v1.3 is not in the list either, so it was not tested. Free limits: 20
+  requests a minute and 50 a day without $10 of credit. The repository's `OPENROUTER_API_KEY` secret (2026-11-04) was
+  used.
+- **The probe:** run 49071462743, on `probe-lens` (`2de01f3`, `research/compare_models.py`, temporary). One call per
+  model per task, temperature 0.2, and nothing sent anywhere else.
+
+| model | A: line with a known flaw | B: 8 headlines, correct | C: 3 translations | seconds |
+|---|---|---|---|---|
+| gpt-oss-120b (Groq, in use) | missed it; its better line still says "discount" | 7 (the drill as "neither") | "Iraqchi" | 1-2 |
+| Qwen 3.8 27B (Groq, in use) | missed it; same | 8 | dropped "night" from the Tether line | 0.4 |
+| Muse Ember 1.1 (free) | caught it first, and that the sign can flip | 8 | all facts, "Araghchi" | 3-7 |
+| Nemotron 3.5 Super VL (free) | caught it; its better line says "premium" | 8 | all facts, "Araghchi" | 5-12 |
+| Nemotron 3 Ultra 550B (free) | caught it; its better line says "premium" | 8 | "Iraqchi", "hour" for "hours" | 9-15 |
+| Gemma 4 31B (free) | HTTP 429 upstream on all three, as on 11-04 | - | - | - |
+
+- **The flaw in A** is the one found in 129.11 #7: the row above shows a premium, and the line calls it a discount.
+- **What it shows:** on the one task that separated them, reviewing a line, both Groq models missed a real flaw that all
+  three free OpenRouter models caught. Sorting headlines was a tie, and the free models translated a little more
+  faithfully. The sample is small: one review case, 8 headlines, 3 translations. It is evidence for the review tool,
+  not a verdict on production.
+- **Recommended:**
+  - Use Muse Ember 1.1 and Nemotron 3.5 Super as the reviewers of message lines, with Groq kept as a third. The
+    reviewer is a tool used before the owner sees a line, not production.
+  - Change nothing in production's headline picks yet. Run the free models in the shadow on real nights in the next
+    sprint, with Groq as the fallback, because free models can answer 429 (Gemma).
