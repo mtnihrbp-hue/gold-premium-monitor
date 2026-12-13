@@ -57,8 +57,9 @@ on a phone. Be demanding. Answer with JSON only:
  "improvements": ["<concrete change to the chart, no new data>"]}"""
 
 
-def ask(reviewer, system, user, tokens=2000):
-    """One reviewer's JSON answer, or None. Retries a 429 or 503 twice, 20 seconds apart."""
+def ask(reviewer, system, user, tokens=12000):
+    """One reviewer's JSON answer, or None. Retries a 429 or 503 twice, 20 seconds apart. The allowance covers the
+    reasoning too: at 2,000 both OpenRouter reviewers spent it all thinking and returned no text (2026-12-13)."""
     name, url, model, keyname, options, _ = reviewer
     body = {"model": model, "temperature": 0, "max_tokens": tokens, **options,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
@@ -74,7 +75,11 @@ def ask(reviewer, system, user, tokens=2000):
             continue
         break
     try:
-        text = r.json()["choices"][0]["message"]["content"]
+        choice = r.json()["choices"][0]
+        text = choice["message"].get("content") or ""
+        if not text.strip():
+            print(f"    {name}: no text (finish_reason {choice.get('finish_reason')})")
+            return None
         return json.loads(text[text.index("{"): text.rindex("}") + 1])
     except Exception as e:  # noqa: BLE001
         print(f"    {name}: no review ({r.status_code}: {type(e).__name__}: {r.text[:300]})")
@@ -85,7 +90,7 @@ def review_message(item):
     import base64
     print("\n=== WHOLE MESSAGE")
     for reviewer in REVIEWERS:
-        got = ask(reviewer, MESSAGE_SYSTEM, f"Aim: {item['aim']}\nMessage:\n{item['text']}", 4000)
+        got = ask(reviewer, MESSAGE_SYSTEM, f"Aim: {item['aim']}\nMessage:\n{item['text']}", 16000)
         print(f"--- {reviewer[0]}")
         print(json.dumps(got, ensure_ascii=False, indent=1))
     if not item.get("chart"):
