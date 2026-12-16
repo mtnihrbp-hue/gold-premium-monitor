@@ -178,6 +178,11 @@ jobs:
           # 2026-10-31). Unset, the lens says the headlines were not read; nothing else uses it.
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
 
+          # The same lens's two free judges on OpenRouter, beside Groq's two: a headline stands when three of the four put it
+          # on the same side (SP_D_HANDOFF.md 130.6). Unset, the two on Groq judge alone, as before. A repository secret, like
+          # the Groq key: it opens no production data.
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+
         run: |
 
           python src/main.py

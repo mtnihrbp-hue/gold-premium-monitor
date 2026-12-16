@@ -3481,6 +3481,74 @@ class KPICoherence(unittest.TestCase):
         script = (REPO / "research" / "llm_shadow.py").read_text(encoding="utf-8")
         self.assertNotRegex(script, r"(?m)^ *(?:from|import) +(?:database|alerts|persistence)\b", "no database, no message")
 
+    def test_106_the_shadow_and_production_judge_by_the_same_functions(self):
+        """The headline judges' vote (SP_D_HANDOFF.md 130.6, the owner, 2026-12-16): production's lens and the shadow
+        that records the four judges ask them, vote and sum up through news_lens alone. The shadow restates none of it,
+        and the same answers give the same picks through both."""
+        import importlib.util
+        import json as _json
+        from intelligence import news_lens
+        spec = importlib.util.spec_from_file_location("llm_shadow_read", REPO / "research" / "llm_shadow.py")
+        shadow = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(shadow)
+        self.assertIs(shadow.news_lens, news_lens)
+        source = (REPO / "research" / "llm_shadow.py").read_text(encoding="utf-8")
+        for restated in ("def vote", "def settle", "def collect", "def ask_free", "def agree", "VOTE_MIN", "FREE_TOKENS",
+                         "FREE_REASONING", "FREE_DEADLINE =", "LINE_ORDER"):
+            self.assertNotIn(restated, source, restated)
+        for used in ("news_lens.collect(", "news_lens.settle(", "news_lens.ask_free("):
+            self.assertIn(used, source, used)
+        production = inspect.getsource(news_lens.read)
+        self.assertIn("collect(heads, key, free_key, post, sleep)", production)
+        self.assertIn("settle(heads, judged, key, post)", production)
+        self.assertIn("vote(heads, judged)", inspect.getsource(news_lens._voted))
+
+        heads = [f"story {n} without digits" for n in "abcdefg"]
+        replies = {"qwen/qwen3.8-27b": ([1, 2, 4], [3], [5]), "openai/gpt-oss-120b": ([1, 2], [3], [5, 6]),
+                   "meta/muse-ember-1.1:free": ([1, 2, 4], [3], []), "nvidia/nemotron-3.5-super-vl:free": ([1, 4], [3], [])}
+        words = "zero one two three four five six seven".split()
+
+        class Answer:
+            status_code, headers = 200, {}
+
+            def __init__(self, content):
+                self.text, self.content = content, content
+
+            def json(self):
+                return {"choices": [{"message": {"content": self.content}, "finish_reason": "stop"}]}
+
+            def raise_for_status(self):
+                pass
+
+        def post(url, headers=None, json=None, timeout=None):
+            if json["messages"][0]["content"] == news_lens.SUM_UP:
+                return Answer(_json.dumps({"read": "The picked lines point toward a strike and toward a deal."}))
+            strike, deal, gold = replies[json["model"]]
+            pick = lambda ids: [{"id": i, "en": f"line {words[i]}"} for i in ids]
+            return Answer(_json.dumps({"strike": pick(strike), "deal": pick(deal), "gold": pick(gold)}))
+
+        through_production = news_lens.read(heads, key="g", post=post, free_key="o", sleep=lambda s: None)
+        _, pairs = shadow.judge(heads, "g", "o", post=post, sleep=lambda s: None)
+        through_shadow = pairs["vote"]
+        keys = ("strike", "deal", "gold", "read", "models", "rule", "votes")
+        self.assertEqual({k: _json.loads(_json.dumps(through_production[k])) for k in keys},
+                         {k: _json.loads(_json.dumps(through_shadow[k])) for k in keys})
+        self.assertEqual(through_production["rule"], "vote")
+
+    def test_107_production_passes_the_two_ai_keys_and_only_those_to_the_lens(self):
+        """The lens's four judges (SP_D_HANDOFF.md 130.6): the run that builds NIGHT holds OPENROUTER_API_KEY beside
+        GROQ_API_KEY, both repository secrets, in the step that runs main and in no other. The state lists are not
+        changed by it (test_52, test_59); no production secret is passed to any other workflow (test_69, test_105)."""
+        text = (REPO / ".github" / "workflows" / "gold-monitor.yml").read_text(encoding="utf-8").replace("\r\n", "\n")
+        self.assertEqual(text.count("OPENROUTER_API_KEY"), 2, "its name and its secret, once")
+        self.assertEqual(text.count("OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}"), 1)
+        step = text.split("OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}", 1)[1].split("\n      - name:", 1)[0]
+        self.assertIn("python src/main.py", step, "in the env of the step that runs main")
+        self.assertIn("GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}", text)
+        self.assertEqual(sorted(set(re.findall(r"secrets\.([A-Z_]+)", text))),
+                         ["DATABASE_URL", "GROQ_API_KEY", "OPENROUTER_API_KEY", "RELAY_TOKEN", "RELAY_URL", "TELEGRAM_BOT_TOKEN",
+                          "TELEGRAM_CHAT_ID"])
+
 
 if __name__ == "__main__":
     print("=" * 55)

@@ -15,6 +15,7 @@ import html
 import json
 import os
 import re
+import threading
 import time
 from datetime import datetime, timedelta
 
@@ -32,6 +33,21 @@ MODELS = ("qwen/qwen3.8-27b", "openai/gpt-oss-120b")
 MODEL_OPTIONS = {"qwen/qwen3.8-27b": {"reasoning_format": "hidden"}, "openai/gpt-oss-120b": {"reasoning_effort": "low"}}
 MODEL = MODELS[-1]                               # the fallback, as before
 URL = "https://api.groq.com/openai/v1/chat/completions"
+# Two free models on OpenRouter judge beside the two on Groq, and a pick stands when at least VOTE_MIN of the four put
+# the headline on the same side (the owner, 2026-12-16: the two-judge agreement of 11-04 printed "No headline of 70
+# pointed either way" on 12-13 and 12-14, because gpt-oss left out headlines Qwen, Muse and Nemotron all picked;
+# SP_D_HANDOFF.md 130.6, the shadow's first three nights). The free models think before they answer, so their allowance
+# covers both (24,000 with the thinking capped at 10,000: at 12,000 Nemotron thought until the end, 130.6); they are
+# asked once the same way and are given FREE_DEADLINE seconds from the start, never longer: one that is late or fails has
+# not answered. Fewer than VOTE_MIN answered: the rule of 11-04, as it was.
+OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
+FREE_MODELS = ("meta/muse-ember-1.1:free", "nvidia/nemotron-3.5-super-vl:free")
+FREE_TOKENS = 24000
+FREE_REASONING = {"max_tokens": 10000}
+FREE_DEADLINE = 150
+FREE_RETRIES, FREE_WAIT = 2, 20         # a 429 or 503: asked again twice, 20 seconds apart, inside the deadline
+VOTE_MIN = 3
+LINE_ORDER = (MODELS[1], MODELS[0]) + FREE_MODELS       # whose English line a kept pick carries: the first that picked it
 PER_SIDE = 3
 GOLD_PICKS = 2           # headlines about gold itself (the owner, 2026-11-04; SP_D_HANDOFF.md section 100)
 # The translation rules as tested on 9 Aban, three rounds against the first prompt on one headline list
@@ -186,31 +202,175 @@ def agree(qwen, gptoss):
     return out
 
 
-def read(heads, key=None, post=None):
-    """The two judges' validated picks for the headlines, with a sum-up of what stands, or None: no key, no headlines,
-    neither judge answering. One judge alone is used as it stands when the other cannot answer."""
-    key = key or os.environ.get("GROQ_API_KEY")
-    if not key or not heads:
+def parse_reply(text):
+    """The JSON object in a model's reply (a free model may fence it or speak first), or None."""
+    try:
+        reply = json.loads(text[text.index("{"): text.rindex("}") + 1])
+    except (ValueError, AttributeError, TypeError):
         return None
+    return reply if isinstance(reply, dict) else None
+
+
+def ask_free(post, key, model, system, content, until=None, sleep=time.sleep):
+    """A free OpenRouter model's JSON reply, or None. A 429 or 503 is asked again twice, 20 seconds apart, and never past
+    `until` (a time.monotonic() value): a call that cannot finish by then is not made. Never raises."""
+    body = {"model": model, "temperature": 0, "max_tokens": FREE_TOKENS, "reasoning": FREE_REASONING,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]}
+    for attempt in range(1 + FREE_RETRIES):
+        try:
+            left = FREE_DEADLINE if until is None else until - time.monotonic()
+            if left <= 0:
+                print(f"LENS NEWS: {model} had no time left")
+                return None
+            r = post(OPENROUTER, headers={"Authorization": f"Bearer {key}"}, json=body, timeout=(10, left))
+            if r.status_code in (429, 503) and attempt < FREE_RETRIES:
+                sleep(FREE_WAIT)
+                continue
+            r.raise_for_status()
+            return parse_reply(r.json()["choices"][0]["message"].get("content") or "")
+        except Exception as e:  # noqa: BLE001 -- not answered
+            print(f"LENS NEWS: {model} did not answer: {type(e).__name__}: {str(e)[:120]}")
+            return None
+    return None
+
+
+def _free_judge(post, key, model, listing, heads, until, sleep, results):
+    try:
+        reply = ask_free(post, key, model, SYSTEM, listing, until, sleep)
+        got = validate(reply, heads) if reply is not None else None
+        if got is not None:
+            results[model] = got
+        elif reply is not None:
+            print(f"LENS NEWS: {model}'s reply could not be read")
+    except Exception as e:  # noqa: BLE001 -- a thread never raises into the run
+        print(f"LENS NEWS: {model} failed: {type(e).__name__}")
+
+
+def collect(heads, key, free_key=None, post=None, sleep=time.sleep, deadline=None):
+    """Every judge's validated picks as {model: picks}, the models that answered only. The two free models are asked at
+    once, in threads, while Groq's two are asked in turn as before; the free ones are waited for until `deadline` seconds
+    from the start, and one that is not back has not answered (its thread is left to finish on its own)."""
     post = post or requests.post
+    deadline = FREE_DEADLINE if deadline is None else deadline
+    started = time.monotonic()
     listing = "\n".join(f"{i}. {h}" for i, h in enumerate(heads, start=1))
+    free, threads = {}, []
+    for model in FREE_MODELS if free_key else ():
+        thread = threading.Thread(target=_free_judge, daemon=True, name=model,
+                                  args=(post, free_key, model, listing, heads, started + deadline, sleep, free))
+        thread.start()
+        threads.append(thread)
     judged = {}
-    for model in MODELS:
+    for model in MODELS if key else ():
         reply = _ask(post, key, model, SYSTEM, listing)
         got = validate(reply, heads) if reply is not None else None
         if got is not None:
             judged[model] = got
         elif reply is not None:
             print(f"LENS NEWS: {model}'s reply could not be read")
-    if not judged:
+    for thread in threads:
+        thread.join(max(0.0, started + deadline - time.monotonic()))
+    late = [t.name for t in threads if t.is_alive()]
+    if late:
+        print(f"LENS NEWS: not back in {deadline} s: {', '.join(late)}")
+    free = dict(free)                                  # as it stands now: a late thread writes into the other copy
+    for model in FREE_MODELS:
+        if model in free:
+            judged[model] = free[model]
+    return judged
+
+
+def vote(heads, judged):
+    """The picks that stand when at least VOTE_MIN judges put a headline on the same side, as
+    ({"strike": [(headline, english)], "deal": [...]}, votes), votes being {(side, headline): the models that picked it}
+    for every headline picked, kept or not. Kept picks go by votes, then the listing's order, PER_SIDE a side; the
+    English line is the first of gpt-oss, Qwen, Muse and Nemotron that picked it."""
+    votes = {}
+    for model in LINE_ORDER:
+        for side in ("strike", "deal"):
+            for h, en in (judged.get(model) or {}).get(side, []):
+                votes.setdefault((side, h), []).append((model, en))
+    place = {}
+    for i, h in enumerate(heads):
+        place.setdefault(h, i)
+    out = {}
+    for side in ("strike", "deal"):
+        stands = [(h, who) for (s, h), who in votes.items() if s == side and len(who) >= VOTE_MIN]
+        stands.sort(key=lambda item: (-len(item[1]), place.get(item[0], len(heads))))
+        out[side] = [(h, who[0][1]) for h, who in stands[:PER_SIDE]]
+    return out, {k: [m for m, _ in who] for k, who in votes.items()}
+
+
+def _count(heads, votes):
+    """The votes as one log line: headline number, side, how many judges, for each headline two or more picked."""
+    place = {}
+    for i, h in enumerate(heads, start=1):
+        place.setdefault(h, i)
+    many = sorted(((place.get(h, 0), side, len(who)) for (side, h), who in votes.items() if len(who) >= 2),
+                  key=lambda item: (-item[2], item[0]))
+    return ", ".join(f"#{n} {side} {k}" for n, side, k in many) or "no headline picked by two"
+
+
+def _groq_rule(judged, key, post):
+    """The rule of 2026-11-04 (SP_D_HANDOFF.md section 101), on Groq's two as they answered: both agree, or one alone."""
+    groq = {m: judged[m] for m in MODELS if m in judged}
+    if not groq:
         return None
-    if len(judged) == 2:
-        out = agree(judged[MODELS[0]], judged[MODELS[1]])
+    if len(groq) == 2:
+        out = agree(groq[MODELS[0]], groq[MODELS[1]])
         lines = [en for side in ("strike", "deal") for _, en in out[side]]
         summed = _ask(post, key, MODELS[1], SUM_UP, "\n".join(f"- {en}" for en in lines), 600) if lines else None
         out["read"] = _read((summed or {}).get("read"), [h for side in ("strike", "deal") for h, _ in out[side]])
-        out["models"] = list(MODELS)
+        out["models"], out["rule"] = list(MODELS), "agree"
         return out
-    model, got = next(iter(judged.items()))
-    got["models"] = [model]
-    return got
+    model, got = next(iter(groq.items()))
+    return dict(got, models=[model], rule="single")
+
+
+def _voted(heads, judged, key, post):
+    stands, votes = vote(heads, judged)
+    groq = {m: judged[m] for m in MODELS if m in judged}       # gold is the two on Groq's, as ever
+    gold = (agree(groq[MODELS[0]], groq[MODELS[1]]) if len(groq) == 2 else next(iter(groq.values())))["gold"]
+    lines = [en for side in ("strike", "deal") for _, en in stands[side]]
+    summed = _ask(post, key, MODELS[1], SUM_UP, "\n".join(f"- {en}" for en in lines), 600) if lines else None
+    out = dict(stands, gold=gold)
+    out["read"] = _read((summed or {}).get("read"), [h for side in ("strike", "deal") for h, _ in stands[side]])
+    out["models"] = [m for m in MODELS + FREE_MODELS if m in judged]
+    out["rule"] = "vote"
+    out["votes"] = sorted([side, h, who] for (side, h), who in votes.items())      # plain lists: a record can hold it
+    print(f"LENS NEWS: rule vote, {len(judged)} judges answered; {_count(heads, votes)}")
+    return out
+
+
+def settle(heads, judged, key, post=None):
+    """What the judges' answers come to, or None. At least VOTE_MIN judges answered: the vote. Fewer: the rule of
+    2026-11-04 on Groq's two as it was (both agree, or one alone), whatever else answered. A vote that fails falls back to
+    that rule too. Never raises."""
+    post = post or requests.post
+    try:
+        if len(judged) >= VOTE_MIN:
+            return _voted(heads, judged, key, post)
+    except Exception as e:  # noqa: BLE001 -- the old rule stands in
+        print(f"LENS NEWS: the vote failed ({type(e).__name__}); the two judges' rule instead")
+    try:
+        out = _groq_rule(judged, key, post)
+    except Exception as e:  # noqa: BLE001
+        print(f"LENS NEWS: the judges' rule failed ({type(e).__name__})")
+        return None
+    if out is not None:
+        print(f"LENS NEWS: rule {out['rule']}, {len(judged)} judge{'s' if len(judged) != 1 else ''} answered")
+    return out
+
+
+def read(heads, key=None, post=None, free_key=None, sleep=time.sleep):
+    """The judges' validated picks for the headlines, with a sum-up of what stands, or None: no Groq key, no headlines,
+    nobody answering. Four judges when OpenRouter's key is set: Groq's Qwen and gpt-oss, and the free Muse and Nemotron; a
+    pick stands when at least three of them put it on the same side (see `settle`)."""
+    key = key or os.environ.get("GROQ_API_KEY")
+    if not key or not heads:
+        return None
+    if free_key is None and post is None:           # a caller with a post of its own says whom to ask
+        free_key = os.environ.get("OPENROUTER_API_KEY")
+    post = post or requests.post
+    judged = collect(heads, key, free_key, post, sleep)
+    return settle(heads, judged, key, post) if judged else None

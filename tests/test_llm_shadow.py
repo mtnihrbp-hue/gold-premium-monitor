@@ -8,7 +8,10 @@ import json
 import os
 import sys
 import tempfile
+import threading
+import time
 import unittest
+from collections import Counter
 from datetime import datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -114,14 +117,24 @@ class TheShadow(unittest.TestCase):
         self.assertEqual(free["strike"], [[POSTS[0], "Trump says a strike is on the table, nemotron"]])
         self.assertEqual(free["gold"], [[POSTS[2], "Gold rose today, muse"]])
         self.assertEqual((groq["read"], free["read"]), (READ["read"], READ["read"]))
-        self.assertEqual([c[2]["model"] for c in http.calls], [QWEN, GPTOSS, GPTOSS, MUSE, NEMOTRON, MUSE])
+        vote = line["pairs"]["vote"]                      # production's rule since 2026-12-16: all four agree on each
+        self.assertEqual((vote["rule"], vote["models"]), ("vote", [QWEN, GPTOSS, MUSE, NEMOTRON]))
+        self.assertEqual(vote["strike"], [[POSTS[0], "Trump says a strike is on the table, gptoss"]], "gpt-oss's line first")
+        self.assertEqual((vote["deal"], vote["gold"], vote["read"]),
+                         ([[POSTS[1], "Araghchi says talks go on, gptoss"]], groq["gold"], READ["read"]))
+        self.assertEqual(vote["votes"], [["deal", POSTS[1], [GPTOSS, QWEN, MUSE, NEMOTRON]],
+                                         ["strike", POSTS[0], [GPTOSS, QWEN, MUSE, NEMOTRON]]])
+        # the free ones run in threads beside Groq's two: the order is not fixed, the calls are
+        self.assertEqual(Counter(c[2]["model"] for c in http.calls),
+                         Counter({QWEN: 1, GPTOSS: 3, MUSE: 2, NEMOTRON: 1}), "the sum-ups: Groq's pair, the vote, Muse's")
 
     def test_the_groq_side_sends_exactly_what_production_sends(self):
         ours, theirs = Http(), Http()
         self.run_it(ours)
         news_lens.read(news_lens.day_headlines(NOW, fetch=fetch), key="groq-test", post=theirs)
-        groq = [c for c in ours.calls if c[0] == news_lens.URL]
-        self.assertEqual(groq, theirs.calls)
+        asked = lambda http: [c for c in http.calls if c[0] == news_lens.URL and c[2]["messages"][0]["content"] == news_lens.SYSTEM]
+        groq = asked(ours)
+        self.assertEqual((len(groq), groq), (2, asked(theirs)), "the two judges' requests, byte for byte")
         listing = groq[0][2]["messages"][1]["content"]
         for url, headers, body in ours.calls:
             if url == shadow.OPENROUTER:
@@ -144,6 +157,8 @@ class TheShadow(unittest.TestCase):
         self.assertEqual(line["pairs"]["free"]["models"], [NEMOTRON], "one judge alone stands, as in production")
         self.assertIsNone(line["pairs"]["free"]["sum_up"])
         self.assertTrue(line["judges"]["nemotron"]["answered"])
+        self.assertEqual((line["pairs"]["vote"]["rule"], line["pairs"]["vote"]["models"]), ("vote", [QWEN, GPTOSS, NEMOTRON]),
+                         "three answered: the vote stands")
 
     def test_a_503_that_clears_is_answered(self):
         http = Http(nemotron=[Answer(503, text="busy"), Answer(content=json.dumps(picks("nemotron")))])
@@ -169,7 +184,7 @@ class TheShadow(unittest.TestCase):
         self.assertEqual(shadow.run(self.dir.name, "workflow_run", now=NOW, post=down, fetch=fetch), 0)
         line, = self.lines()
         self.assertEqual({j["error"] for j in line["judges"].values()}, {"ConnectionError: no line"})
-        self.assertEqual(line["pairs"], {"groq": None, "free": None})
+        self.assertEqual(line["pairs"], {"groq": None, "free": None, "vote": None})
 
     def test_without_a_key_that_side_is_not_asked(self):
         del os.environ["OPENROUTER_API_KEY"]
@@ -177,6 +192,29 @@ class TheShadow(unittest.TestCase):
         self.run_it(http)
         self.assertFalse([c for c in http.calls if c[0] == shadow.OPENROUTER])
         self.assertEqual(self.lines()[0]["judges"]["muse"]["error"], "not asked: no key")
+
+    def test_a_free_model_not_back_in_time_is_recorded_as_not_answering_and_the_run_does_not_wait(self):
+        release, deadline = threading.Event(), news_lens.FREE_DEADLINE
+        news_lens.FREE_DEADLINE = 0.5
+        plain = Http()
+
+        def slow(url, **kwargs):
+            if kwargs["json"]["model"] == NEMOTRON:
+                release.wait(10)
+            return plain(url, **kwargs)
+
+        try:
+            started = time.monotonic()
+            self.assertEqual(shadow.run(self.dir.name, "workflow_run", now=NOW, post=slow, fetch=fetch), 0)
+            self.assertLess(time.monotonic() - started, 5, "the run did not wait for it")
+        finally:
+            news_lens.FREE_DEADLINE = deadline
+            release.set()
+        line, = self.lines()
+        late = line["judges"]["nemotron"]
+        self.assertEqual((late["answered"], late["error"], late["picks"]), (False, "not back in 0.5 s", None))
+        self.assertEqual([k for k, j in line["judges"].items() if j["answered"]], ["qwen", "gptoss", "muse"])
+        self.assertEqual((line["pairs"]["vote"]["rule"], len(line["pairs"]["vote"]["models"])), ("vote", 3))
 
     def test_one_line_a_night_and_a_manual_start_keeps_its_own_file(self):
         self.run_it(Http(), "workflow_dispatch")

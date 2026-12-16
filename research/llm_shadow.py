@@ -2,11 +2,12 @@
 production, four models read the same headlines and their answers are recorded. Nothing is sent to anyone, and no
 database is read or written.
 
-The headlines are production's fetch (news_lens.day_headlines, the last 24 hours), one listing for all four:
-- Groq's two, through news_lens.read itself, so that side is exactly production's: its requests, its retry, the two
-  picks combined and gpt-oss's sum-up;
-- two free models on OpenRouter, asked with the same prompt and checked by the same validate, combined by the same
-  agree (strike and deal in Nemotron's lines, gold in Muse's), summed up by Muse.
+The headlines are production's fetch (news_lens.day_headlines, the last 24 hours), one listing for all four. The four
+are asked as production asks them, by news_lens.collect (the free ones in threads, held to the same 150 seconds), and
+what they come to is news_lens.settle's, the same functions production runs:
+- groq: Groq's two alone by the rule of 2026-11-04 (both agree, or one alone), summed up by gpt-oss;
+- free: the two free models, combined by agree (strike and deal in Nemotron's lines, gold in Muse's), summed up by Muse;
+- vote: the four by production's rule since 2026-12-16 (a pick stands when at least three put it on the same side).
 
 One JSON line a run, in the folder given (the branch llm-shadow's data/): llm_shadow.jsonl for the night's run, at most
 one a Tehran date; llm_shadow_manual.jsonl for any other start, so a test never takes the night's slot.
@@ -30,16 +31,9 @@ from timeutil import local_date                    # noqa: E402
 
 NIGHTLY, MANUAL = "llm_shadow.jsonl", "llm_shadow_manual.jsonl"
 NIGHT_TRIGGER = "workflow_run"
-OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
-MUSE, NEMOTRON = "meta/muse-ember-1.1:free", "nvidia/nemotron-3.5-super-vl:free"
+OPENROUTER = news_lens.OPENROUTER
+MUSE, NEMOTRON = news_lens.FREE_MODELS
 NAMES = {news_lens.MODELS[0]: "qwen", news_lens.MODELS[1]: "gptoss", MUSE: "muse", NEMOTRON: "nemotron"}
-# The free models think before they answer, and the allowance covers both: at 2,000 they returned no text (130.5); at
-# 12,000 Nemotron still thought until the end on 70 headlines (the first run by hand, 2026-12-13). The thinking is capped
-# and the answer has room after it.
-TOKENS = 24000
-REASONING = {"max_tokens": 10000}
-TIMEOUT = 180
-RETRIES, WAIT = 2, 20            # a 429 or 503 from OpenRouter; Groq's retry is production's own
 RAW_LIMIT = 20000
 
 
@@ -61,101 +55,85 @@ def _answer(response):
 
 
 class Recorder:
-    """A `post` that keeps each call: its model, prompt, seconds, finish_reason, reply and error."""
+    """A `post` that keeps each call: its model, prompt, seconds, finish_reason, reply and error. Threads call it."""
 
     def __init__(self, post):
         self.post, self.calls = post, []
 
     def __call__(self, url, **kwargs):
         body = kwargs["json"]
-        call = {"model": body["model"], "system": body["messages"][0]["content"], "seconds": 0.0,
-                "finish_reason": None, "raw": "", "error": None}
+        call = {"model": body["model"], "system": body["messages"][0]["content"], "user": body["messages"][1]["content"],
+                "started": time.monotonic(), "seconds": None, "finish_reason": None, "raw": "", "error": None}
         self.calls.append(call)
-        started = time.monotonic()
         try:
             response = self.post(url, **kwargs)
         except Exception as e:  # noqa: BLE001 -- kept, then the caller's own handling
             call["error"] = f"{type(e).__name__}: {_clean(e)[:300]}"
             raise
         finally:
-            call["seconds"] = round(time.monotonic() - started, 1)
+            call["seconds"] = round(time.monotonic() - call["started"], 1)
         content, call["finish_reason"], call["error"] = _answer(response)
         call["raw"] = content[:RAW_LIMIT]
         return response
 
-    def of(self, model, system):
-        """The last call of that model with that prompt, its seconds over all its attempts; None when never asked."""
-        calls = [c for c in self.calls if c["model"] == model and c["system"] == system]
+    def of(self, model, system, user=None):
+        """The last call of that model with that prompt (and that content, when given), its seconds over all its
+        attempts; None when never asked. A call not back yet has no seconds and no error: it is told as it stands."""
+        calls = [c for c in list(self.calls) if c["model"] == model and c["system"] == system
+                 and (user is None or c["user"] == user)]
         if not calls:
             return None
-        return {"seconds": round(sum(c["seconds"] for c in calls), 1),
-                **{k: calls[-1][k] for k in ("finish_reason", "raw", "error")}}
+        last = dict(calls[-1])
+        return {"seconds": round(sum(c["seconds"] or 0.0 for c in calls), 1), "pending": last["seconds"] is None,
+                **{k: last[k] for k in ("finish_reason", "raw", "error")}}
 
 
-def _openrouter(post, key, model, system, content, sleep):
-    """The model's JSON reply, or None. A 429 or 503 is asked again twice, 20 seconds apart. Never raises."""
-    body = {"model": model, "temperature": 0, "max_tokens": TOKENS, "reasoning": REASONING,
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]}
-    for attempt in range(1 + RETRIES):
-        try:
-            response = post(OPENROUTER, headers={"Authorization": f"Bearer {key}"}, json=body, timeout=TIMEOUT)
-            if response.status_code in (429, 503) and attempt < RETRIES:
-                sleep(WAIT)
-                continue
-            text = _answer(response)[0]
-            return json.loads(text[text.index("{"): text.rindex("}") + 1])
-        except Exception as e:  # noqa: BLE001 -- the call is on record with why
-            print(f"SHADOW: {model} did not answer: {type(e).__name__}")
-            return None
-    return None
+def _judge(model, call, picks):
+    """One judge's record. `picks` are what production's validate keeps, None when the judge did not answer."""
+    call = call or {"seconds": 0.0, "pending": False, "finish_reason": None, "raw": "", "error": "not asked: no key"}
+    error = call["error"]
+    if picks is None and error is None:
+        error = (f"not back in {news_lens.FREE_DEADLINE} s" if call["pending"] or not call["raw"]
+                 else "the reply could not be read")
+    return {"model": model, "answered": picks is not None, "error": None if picks is not None else error,
+            "seconds": call["seconds"], "finish_reason": call["finish_reason"], "raw": call["raw"], "picks": picks}
 
 
-def _judge(model, call, heads, reply=None):
-    """One judge's record. `picks` are what production's validate keeps; answered when the reply could be read."""
-    call = call or {"seconds": 0.0, "finish_reason": None, "raw": "", "error": "not asked: no key"}
-    if reply is None and call["raw"]:
-        try:
-            reply = json.loads(call["raw"])
-        except ValueError:
-            reply = None
-    picks = news_lens.validate(reply, heads) if reply is not None else None
-    error = call["error"] or (None if picks is not None else "the reply could not be read")
-    return {"model": model, "answered": picks is not None, "error": error, "seconds": call["seconds"],
-            "finish_reason": call["finish_reason"], "raw": call["raw"], "picks": picks}
+def _sum_up(recorder, model, pair):
+    """The record of the call that summed up this pair's lines, or None when there was none."""
+    lines = [en for side in ("strike", "deal") for _, en in pair[side]]
+    return recorder.of(model, news_lens.SUM_UP, "\n".join(f"- {en}" for en in lines)) if lines else None
 
 
 def judge(heads, groq_key, openrouter_key, post=None, sleep=time.sleep):
-    """The four judges and the two pairs for one list of headlines."""
+    """The four judges and the three pairs for one list of headlines."""
     recorder = Recorder(post or requests.post)
     qwen, gptoss = news_lens.MODELS
-    groq = news_lens.read(heads, key=groq_key, post=recorder) if groq_key else None
-    judges = {NAMES[m]: _judge(m, recorder.of(m, news_lens.SYSTEM), heads) for m in (qwen, gptoss)}
+    judged = news_lens.collect(heads, groq_key, openrouter_key, recorder, sleep)
+    judges = {NAMES[m]: _judge(m, recorder.of(m, news_lens.SYSTEM), judged.get(m)) for m in (qwen, gptoss, MUSE, NEMOTRON)}
 
-    listing = "\n".join(f"{i}. {h}" for i, h in enumerate(heads, start=1))       # news_lens.read's own listing
-    free_judged = {}
-    for model in (MUSE, NEMOTRON):
-        reply = _openrouter(recorder, openrouter_key, model, news_lens.SYSTEM, listing, sleep) if openrouter_key else None
-        judges[NAMES[model]] = record = _judge(model, recorder.of(model, news_lens.SYSTEM), heads, reply)
-        if record["answered"]:
-            free_judged[model] = record["picks"]
+    groq = news_lens.settle(heads, {m: judged[m] for m in (qwen, gptoss) if m in judged}, groq_key, recorder) if groq_key else None
+    vote = news_lens.settle(heads, judged, groq_key, recorder) if groq_key and judged else None
 
     free = None
+    free_judged = {m: judged[m] for m in (MUSE, NEMOTRON) if m in judged}
     if len(free_judged) == 2:
         free = news_lens.agree(free_judged[MUSE], free_judged[NEMOTRON])
         lines = [en for side in ("strike", "deal") for _, en in free[side]]
-        summed = (_openrouter(recorder, openrouter_key, MUSE, news_lens.SUM_UP, "\n".join(f"- {en}" for en in lines), sleep)
-                  if lines else None)
+        summed = (news_lens.ask_free(recorder, openrouter_key, MUSE, news_lens.SUM_UP, "\n".join(f"- {en}" for en in lines),
+                                     sleep=sleep) if lines else None)
         picked = [h for side in ("strike", "deal") for h, _ in free[side]]
         free["read"] = news_lens._read((summed or {}).get("read") if isinstance(summed, dict) else None, picked)
         free["models"] = [MUSE, NEMOTRON]
     elif free_judged:
         model, got = next(iter(free_judged.items()))
         free = dict(got, models=[model])
-    if groq is not None:
-        groq = dict(groq, sum_up=recorder.of(gptoss, news_lens.SUM_UP))
-    if free is not None:
-        free = dict(free, sum_up=recorder.of(MUSE, news_lens.SUM_UP))
-    return judges, {"groq": groq, "free": free}
+    pairs = {"groq": groq, "free": free, "vote": vote}
+    sums = {"groq": gptoss, "free": MUSE, "vote": gptoss}
+    for name, pair in pairs.items():
+        if pair is not None:
+            pairs[name] = dict(pair, sum_up=_sum_up(recorder, sums[name], pair))
+    return judges, pairs
 
 
 def _recorded(path, date):
