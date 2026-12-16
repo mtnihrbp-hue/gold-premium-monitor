@@ -12728,3 +12728,23 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
   - "The rates are for the 21:00 close." is printed by `telegram_nightly._next`, frozen in the claims register for
     `three_day_chances`. Changing it needs R&D to re-verify the rates on a 21:15 basis first, and R&D is paused to next
     week (130.8). Taken to the owner.
+
+### 130.10 21:00 kept, 21:15 parked; the phone as the first reader of Iranian sources, to the next sprint (owner, 2026-12-16)
+
+- **The owner:** "we can see how the things roll, by keeping the 21:00 and park the 21:15 idea for now, but as a
+  solution if we faced any other burden". Two remedies are parked for that case: 21:15 (130.9, with its wording and
+  claim cost) and the phone's extra reads (`59e2008`).
+- **The owner's idea:** "the etfbaz, we can move it to phone, actually i say most of Iran readings should go to phone,
+  and the github server only acts as a secondary try if the phone failed".
+- **Measured** (Neon, read-only, 11-20 to 12-15):
+  - **The phone's uptime:** WallGold read OK in 1,389 of 1,560 quarter-hour slots between 06:00 and 21:00 Tehran
+    (89.0%). Outages seen: 2 h on 12-12, 45 min on 12-15. Every production run of the period succeeded.
+  - **WallGold, the discount's index, phone against production in the same minute** (384 pairs): median gap 0.004%,
+    90th percentile 0.039%, max 0.326%, none over 0.5%. The runner reads WallGold as the phone does.
+- **Taken to the next sprint, per source rather than for all** (the sprint's "best source per need", 129.17):
+  - The phone goes first where the runner is refused or served old copies: TSETMC, fipiran and Nobitex (already the
+    phone's); etfbaz (refused since 11-10, only `ETFBAZ_TEDPIX` read, tablokhani its fallback); and any CDN-served
+    platform whose runner copy goes stale (Goldika, Daric: measure how often).
+  - The runner stays first where it reads the same price, WallGold above all, with the phone as cross-check and backup.
+  - A phone-first reading needs a freshness rule, a fallback, and a sanity bound against the runner. The phone's
+    INSERT-only key would then feed what readers see.
