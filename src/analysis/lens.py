@@ -2,8 +2,8 @@
 alerts/telegram_lens.py only formats it.
 
 - **Now, against the last close:** 18K from the platforms at tgju's level (the price Direction shows), world gold
-  and the dollar as the run read them, Tether from tgju; each against tgju's close of the last trading day
-  before today; and 18K against its world price then and now.
+  and the dollar as the run read them, Tether as tgju's latest tick of the evening; each against tgju's close of the
+  last trading day before today; and 18K against its world price then and now.
 - **The event:** the ceasefire's odds from Polymarket, the two shown (the first date two days out or more, the
   last within two weeks) with their previous reading; the day's headlines picked and translated by the model.
 - **What followed before:** the case library's strikes and deals against any day.
@@ -46,32 +46,34 @@ def reference_from(reading, day, price_of, index_name):
             "index_gap": (index / reading["fair"] - 1) * 100 if index else None}
 
 
-def market_now(price, world, usd, candles, today, reference=None):
+def market_now(price, world, usd, candles, today, reference=None, tether_live=None):
     """Now against the reference: `reference` (reference_from: our own last reading of the day before), or, when it
     could not be read, tgju's last close before `today` (ISO), the header naming it. `candles` maps tgju's keys to
-    their daily rows; Tether is tgju's at both ends either way."""
+    their daily rows. Tether is tgju's at both ends either way: `tether_live`, its latest tick of this evening (rial),
+    against its daily close of the reference day, that very date. Tonight's daily candle is not out at 21:00, so its
+    latest close was yesterday's and was set against itself ("0.0%", 2026-12-12 to 12-15). With either end missing
+    there is no Tether (the message prints none); "the highest on record" is the tick against the closes before today."""
     ref = _on_or_before([c for c in candles.get("geram18") or () if c.get("date", "") < today], "9999")
     if reference is None and ref is None:
         return None
     day = reference["day"] if reference else ref["date"]
-    w0, u0, t0 = (_on_or_before(candles.get(k), day) for k in ("ons", "price_dollar_rl", "crypto-tether-irr"))
+    w0, u0 = (_on_or_before(candles.get(k), day) for k in ("ons", "price_dollar_rl"))
+    t0 = next((c for c in candles.get("crypto-tether-irr") or () if c.get("date") == day and c.get("close")), None)
     if reference:
         then = {"price": reference["price"], "world": reference["world"], "usd": reference["usd"]}
         fair_then = reference["fair"]
     else:
         then = {"price": ref["close"], "world": w0 and w0["close"], "usd": u0 and u0["close"]}
         fair_then = calculate_fair_price(w0["close"], u0["close"]) if w0 and u0 else None
-    tether = max((c for c in candles.get("crypto-tether-irr") or () if c.get("close")), key=lambda c: c["date"],
-                 default=None)
-    history = [c["close"] for c in candles.get("tether_history") or () if c.get("close") and tether
-               and c["date"] < tether["date"]]
+    tether = tether_live if tether_live and t0 else None
+    history = [c["close"] for c in candles.get("tether_history") or () if c.get("close") and c.get("date", "") < today]
     fair_now = calculate_fair_price(world, usd) if world and usd else None
     return {"ref_date": day, "ref_source": "reading" if reference else "tgju", "ref_at": reference["at"] if reference else None,
             "price": price, "world": world, "usd": usd,
-            "tether": tether["close"] if tether else None,
+            "tether": tether,
             "price_pct": pct(price, then["price"]), "world_pct": pct(world, then["world"]),
-            "usd_pct": pct(usd, then["usd"]), "tether_pct": pct(tether and tether["close"], t0 and t0["close"]),
-            "tether_record": bool(tether and history and tether["close"] > max(history)),
+            "usd_pct": pct(usd, then["usd"]), "tether_pct": pct(tether, t0 and t0["close"]),
+            "tether_record": bool(tether and history and tether > max(history)),
             "gap_now": pct(price, fair_now), "gap_then": pct(then["price"], fair_then)}
 
 
@@ -106,9 +108,10 @@ def read_flags(market, odds_shown, strikes):
 
 
 def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None, fetch_odds=None, news=None,
-               reference=None):
+               reference=None, fetch_tether=None):
     """Everything the lens prints, read now. The fetchers default to tgju, Polymarket, the channels and Groq.
-    `reference`: NOW's reference reading (reference_from); without it, tgju's last close."""
+    `reference`: NOW's reference reading (reference_from); without it, tgju's last close. `fetch_tether`: tonight's
+    Tether in rial, or None (tgju's latest tick, when it has a recent one)."""
     from analysis.direction import live_gold_price
     from timeutil import local_date, local_now
 
@@ -129,6 +132,16 @@ def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None,
                             print(f"LENS: tgju {key} not read: {type(e).__name__}")
                             break
             return out
+    if fetch_tether is None:
+        def fetch_tether():
+            from collector.tgju import fetch_live_tick
+            try:
+                tick = fetch_live_tick("crypto-tether-irr", now)
+            except Exception as e:  # noqa: BLE001 -- no Tether line tonight, never an old one
+                print(f"LENS: tgju's Tether tick not read: {type(e).__name__}")
+                return None
+            print("LENS: tgju's Tether tick " + (f"{tick['price']:,.0f} at {tick['at']:%H:%M}Z" if tick else "none recent"))
+            return tick["price"] if tick else None
     if fetch_odds is None:
         from collector.polymarket import ceasefire_odds as fetch_odds
     if news is None:
@@ -137,7 +150,8 @@ def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None,
         def news():
             heads = news_lens.day_headlines(now)
             return news_lens.read(heads), len(heads)
-    market = market_now(live_gold_price(markets), world, usd, fetch_candles(), today.isoformat(), reference)
+    market = market_now(live_gold_price(markets), world, usd, fetch_candles(), today.isoformat(), reference,
+                        fetch_tether())
     odds_shown, odds_state = odds_view(fetch_odds(now), previous_odds, today)
     picks, headlines = news()
     seed = case_library.load()

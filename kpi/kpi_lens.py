@@ -218,11 +218,14 @@ class LensKPI(unittest.TestCase):
         self.assertIsNone(cases.summary(made_up, "deal"))
 
     def test_07_now_is_read_against_tgjus_last_close_before_today(self):
-        m = lens.market_now(256_500_000.0, 3876.0, 2_740_000.0, candles(), "2026-10-31")
+        m = lens.market_now(256_500_000.0, 3876.0, 2_740_000.0, candles(), "2026-10-31", tether_live=2_740_000.0)
         self.assertEqual(m["ref_date"], "2026-10-29")
         self.assertAlmostEqual(m["price_pct"], (256.5 / 262.235 - 1) * 100, places=6)
         self.assertAlmostEqual(m["world_pct"], (3876.0 / 4025.06 - 1) * 100, places=6)
-        self.assertTrue(m["tether_record"])
+        self.assertTrue(m["tether_record"], "the live tick is above every close before today")
+        self.assertAlmostEqual(m["tether_pct"], (2_740_000.0 / 2_712_620.0 - 1) * 100, places=6, msg="against the 10-29 close")
+        self.assertIsNone(lens.market_now(256_500_000.0, 3876.0, 2_740_000.0, candles(), "2026-10-31")["tether"],
+                          "no live tick: no Tether, never the last close as tonight's (2026-12-16)")
         self.assertLess(m["gap_then"], 0)
         self.assertIsNone(lens.market_now(1.0, 1.0, 1.0, {"geram18": []}, "2026-10-31"))
 
@@ -308,7 +311,7 @@ class LensKPI(unittest.TestCase):
         sent, real_view, real_send = [], al.build_view, tl.send_lens
         got = {}
 
-        def fake_view(markets, world, usd, now, previous_odds=None):
+        def fake_view(markets, world, usd, now, previous_odds=None, **more):
             got["usd"] = usd
             return {**view(), "odds_state": {"2026-11-08": 0.71}}
         try:

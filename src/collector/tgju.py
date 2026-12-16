@@ -111,6 +111,46 @@ def fetch_daily_candles(instrument, rows=5, start=0, order="desc"):
     return candles
 
 
+# tgju's table of today's ticks, the one the phone saves each night (iran_node/node.py): a row is the price and the
+# Tehran time of the tick, newest first. The daily candle of the day is not out until the day has ended, so this is the
+# only live tgju figure at 21:00.
+TICKS_API = "https://api.tgju.org/v1/market/indicator/today-table-data/{instrument}"
+TICK_MAX_AGE_MINUTES = 60          # a tick older than this is not tonight's price
+
+
+def parse_tick(payload, now):
+    """The latest tick of tgju's table of today as {"price", "at" (naive UTC)}, or None: no tick, one from the
+    day before (its time of day is still ahead of `now`'s), or one older than TICK_MAX_AGE_MINUTES. Never a stale
+    price passed off as live."""
+    from datetime import timedelta
+    from timeutil import to_tehran, to_utc
+
+    local = to_tehran(now)
+    best = None
+    for row in payload.get("data") or []:
+        try:
+            hours, minutes, seconds = (int(x) for x in _text(row[1]).split(":"))
+            price = _number(row[0])
+        except (IndexError, ValueError, TypeError):
+            continue
+        at = local.replace(hour=hours, minute=minutes, second=seconds, microsecond=0)
+        if best is None or at > best[0]:
+            best = (at, price)
+    if best is None or best[0] > local + timedelta(minutes=2) or local - best[0] > timedelta(minutes=TICK_MAX_AGE_MINUTES):
+        return None
+    return {"price": best[1], "at": to_utc(best[0])}
+
+
+def fetch_live_tick(instrument, now=None):
+    """The latest tick of today for one tgju instrument (parse_tick), or None. Raises on a failed read."""
+    from datetime import datetime
+
+    response = requests.get(TICKS_API.format(instrument=instrument), params={"_": str(time.time_ns())},     # as the candles: no cached copy
+                            headers=HEADERS, timeout=REQUEST_TIMEOUT)
+    response.raise_for_status()
+    return parse_tick(response.json(), now or datetime.utcnow())
+
+
 def collect_daily_candles(rows=5):
     """{instrument: {"status": "OK", "candles": [...]}} or {"status": "ERROR: ..."}.
 
