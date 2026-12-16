@@ -12632,3 +12632,99 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
   - **The third run by hand** (49076187380, 70 headlines): all four judges answered. Qwen took 1.5 s, gpt-oss 1.5 s,
     Muse 49.9 s, Nemotron 116.4 s. The second run (49075696562), before the cap, had Groq's pair keeping 1 strike
     and 0 deals after `agree`, and Muse alone 3 strikes and 1 deal.
+
+### 130.7 NIGHT's quality, 12-12 to 12-15: three defects found, three fixes (owner, 2026-12-16)
+
+- **The owner:** "my xp of the last these is that the quality of night msgs have decreased significantly". On the
+  three fixes below: "go ahead".
+- **Read:** `nightly_messages` 12-11 to 12-15 (text only), the `llm-shadow` lines of 12-13 to 12-15, the phone's
+  TSETMC rows, and the 12-15 chart.
+- **1. THE EVENT empty in wartime.** Production printed one headline on 12-12, then "No headline of 70 pointed either
+  way" on 12-13 and 12-14. The two-judge agreement (owner, 11-04; 101) let gpt-oss veto:
+  - **12-13:** "Helicopters deployed to evacuate crew from targeted vessel in Strait of Hormuz" (strike) and "Axios:
+    Saudi defense minister urged Trump to de-escalate" (deal) were each picked by Qwen, Muse and Nemotron. gpt-oss
+    picked neither.
+  - **12-14:** "Iran claims strike on US drone command center at Ali Al Salem base in Kuwait" was picked by Qwen, Muse
+    and Nemotron. gpt-oss returned no strike and no deal pick.
+  - **Replaced by:** a pick stands when at least 3 of the four models put it on the same side. With fewer than 3
+    answers, the 11-04 rule applies. On the three recorded nights, the vote keeps 2, 1 and 3 strike-or-deal
+    headlines, all of them plain.
+- **2. Tether wrong every night.** NOW printed yesterday's close as tonight's, with "0.0%": 294,892, 293,280, 293,649
+  and 290,190, each "0.0%". `lens.market_now` took tgju's latest daily candle, and at 21:00 that is yesterday's, so it
+  was compared with itself. It was already so on 12-11.
+  - **Replaced by:** the live 21:00 reading production already takes (etfbaz), against the same source's reading for
+    the reference day. No line when either end is missing.
+- **3. GOLD FUNDS stale on 12-15.** The phone reads TSETMC at 21:00, the same minute NIGHT is built. On 12-13 and
+  12-14 the rows reached Neon within about a minute. On 12-15 they arrived at 17:45 UTC, after NIGHT (17:32), which
+  therefore repeated Monday's figures.
+  - **Measured before building** (`iran_node_readings`, 11-21 to 12-15): the phone asks TSETMC hourly for closed
+    days not yet saved. Its 21:00 read was the first to find the day on 13 of 19 days, 20:00 on one, and 22:00 or
+    later on the rest. So TSETMC publishes mostly between 20:00 and 21:00, and a single read at 20:30 would miss
+    most days.
+  - **12-15's own cause was the phone, not the timing.** Its 20:30, 20:45 and 21:00 rows for every source (Daric,
+    WallGold, Milli) all reached Neon together at 21:15: it was offline about 45 minutes.
+  - **Replaced by** (the main session, within the owner's fix 3): from 19:00 to 23:59 Tehran the phone asks at every
+    quarter-hour run until each fund's day is saved, so a record published by 20:45 reaches Neon before NIGHT.
+    Hourly otherwise. On 12-12 to 12-14 the race had been won by about a minute.
+- **Not changed (the owner's decisions):**
+  - the flat "60% to close higher" every night (115);
+  - "Too early to call this week ... last week 1.52 times" repeated Saturday to Tuesday (I suggested Saturday only;
+    not decided);
+  - chart B's worded lines and the crowded labels.
+- **Not measured:** whether 70 headlines cover the whole day in wartime. A fetch made the next morning cannot
+  rebuild the 21:00 listing, because the channels are paged back from the time of the fetch.
+- These are production changes inside the observation period (130), and fix 1 replaces a decision in force and comes
+  before the shadow's week. All three are the owner's call of today.
+
+### 130.8 Al Jazeera's channel as a fifth source; the R&D fill paused to next week (owner, 2026-12-16)
+
+- **The owner:** "im adding one another source : t.me/Ajanews ... this is arabic, and needs to either read in arabic and
+  translate or whatever it takes, but for the west of asia, this is a brilliant news agency to cover". Also: "keep
+  that for the next week, our focus will be on the fix which engineering is delivering", about R&D's Telegram fill.
+  The fill stays stopped (STOP flag, cursor 82692, 2019-04-10).
+- **The channel, read at 08:58 Tehran via Psiphon:** "قناة الجزيرة", "the official account of Al Jazeera on
+  Telegram", 1.28M subscribers. Its first page held 20 posts from 23:02 to 05:28 UTC, about three an hour overnight.
+- **What it needs** (not built; after tonight's fixes, so they are not put at risk):
+  - The judges' prompt says "Iranian news channels (Persian)", and its translation examples are Persian. It needs to
+    say Persian or Arabic; the models read both.
+  - The listing is the four channels' 70 newest headlines (`MAX_HEADLINES`). A busy fifth channel would take much of
+    the 70 and shorten the hours they cover. It needs a share per channel, or a larger cap, measured before it is set.
+  - Order: the shadow first, for two nights (what it adds, what it crowds out, the vote's picks), then production
+    with the owner's yes.
+- **Found while fixing Tether (Neon, read-only):** etfbaz's landing has refused GitHub's runner since about 11-10. All
+  six `ETFBAZ_` rows in `market_daily_candles` stop on 11-09, 34 each from 10-05. Every 21:00 run logs "ROOM inputs:
+  nothing new today; unavailable: landing: HTTPError", and from Iran the landing still answers.
+  - Production reads only `ETFBAZ_TEDPIX`, with tablokhani as its fallback (`main.py` 1054). The outage has cost
+    nothing a reader sees, but it ran 37 days unnoticed.
+  - So fix 2 takes tonight's Tether from tgju, the reference's own source, or prints no line.
+
+### 130.9 Merged: the vote and the live Tether; the phone's change parked; 21:15 audited (2026-12-16)
+
+- **v1.64safe → `fe25eb3`** (main before), pushed first.
+- **Merged:** Engineering's `17bdb4a` (fix 1, the vote) and `3e06cc2` (fix 2, Tether), by fast-forward.
+  - KPI 32/32 (coherence 102/102: test_106, the shadow and production share the vote's functions; test_107,
+    `OPENROUTER_API_KEY` sits only in the step that runs `main.py`).
+  - Unit 28/28: `test_news_vote` 14, `test_night_tether` 11, `test_llm_shadow` 10. Engineering's run lost
+    `test_pre_sp_c4` to a live-network error; it passed alone, then in the full run.
+  - compileall OK.
+- **The vote as built:**
+  - Muse and Nemotron are asked in threads with a 150 s deadline from the start; Groq's two are asked in turn, as
+    before.
+  - Fewer than 3 answers, or no OpenRouter key: the 11-04 rule.
+  - Gold picks and the sum-up are unchanged.
+  - The log says "LENS NEWS: rule vote, N judges answered" with the vote counts.
+  - The shadow records the same vote as a third pair.
+- **Tether as built:** tgju's last tick of the evening (`today-table-data`, the table the phone saves) against tgju's
+  close of the reference day. No line when the tick is older than 60 minutes or the close is missing.
+  - From the runner's side the endpoint answered 200 at 09:30 with no ticks yet; tonight's log is the first proof.
+  - On the four recorded nights the changes would have been −0.72, +0.69, −0.73 and +0.32%, where 0.0% was printed.
+- **Fix 3 parked** (`59e2008` on `sp-de-eng-night3-flow-parked`, not merged): the owner proposed moving NIGHT to
+  21:15, which makes the phone's extra reads unnecessary (its 21:00 read lands by about 21:01).
+- **The 21:15 audit** (Engineering, read-only): nothing in code breaks.
+  - The hour gates are `hour >= 21`; the settled-day cut is 20:30 UTC; llm-shadow's 'T17:' still matches 17:45, with
+    14 minutes of queue slack instead of 29.
+  - The cost is wording. Locked lines name 21:00: NIGHT's "Only the 21:00 report is recorded and scored" and "The
+    rates are for the 21:00 close.", the PAPER headers' "21:00", and SERVICE's "the 21:00 chart".
+  - "The rates are for the 21:00 close." is printed by `telegram_nightly._next`, frozen in the claims register for
+    `three_day_chances`. Changing it needs R&D to re-verify the rates on a 21:15 basis first, and R&D is paused to next
+    week (130.8). Taken to the owner.
