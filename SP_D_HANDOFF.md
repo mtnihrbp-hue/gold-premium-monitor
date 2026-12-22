@@ -12783,3 +12783,28 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
   - A, the cron window: an audit plus the changes it forces, working under both schedules.
   - B, the phone as fallback for tgju's Tether and etfbaz.
   - C, the funds follow-up as a preview first, then the AI review, then the owner.
+
+### 130.12 Merged: the detour's A and B; C's wording to the owner (2026-12-22)
+
+- **v1.65safe → `72a4e1e`** (main before), pushed first. Merged by fast-forward:
+  - `d4e8dec`: A, the forward test's trigger at T02: or T03:;
+  - `80daa68`: B, the node-only commit; the phone reads the fallbacks only 20:00-21:59, about 56 rows a day;
+  - `ce3cdc6`: B, production's fallback;
+  - `c4ae634`: the KPI stub.
+- **Tests:** KPI 32/32, unit 30/30, compileall OK. `80daa68` is also cherry-picked onto `sp-d-iran-node` for the
+  phone.
+- **A's audit:** nothing else breaks.
+  - An outage first seen at 07:00 is announced at 10:00.
+  - The 07:00 snapshot's +1h is unresolved.
+  - The 10:00 run's move label abstains.
+  - `MAX_EPISODE_GAP_HOURS` stays 3.0; it feeds only the parked push.
+  - R&D's look at the pool's new hour mix goes to SP-E.
+- **B's finding:** etfbaz's landing has no USDT item at present, from Iran either. The phone cannot fill that one,
+  and NIGHT's Tether is tgju's.
+- **C's wording, after the AI review** (`probe-lens`: Nemotron 3 Ultra in place of the withdrawn Muse, Nemotron
+  3.5 Super, gpt-oss; all three found "The funds follow" vague and the morning line silent on what it
+  carries):
+  - NIGHT: "Sunday's session is not published yet; its figures follow in a short message tomorrow morning."
+  - The morning message: "Sunday's session is included here: it was not published when last night's report went
+    out."
+  - Held for the owner.

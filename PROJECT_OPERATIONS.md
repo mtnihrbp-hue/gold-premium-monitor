@@ -531,7 +531,7 @@ Run it at the start of a working session, and after any merge. Report every time
 Tehran time. Read-only throughout: no query below writes.
 
 1. **Runs.** `gh run list -R mtnihrbp-hue/gold-premium-monitor --limit 60` since the last
-   check: one ANALYZE per hour 06:00-21:00 Tehran, each `success`, normally 5-10 minutes;
+   check: one ANALYZE per hour 07:00, then 10:00-21:00 (from the owner's cron change of 2026-12-22; 06:00-21:00 before) Tehran, each `success`, normally 5-10 minutes;
    the owner's UPDATE / DIRECTION / REPORT dispatches in between. A missing hour is
    cron-job.org; a failure or a 20-minute kill follows "When a run is cancelled" above.
    Every run's branch is `main`: that verifies cron-job.org (ANALYZE) and the worker
@@ -793,3 +793,13 @@ judged      after about a week, on criteria fixed before the first night (SP_D_H
 
 The free models allow 50 requests a day on OpenRouter, shared with the review of message lines (130.5); a night uses
 about three.
+
+
+## 22. The phone as fallback; the cron window (2026-12-22)
+
+- **The window:** one ANALYZE run at 07:00 Tehran (03:30 UTC), then hourly 10:00-21:00 (06:30-17:30 UTC): 13 runs.
+  `forward-test.yml` starts after a run at T02: or T03:, so it works under both windows (`SP_D_HANDOFF.md`
+  130.11-130.12).
+- **The phone's fallbacks:** from 20:00 to 21:59 Tehran its 15-minute run also saves `tgju_live` (tgju's latest
+  Tether tick) and `etfbaz` (the landing's items). Production uses them only when its own read fails, within 60
+  minutes and 10% of the last known value, and logs the source (`analysis/phone_fallback.py`).
