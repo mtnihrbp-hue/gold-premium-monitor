@@ -12808,3 +12808,13 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
   - The morning message: "Sunday's session is included here: it was not published when last night's report went
     out."
   - Held for the owner.
+- **2026-12-22 evening:**
+  - **The owner:** the cron-job.org window is changed (a clone at 07:00 plus the hourly job at 10:00-21:00), the
+    phone pulled `6341098`, and the two lines of C were "approved, go ahead and wire".
+  - **The phone's `--test`:** etfbaz read 5 items, and TSETMC's Monday session (20261221) arrived. `tgju_live`
+    failed with "500 Server Error". Checked from the workstation at 18:23 UTC: tgju's
+    `today-table-data/crypto-tether-irr` answers 500 from Iran direct and via Psiphon. Its dollar table and the
+    Tether `summary-table-data` answer 200, but the summary's newest row is yesterday's. So tgju's live Tether is
+    broken at tgju for everyone, and the fallback cannot help. NIGHT prints no Tether line until it returns. A
+    second live Tether source (Nobitex through the phone before 23:30, or another tgju endpoint) goes to SP-E's
+    source map.
