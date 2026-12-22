@@ -27,6 +27,9 @@ international link loses nothing.
     python node.py --extra   Nobitex's Tether, the cross-check of Ayyareh, Invi and Milli and fipiran's gold funds
                              (its own cron line, at :07, :22, :37 and :52); the next 15-minute run sends them
     python node.py --extra --test   read all of it now and print it; save and send nothing
+
+From 20:00 to 21:59 Tehran every 15-minute run also reads tgju's latest Tether tick and etfbaz's landing items,
+production's fallbacks (130.11).
 """
 
 import gzip
@@ -468,6 +471,79 @@ def run_extra(testing, now=None):
     return 0
 
 
+# Production's fallbacks (owner, 2026-12-22: "tgju and etfbaz go on the phone as a fallback"; SP_D_HANDOFF.md 130.11). Both
+# are read in each 15-minute run from 20:00 to 21:59 Tehran, each in isolation, and kept in Neon where production reads them only when its own
+# read from GitHub's runner fails: tgju refused the runner on 12-20 and 12-21, etfbaz has since 11-10.
+#
+# 1. tgju's latest Tether tick (source "tgju_live", instrument crypto-tether-irr): `value` is its price in rial and `detail`
+#    the tick's own time, UTC, so production can tell a live price from an old one. No tick today (the early hours) is no row.
+# 2. etfbaz's landing items (source "etfbaz"), one row per item under production's own instrument names (ETFBAZ_USDT_IRR,
+#    ETFBAZ_USD_IRR, ETFBAZ_MELTED_GOLD, ETFBAZ_GOLD_18K, ETFBAZ_XAU_USD, ETFBAZ_TEDPIX), read with production's parser.
+LIVE_SOURCE, LIVE_INSTRUMENT = "tgju_live", "crypto-tether-irr"
+TICK_FUTURE_MINUTES = 2        # a tick whose time of day is later than this ahead of now is yesterday's
+# Only the 21:00 run of production uses them, so they are read from 20:00 to 21:59 Tehran: 8 runs a day, not 96 (the
+# master, 2026-12-22). Production takes a tick or an item at most 60 minutes old.
+FALLBACK_FROM, FALLBACK_TO = 20 * 60, 21 * 60 + 59     # minutes of the Tehran day
+
+
+def fallback_due(now=None):
+    """Whether this run reads the two fallbacks: Tehran time from 20:00 to 21:59."""
+    now = now or datetime.now(timezone.utc)
+    tehran = now + timedelta(hours=3, minutes=30)
+    return FALLBACK_FROM <= tehran.hour * 60 + tehran.minute <= FALLBACK_TO
+
+
+def latest_tick(data, tehran):
+    """tgju's newest tick of the day as (price, its time as naive UTC), from the table's rows (price cell, "HH:MM:SS" Tehran
+    time), or None: no row, or one whose time is still ahead of `tehran` (naive Tehran time), so it is the day before's."""
+    best = None
+    for row in data:
+        try:
+            hours, minutes, seconds = (int(x) for x in re.sub(r"<[^>]+>", "", str(row[1])).strip().split(":"))
+            price = _price(row[0])
+        except (IndexError, ValueError, TypeError):
+            continue
+        at = tehran.replace(hour=hours, minute=minutes, second=seconds, microsecond=0)
+        if best is None or at > best[0]:
+            best = (at, price)
+    if best is None or best[0] > tehran + timedelta(minutes=TICK_FUTURE_MINUTES):
+        return None
+    return best[1], best[0] - timedelta(hours=3, minutes=30)
+
+
+def read_tgju_live(now=None):
+    """The Tether tick as one row, or [] when tgju has none today. A failed read is one ERROR row saying why."""
+    now = now or datetime.now(timezone.utc)
+    tehran = (now + timedelta(hours=3, minutes=30)).replace(tzinfo=None)
+    row = _reading(LIVE_SOURCE, LIVE_INSTRUMENT)
+    try:
+        got = latest_tick(_tgju(TGJU_TICKS.format(LIVE_INSTRUMENT) + f"?_={now.timestamp()}"), tehran)
+    except Exception as e:  # noqa: BLE001 -- an error is a reading too
+        row["detail"] = f"{type(e).__name__}: {e}"[:300]
+        return [row]
+    if got is None:
+        return []
+    row.update(value=float(got[0]), status="OK", detail=got[1].isoformat(timespec="seconds"))
+    return [row]
+
+
+def read_etfbaz():
+    """etfbaz's landing items, one row each under production's names; a failed read is one ERROR row saying why."""
+    got = _collector("etfbaz", "collect")()
+    rows = []
+    for name, price in got.items():
+        if name == "errors":
+            continue
+        row = _reading("etfbaz", name)
+        row.update(value=float(price), status="OK")
+        rows.append(row)
+    if not rows:
+        row = _reading("etfbaz", "LANDING")
+        row["detail"] = ("; ".join(got.get("errors") or ()) or "no item read")[:300]
+        rows.append(row)
+    return rows
+
+
 class RowRefused(RuntimeError):
     """Neon refused this row for its content; the next rows can still go."""
 
@@ -646,8 +722,17 @@ def main(argv):
     except Exception as e:  # noqa: BLE001 -- the research read must never cost Daric's reading
         live = []
         log(f"tsetmc live failed: {type(e).__name__}")
-    readings = [dict(row, node=node, observed_at=now) for row in [read_daric(), read_wallgold(), read_goldika()] + flows + live]
-    summary = "; ".join(describe(row) for row in readings if row["source"] not in ("tsetmc", "tsetmc_live"))
+    fallbacks = []
+    for label, reader in (("tgju live", read_tgju_live), ("etfbaz", read_etfbaz)) if testing or fallback_due() else ():
+        try:
+            fallbacks += reader()
+        except Exception as e:  # noqa: BLE001 -- a fallback's read must never cost Daric's reading
+            log(f"{label} failed: {type(e).__name__}")
+    readings = [dict(row, node=node, observed_at=now)
+                for row in [read_daric(), read_wallgold(), read_goldika()] + flows + live + fallbacks]
+    summary = "; ".join(describe(row) for row in readings if row["source"] not in ("tsetmc", "tsetmc_live", "etfbaz"))
+    summary += "".join(f"; etfbaz {row['instrument'][7:]} {row['value']:,.0f}" if row["status"] == "OK" else
+                       f"; etfbaz ERROR {row['detail']}" for row in readings if row["source"] == "etfbaz")
     if flows:
         summary += f"; tsetmc {len(flows)} fund-days ({', '.join(sorted({r['detail'] for r in flows}))})"
     if live:
