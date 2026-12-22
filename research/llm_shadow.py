@@ -3,7 +3,7 @@ production, five models read the same headlines and their answers are recorded. 
 database is read or written.
 
 The headlines are production's fetch (news_lens.day_headlines, the last 24 hours), one listing for all five. The five
-are asked as production asks them, by news_lens.collect (the free ones in threads, held to the same 150 seconds), and
+are asked as production asks them, by news_lens.collect (the free ones in threads, held to the same 240 seconds), and
 what they come to is news_lens.settle's, the same functions production runs:
 - groq: Groq's two alone by the rule of 2026-11-04 (both agree, or one alone), summed up by gpt-oss;
 - free: production's two free models (Nemotron 3 Ultra and 3.5 Super since 2026-12-22, Muse's free variant having gone),
@@ -126,7 +126,7 @@ def _sum_up(recorder, model, pair):
 
 
 def judge(heads, groq_key, openrouter_key, post=None, sleep=time.sleep, system=None, deadline=None):
-    """The four judges and the three pairs for one list of headlines: production's prompt and its 150 seconds unless the
+    """The four judges and the three pairs for one list of headlines: production's prompt and its 240 seconds unless the
     extended run says another. A judge that is gone (Muse's free variant, 404 since 2026-12-16) is only absent: its error is
     recorded. GLM is asked and recorded with the rest and kept out of every pair."""
     recorder = Recorder(post or requests.post)

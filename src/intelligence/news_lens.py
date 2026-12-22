@@ -45,7 +45,14 @@ OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
 FREE_MODELS = ("nvidia/nemotron-3-ultra-550b-a55b:free", "nvidia/nemotron-3.5-super-vl:free")
 FREE_TOKENS = 24000
 FREE_REASONING = {"max_tokens": 10000}
-FREE_DEADLINE = 150
+# The call's options a free model is given beyond the shared ones (temperature 0, FREE_TOKENS): its reasoning cap, unless the
+# table says another. Nemotron 3 Ultra's provider (Nvidia) rejects the cap, which OpenRouter maps to `reasoning_budget`
+# (HTTP 400 "Unsupported parameter(s)", the first live run of 2026-12-22): it is asked without a `reasoning` field, as it was
+# when it answered on 2026-12-13. The shadow asks through ask_free too, so the same table serves it.
+FREE_OPTIONS = {"nvidia/nemotron-3-ultra-550b-a55b:free": {}}
+FREE_DEFAULT_OPTIONS = {"reasoning": FREE_REASONING}
+# 240 seconds since 2026-12-22 (was 150): Nemotron 3.5 Super has taken 95-180 s, and NIGHT can go out a few minutes later.
+FREE_DEADLINE = 240
 FREE_RETRIES, FREE_WAIT = 2, 20         # a 429 or 503: asked again twice, 20 seconds apart, inside the deadline
 VOTE_MIN = 3
 # whose English line a kept pick carries: the first that picked it. gpt-oss, Qwen, Nemotron 3 Ultra, Nemotron 3.5 Super:
@@ -217,7 +224,7 @@ def parse_reply(text):
 def ask_free(post, key, model, system, content, until=None, sleep=time.sleep):
     """A free OpenRouter model's JSON reply, or None. A 429 or 503 is asked again twice, 20 seconds apart, and never past
     `until` (a time.monotonic() value): a call that cannot finish by then is not made. Never raises."""
-    body = {"model": model, "temperature": 0, "max_tokens": FREE_TOKENS, "reasoning": FREE_REASONING,
+    body = {"model": model, "temperature": 0, "max_tokens": FREE_TOKENS, **FREE_OPTIONS.get(model, FREE_DEFAULT_OPTIONS),
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]}
     for attempt in range(1 + FREE_RETRIES):
         try:

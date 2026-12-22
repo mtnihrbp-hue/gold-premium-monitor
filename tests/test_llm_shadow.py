@@ -142,8 +142,9 @@ class TheShadow(unittest.TestCase):
         listing = groq[0][2]["messages"][1]["content"]
         for url, headers, body in ours.calls:
             if url == shadow.OPENROUTER:
-                self.assertEqual((headers["Authorization"], body["max_tokens"], body["reasoning"]),
-                                 ("Bearer router-test", 24000, {"max_tokens": 10000}))   # thinking capped (130.6)
+                self.assertEqual((headers["Authorization"], body["max_tokens"], body.get("reasoning")),
+                                 ("Bearer router-test", 24000,                           # thinking capped (130.6), not Ultra's
+                                  None if body["model"] == ULTRA else {"max_tokens": 10000}))
                 if body["messages"][0]["content"] == news_lens.SYSTEM:
                     self.assertEqual(body["messages"][1]["content"], listing, "one listing for all five")
 

@@ -229,12 +229,32 @@ class TheVote(unittest.TestCase):
             self.assertEqual(body["messages"][1]["content"], listing, "one listing, nothing else: never a price")
             self.assertEqual(body["temperature"], 0)
             if model in news_lens.FREE_MODELS:
-                self.assertEqual((url, headers["Authorization"], body["max_tokens"], body["reasoning"]),
-                                 (news_lens.OPENROUTER, "Bearer o", 24000, {"max_tokens": 10000}))
+                self.assertEqual((url, headers["Authorization"], body["max_tokens"]), (news_lens.OPENROUTER, "Bearer o", 24000))
+                if model == ULTRA:
+                    self.assertNotIn("reasoning", body, "Nemotron 3 Ultra's provider rejects the cap (HTTP 400 on 2026-12-22)")
+                else:
+                    self.assertEqual(body["reasoning"], {"max_tokens": 10000})
                 self.assertNotIn("response_format", body)
             else:
                 self.assertEqual((url, headers["Authorization"]), (news_lens.URL, "Bearer g"))
         self.assertEqual(out["gold"], [(SHORT[4], "line five")], "Qwen's, and gpt-oss's: as before")
+
+    def test_ultra_is_asked_without_a_reasoning_field_and_the_free_deadline_is_240(self):
+        self.assertEqual(news_lens.FREE_DEADLINE, 240)
+        self.assertEqual(news_lens.FREE_OPTIONS, {ULTRA: {}})
+        bodies = {}
+
+        def post(url, **kwargs):
+            bodies[kwargs["json"]["model"]] = kwargs["json"]
+            return Reply(200, text=json.dumps({"choices": [{"message": {"content": json.dumps(
+                {"strike": [], "deal": [], "gold": []})}}]}))
+        for model in (ULTRA, NEMOTRON, "z-ai/glm-5.3:free"):
+            news_lens.ask_free(post, "o", model, news_lens.SYSTEM, "1. a headline")
+        self.assertEqual(set(bodies[ULTRA]), {"model", "temperature", "max_tokens", "messages"})
+        self.assertEqual((bodies[ULTRA]["temperature"], bodies[ULTRA]["max_tokens"]), (0, 24000))
+        for other in (NEMOTRON, "z-ai/glm-5.3:free"):
+            self.assertEqual(bodies[other]["reasoning"], {"max_tokens": 10000}, other)
+            self.assertEqual((bodies[other]["temperature"], bodies[other]["max_tokens"]), (0, 24000))
 
     def test_without_the_free_key_only_groq_is_asked_and_the_old_rule_stands(self):
         world = World({"qwen": reply([1], [3]), "gptoss": reply([1], [3])})

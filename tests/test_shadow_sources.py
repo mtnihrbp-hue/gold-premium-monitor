@@ -285,10 +285,10 @@ class TheNight(unittest.TestCase):
         self.assertTrue(all(len(c["user"].splitlines()) == 5 for c in wider_calls), "the extended listing has the new sources")
         self.assertEqual(sorted({c["model"] for c in wider_calls}), sorted({c["model"] for c in baseline_calls}))
 
-    def test_the_free_models_wait_150_seconds_in_the_baseline_and_300_in_the_extended_run(self):
+    def test_the_free_models_wait_240_seconds_in_the_baseline_and_300_in_the_extended_run(self):
         self.night()
-        self.assertEqual([c["deadline"] for c in self.collected], [150, 300])
-        self.assertEqual(news_lens.FREE_DEADLINE, 150)
+        self.assertEqual([c["deadline"] for c in self.collected], [240, 300])
+        self.assertEqual(news_lens.FREE_DEADLINE, 240)
         self.assertEqual(shadow.EXTENDED_DEADLINE, 300)
 
     def test_the_judges_see_a_plain_numbered_listing_and_the_record_tags_the_sources(self):
@@ -365,7 +365,7 @@ class TheNight(unittest.TestCase):
         glm_calls = [c for c in fake.calls if c["model"] == shadow.GLM]
         self.assertEqual([c["system"] for c in glm_calls], [news_lens.SYSTEM, shadow.EXTENDED_SYSTEM])
         self.assertEqual(self.collected[0]["extra"], (shadow.GLM,))
-        self.assertEqual([(c["deadline"], c["extra"]) for c in self.collected], [(150, (shadow.GLM,)), (300, (shadow.GLM,))])
+        self.assertEqual([(c["deadline"], c["extra"]) for c in self.collected], [(240, (shadow.GLM,)), (300, (shadow.GLM,))])
         self.assertEqual([n for n, j in line["extended"]["judges"].items()],
                          ["qwen", "gptoss", "nemotron_ultra", "nemotron", "glm"])
 
