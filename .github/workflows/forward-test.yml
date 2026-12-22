@@ -8,7 +8,9 @@ name: Forward test
 # there: the commit's time is the public record that the line came before its outcome. It needs no secret (tgju,
 # CBOE and the IMF are public) and writes only to that branch.
 #
-# Started when the production workflow's 06:00 Tehran run finishes (dispatched at 02:30 UTC as ANALYZE), and by
+# Started when the production workflow's first run of the Tehran day finishes (ANALYZE, dispatched at 02:30 UTC, the
+# 06:00 run, until the window moved to 07:00, 03:30 UTC: 'T02:' or 'T03:' serves both, so the order of the cron change
+# and of this file does not matter; under the old window the 07:00 run is a second start), and by
 # GitHub's own schedule at 08:00 Tehran in case that one did not start it. A second start finds the day recorded
 # and commits nothing. Until 2026-11-04 it followed the 21:00 run, but tgju's day candle is not out by 21:05, so
 # every day was written by the late-running fallback instead (SP_D_HANDOFF.md 91.2, 94). In the morning the
@@ -40,7 +42,8 @@ jobs:
     if: >-
       github.event_name != 'workflow_run'
       || (github.event.workflow_run.display_title == 'ANALYZE'
-          && contains(github.event.workflow_run.run_started_at, 'T02:'))
+          && (contains(github.event.workflow_run.run_started_at, 'T02:')
+              || contains(github.event.workflow_run.run_started_at, 'T03:')))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
 

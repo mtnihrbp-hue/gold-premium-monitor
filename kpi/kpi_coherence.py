@@ -2306,8 +2306,10 @@ class KPICoherence(unittest.TestCase):
         flow = (REPO / ".github" / "workflows" / "forward-test.yml").read_text(encoding="utf-8")
         self.assertNotIn("secrets.", flow, "tgju, CBOE and the IMF are public: no production secret")
         self.assertIn('workflows: ["Gold Premium Monitor"]', flow)
-        self.assertIn("contains(github.event.workflow_run.run_started_at, 'T02:')", flow,
-                      "after the 06:00 run (02:30 UTC): tgju's day candle is out by then, not at 21:05 (section 94)")
+        for hour in ("T02:", "T03:"):
+            self.assertIn(f"contains(github.event.workflow_run.run_started_at, '{hour}')", flow,
+                          "after the day's first run, 06:00 (02:30 UTC) or 07:00 (03:30 UTC): tgju's day candle is out by "
+                          "then, not at 21:05 (section 94); both, so the cron window can move before or after the merge")
         self.assertIn("LEDGER_BRANCH: forward-ledger", flow)
         self.assertEqual(flow.count("git push"), 1)
         self.assertIn('git push -q origin "HEAD:${LEDGER_BRANCH}"', flow)
