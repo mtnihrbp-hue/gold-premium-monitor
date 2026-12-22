@@ -13,6 +13,7 @@ Network reads fail one at a time; the message says what was not read."""
 from datetime import date, timedelta
 
 from analysis import cases as case_library
+from analysis.phone_fallback import within_band
 from caluclator.gold import calculate_fair_price
 
 ODDS_SOON, ODDS_FAR = 2, 14       # days ahead: the first odds shown and the last
@@ -46,19 +47,35 @@ def reference_from(reading, day, price_of, index_name):
             "index_gap": (index / reading["fair"] - 1) * 100 if index else None}
 
 
-def market_now(price, world, usd, candles, today, reference=None, tether_live=None):
+def _last_tether_close(candles):
+    """tgju's latest Tether close among the candles in hand (its recent rows and its long history), or None."""
+    rows = [c for key in ("crypto-tether-irr", "tether_history") for c in candles.get(key) or () if c.get("date") and c.get("close")]
+    return max(rows, key=lambda c: c["date"])["close"] if rows else None
+
+
+def market_now(price, world, usd, candles, today, reference=None, tether_live=None, tether_via=None, tether_close_of=None):
     """Now against the reference: `reference` (reference_from: our own last reading of the day before), or, when it
     could not be read, tgju's last close before `today` (ISO), the header naming it. `candles` maps tgju's keys to
     their daily rows. Tether is tgju's at both ends either way: `tether_live`, its latest tick of this evening (rial),
     against its daily close of the reference day, that very date. Tonight's daily candle is not out at 21:00, so its
     latest close was yesterday's and was set against itself ("0.0%", 2026-12-12 to 12-15). With either end missing
-    there is no Tether (the message prints none); "the highest on record" is the tick against the closes before today."""
+    there is no Tether (the message prints none); "the highest on record" is the tick against the closes before today.
+    The phone is the fallback for both ends (SP_D_HANDOFF.md 130.11): `tether_via` says "phone" when `tether_live` is the
+    phone's tick, and `tether_close_of(day)` gives the close of the reference day from the phone's ticks, asked only when
+    tgju's candle for that day is not in hand. A phone end more than 10% from the last known Tether is refused. `tether_from`
+    says what each end came from, for the log. "The highest on record" needs tgju's history; without it the clause is
+    dropped, never judged on part of it."""
     ref = _on_or_before([c for c in candles.get("geram18") or () if c.get("date", "") < today], "9999")
     if reference is None and ref is None:
         return None
     day = reference["day"] if reference else ref["date"]
     w0, u0 = (_on_or_before(candles.get(k), day) for k in ("ons", "price_dollar_rl"))
     t0 = next((c for c in candles.get("crypto-tether-irr") or () if c.get("date") == day and c.get("close")), None)
+    close_via = "tgju"
+    if t0 is None and tether_close_of is not None and tether_live:
+        phone_close = tether_close_of(day)
+        if phone_close:
+            t0, close_via = {"date": day, "close": phone_close}, "phone"
     if reference:
         then = {"price": reference["price"], "world": reference["world"], "usd": reference["usd"]}
         fair_then = reference["fair"]
@@ -66,11 +83,20 @@ def market_now(price, world, usd, candles, today, reference=None, tether_live=No
         then = {"price": ref["close"], "world": w0 and w0["close"], "usd": u0 and u0["close"]}
         fair_then = calculate_fair_price(w0["close"], u0["close"]) if w0 and u0 else None
     tether = tether_live if tether_live and t0 else None
+    from_ = {"tgju": "tgju", "phone": "the phone"}
+    tether_from = (f"tick from {from_[tether_via or 'tgju']}, close of {day} from {from_[close_via]}" if tether else None)
+    refused = None
+    if tether and "phone" in (tether_via, close_via):
+        last = _last_tether_close(candles)
+        if not within_band(tether, t0["close"]):
+            tether, refused = None, f"the tick {tether_live:,.0f} is more than 10% from the close {t0['close']:,.0f}"
+        elif close_via == "phone" and not within_band(t0["close"], last):
+            tether, refused = None, f"the phone's close {t0['close']:,.0f} is more than 10% from tgju's last {last:,.0f}"
     history = [c["close"] for c in candles.get("tether_history") or () if c.get("close") and c.get("date", "") < today]
     fair_now = calculate_fair_price(world, usd) if world and usd else None
     return {"ref_date": day, "ref_source": "reading" if reference else "tgju", "ref_at": reference["at"] if reference else None,
             "price": price, "world": world, "usd": usd,
-            "tether": tether,
+            "tether": tether, "tether_from": tether_from if tether else None, "tether_refused": refused,
             "price_pct": pct(price, then["price"]), "world_pct": pct(world, then["world"]),
             "usd_pct": pct(usd, then["usd"]), "tether_pct": pct(tether, t0 and t0["close"]),
             "tether_record": bool(tether and history and tether > max(history)),
@@ -108,10 +134,12 @@ def read_flags(market, odds_shown, strikes):
 
 
 def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None, fetch_odds=None, news=None,
-               reference=None, fetch_tether=None):
+               reference=None, fetch_tether=None, phone=None):
     """Everything the lens prints, read now. The fetchers default to tgju, Polymarket, the channels and Groq.
     `reference`: NOW's reference reading (reference_from); without it, tgju's last close. `fetch_tether`: tonight's
-    Tether in rial, or None (tgju's latest tick, when it has a recent one)."""
+    Tether in rial, or None (tgju's latest tick, when it has a recent one); it raises when tgju is refused. `phone`
+    (analysis/phone_fallback.Phone): asked only then, for the phone's tick, and for the close of the reference day when
+    tgju's candle is refused; without it, none. Every use of the phone is printed."""
     from analysis.direction import live_gold_price
     from timeutil import local_date, local_now
 
@@ -135,11 +163,7 @@ def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None,
     if fetch_tether is None:
         def fetch_tether():
             from collector.tgju import fetch_live_tick
-            try:
-                tick = fetch_live_tick("crypto-tether-irr", now)
-            except Exception as e:  # noqa: BLE001 -- no Tether line tonight, never an old one
-                print(f"LENS: tgju's Tether tick not read: {type(e).__name__}")
-                return None
+            tick = fetch_live_tick("crypto-tether-irr", now)
             print("LENS: tgju's Tether tick " + (f"{tick['price']:,.0f} at {tick['at']:%H:%M}Z" if tick else "none recent"))
             return tick["price"] if tick else None
     if fetch_odds is None:
@@ -150,8 +174,22 @@ def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None,
         def news():
             heads = news_lens.day_headlines(now)
             return news_lens.read(heads), len(heads)
-    market = market_now(live_gold_price(markets), world, usd, fetch_candles(), today.isoformat(), reference,
-                        fetch_tether())
+    candles = fetch_candles()
+    tether_via = None
+    try:
+        tether_live = fetch_tether()
+    except Exception as e:  # noqa: BLE001 -- tgju refused the runner: the phone's tick, or no Tether line tonight, never an old one
+        print(f"LENS: tgju's Tether tick not read: {type(e).__name__}")
+        tether_live, tick = None, phone.tether_tick(now) if phone else None
+        if tick:
+            tether_live, tether_via = tick["price"], "phone"
+            print(f"LENS: the phone's Tether tick {tick['price']:,.0f} at {tick['at']:%H:%M}Z")
+        elif phone:
+            print("LENS: the phone has no Tether tick of the last hour")
+    market = market_now(live_gold_price(markets), world, usd, candles, today.isoformat(), reference, tether_live,
+                        tether_via, phone.tether_close if phone else None)
+    if market and (market.get("tether_from") or market.get("tether_refused")):
+        print("LENS: Tether: " + (market["tether_from"] or f"refused, {market['tether_refused']}"))
     odds_shown, odds_state = odds_view(fetch_odds(now), previous_odds, today)
     picks, headlines = news()
     seed = case_library.load()

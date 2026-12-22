@@ -262,6 +262,23 @@ ROOM_INPUTS = {  # stored name -> (source, unit): the room's daily readings (SP_
 }
 
 
+def _phone_etfbaz(now, today, names):
+    """etfbaz's items the runner could not read, from the phone's rows (analysis/phone_fallback.py; SP_D_HANDOFF.md 130.11):
+    {name: value}, each within 10% of its series' last stored close, and what was used, refused or not judged is printed.
+    Empty when the phone had none. Never raises."""
+    from analysis.phone_fallback import Phone
+
+    got = Phone(get_session).etfbaz_today(now, names, today)
+    if got is None:
+        print("ROOM inputs: etfbaz not read by the runner, and the phone's rows not read")
+        return {}
+    kept, refused, unchecked = got
+    print("ROOM inputs: etfbaz not read by the runner; from the phone: " + (", ".join(f"{n} {v:,.0f}" for n, v in kept.items()) or "nothing")
+          + (f"; refused, more than 10% from the last close: {', '.join(f'{n} {v:,.0f} (was {k:,.0f})' for n, (v, k) in refused.items())}" if refused else "")
+          + (f"; not judged, no close in the last 10 days: {', '.join(unchecked)}" if unchecked else ""))
+    return kept
+
+
 def _collect_room_inputs(now=None):
     """The room's daily readings from the sources GitHub's runner reaches: from tablokhani, Afran's
     last close, and the stock index once the Tehran exchange has closed; from etfbaz, from 21:00,
@@ -288,8 +305,11 @@ def _collect_room_inputs(now=None):
         errors = list(t["errors"])
         if hour >= 21:
             e = etfbaz.collect()
-            errors += e.pop("errors")
+            failed = e.pop("errors")
+            errors += failed
             readings.update(e)
+            if failed:          # the runner is refused: the phone's rows of the last hour fill what is missing (130.11)
+                readings.update(_phone_etfbaz(now, day, [n for n in ROOM_INPUTS if n.startswith("ETFBAZ_") and n not in e]))
         stored = []
         row = lambda value: {"trade_date": day, "jdate": f"{jy:04d}/{jm:02d}/{jd:02d}", "open": value, "high": value,
                              "low": value, "close": value, "quality": "LAST_KNOWN"}
@@ -1707,8 +1727,9 @@ def _nightly_view(markets, world, usd, now, previous_odds=None, pull=False):
 
     today = local_date(now)
     reference = _stored_reference(today - timedelta(days=1))
+    from analysis.phone_fallback import Phone
     view = lens.build_view(markets, world, usd * 10 if usd else None, now, previous_odds=previous_odds,
-                           reference=reference)
+                           reference=reference, phone=Phone(get_session))
     market = view["market"]
     fair = calculate_fair_price(world, usd) * 10 if world and usd else None
     gap_now = signed_gap((index_markets(markets).get(INDEX_PLATFORM) or {}).get("price"), fair)

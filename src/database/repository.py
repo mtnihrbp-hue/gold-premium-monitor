@@ -257,6 +257,48 @@ def get_latest_node_reading(session, source, instrument, since):
     )
 
 
+def get_node_values_since(session, source, instruments, since):
+    """The phone's OK readings of `instruments` from `source` observed at or after `since` (naive UTC), oldest first, as
+    (instrument, value, detail, observed_at). Four columns, never the payload: the phone's rows are the fallback for a
+    source the runner cannot read, and a fallback must not spend Neon's transfer cap (SP_D_HANDOFF.md 130.11)."""
+    return (
+        session.query(IranNodeReading.instrument, IranNodeReading.value, IranNodeReading.detail, IranNodeReading.observed_at)
+        .filter(IranNodeReading.source == source, IranNodeReading.instrument.in_(list(instruments)),
+                IranNodeReading.status == "OK", IranNodeReading.value.isnot(None), IranNodeReading.observed_at >= since)
+        .order_by(IranNodeReading.observed_at.asc())
+        .all()
+    )
+
+
+def get_node_ticks_close(session, instrument, day, since):
+    """The last tick of Tehran `day` (a date) the phone saved for `instrument` in its tgju_ticks row, as (value, detail), or
+    None. The row is saved once after 23:30 Tehran, so it was observed from `since` (naive UTC) on. One row, two columns:
+    the payload holds the day's every tick and is not read (SP_D_HANDOFF.md 121, 130.11)."""
+    row = (
+        session.query(IranNodeReading.value, IranNodeReading.detail)
+        .filter(IranNodeReading.source == "tgju_ticks", IranNodeReading.instrument == instrument,
+                IranNodeReading.status == "OK", IranNodeReading.value.isnot(None),
+                IranNodeReading.observed_at >= since, IranNodeReading.detail.like(f"{day.isoformat()},%"))
+        .order_by(IranNodeReading.observed_at.desc())
+        .first()
+    )
+    return None if row is None else (float(row[0]), row[1])
+
+
+def get_last_daily_close(session, source, instrument):
+    """The latest stored daily close of one series as (trade_date, close), or None: the last known value a phone's reading
+    is judged against. One row, two columns."""
+    from database.models import MarketDailyCandle
+
+    row = (
+        session.query(MarketDailyCandle.trade_date, MarketDailyCandle.close)
+        .filter(MarketDailyCandle.source == source, MarketDailyCandle.instrument == instrument)
+        .order_by(MarketDailyCandle.trade_date.desc())
+        .first()
+    )
+    return None if row is None else (row[0], float(row[1]))
+
+
 def get_latest_node_time(session):
     """When the phone in Iran last read anything (naive UTC), or None: its heartbeat (SP_D_HANDOFF.md section 104).
     Every run of the node writes a Daric row, a failed read included."""
