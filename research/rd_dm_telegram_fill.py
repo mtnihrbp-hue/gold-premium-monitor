@@ -31,7 +31,8 @@ from collector.news.telegram_channels import BASE, HEADERS, page_messages  # noq
 DATA = os.path.join(HERE, "data")
 OUT = os.path.join(DATA, "rd_dm", "telegram")
 STOP = os.path.join(DATA, "rd_of", "STOP")
-CHANNELS = ["trade_fundd", "fundbase_ir", "bidarbourse", "betasahm1", "khabarfouri", "bourse24ir"]
+CHANNELS = ["trade_fundd", "fundbase_ir", "bidarbourse", "betasahm1", "khabarfouri", "bourse24ir",
+            "ajanews"]                   # Al Jazeera (Arabic), owner 2026-12-22: no held copy, the back leg reads it all
 PAGES_PER_PART = 100
 PAUSE = 1.0
 sys.stdout.reconfigure(encoding="utf-8")
@@ -153,6 +154,9 @@ def main(port, since, channels):
         if os.path.exists(sp):
             with open(sp, encoding="utf-8") as f:
                 state = json.load(f)
+        elif not os.path.exists(os.path.join(DATA, "telegram", f"{ch}.jsonl.gz")):    # no held copy: newest page down
+            state = {"held_lo": None, "held_hi": None, "since": since.date().isoformat(),
+                     "forward": {"cursor": None, "posts": 0, "done": True}, "back": {"cursor": None}}
         else:
             lo, hi = held_bounds(ch)
             state = {"held_lo": lo, "held_hi": hi, "since": since.date().isoformat(),
