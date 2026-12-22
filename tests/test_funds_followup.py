@@ -10,6 +10,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import sys
 import unittest
 from datetime import date, datetime, timedelta
@@ -106,6 +107,19 @@ class TheRenders(unittest.TestCase):
         self.assertIn("Sellers' per-head amount", text)
         for forecast in ("Next trade week", "to close lower", "chance", "Too early"):
             self.assertNotIn(forecast, text)
+        # no word the reader has not met: every word after the follow-up's own first line is in NIGHT's block of that day
+        sys.path.insert(0, os.path.join(HERE, "..", "kpi"))
+        import kpi_nightly
+        three = nightly.three_day_line(251_577_090.0, kpi_nightly.SIGMA, funds["chance_zone"])
+        line = nightly.funds_line(funds, three)
+        self.assertIsNotNone(line, "NIGHT's own Wednesday block carries the forecast sentence")
+        night = "\n".join(tn._funds_block({"funds": funds, "funds_line": line}))
+        self.assertIn("Next trade week", night)
+        words = lambda s: set(re.findall(r"[A-Za-z']+", s))
+        morning = "\n".join(text.split("\n")[1:])
+        self.assertEqual(words(morning) - words(night), set(), "only words NIGHT printed that night")
+        self.assertIn(tn.NOW_WORDS[funds["zone"]], night)
+        self.assertEqual(morning.count("Sellers' per-head amount"), 1)
 
     def test_the_message_and_the_nightly_text_go_through_the_same_block(self):
         night = date(2026, 12, 20)
