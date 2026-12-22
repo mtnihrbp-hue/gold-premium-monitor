@@ -98,25 +98,90 @@ def aj_posts(relevant, off=0):
     return posts
 
 
+with open(os.path.join(HERE, "fixtures", "ajanews_posts.json"), encoding="utf-8") as _f:
+    REAL_POSTS = [{"at": datetime.fromisoformat(p["at"]), "text": p["text"]} for p in json.load(_f)]
+AJ_NOW = datetime(2026, 12, 22, 20, 0)
+
+
 class TheAlJazeeraRead(unittest.TestCase):
-    def test_the_same_fetch_and_headline_rules_and_at_most_15_newest(self):
+    """The master's rule (2026-12-22): the first non-empty line, links, hashtag signs and emoji stripped, the next line when
+    that is only "عاجل"; kept at 20-200 characters; the 15 newest of 24 hours; no relevance pattern. REAL_POSTS are posts
+    of the channel as read on 2026-12-22 (tests/fixtures/ajanews_posts.json)."""
+
+    def test_real_posts_keep_their_words_and_lose_the_hashtag_sign(self):
+        tagged = [p for p in REAL_POSTS if "#" in p["text"]]
+        self.assertTrue(tagged)
+        for post in REAL_POSTS:
+            head = sources.aj_headline(post["text"])
+            self.assertEqual(head, " ".join(post["text"].replace("#", "").split()), "one line, nothing but the sign to strip")
+            self.assertTrue(20 <= len(head) <= 200)
+        self.assertEqual(sources.aj_headline("عاجل | ماكرون: ندعم استقلال وسيادة #لبنان الذي يعتبر أساسيا في استقرار المنطقة"),
+                         "عاجل | ماكرون: ندعم استقلال وسيادة لبنان الذي يعتبر أساسيا في استقرار المنطقة")
+
+    def test_the_first_line_only_and_the_next_when_it_is_a_bare_breaking(self):
+        real = REAL_POSTS[0]["text"].replace("#", "")
+        for first in ("عاجل", "#عاجل", "🔴 عاجل", "عاجل |", " ", "\u200f#عاجل :"):
+            self.assertEqual(sources.aj_headline(f"{first}\n{REAL_POSTS[0]['text']}"), real, repr(first))
+        self.assertEqual(sources.aj_headline(f"\n\n{REAL_POSTS[1]['text']}\nsecond line is not read"),
+                         REAL_POSTS[1]["text"].replace("#", ""), "the first non-empty line")
+        self.assertIsNone(sources.aj_headline("عاجل"), "a bare breaking and nothing after it")
+        self.assertIsNone(sources.aj_headline("#عاجل\n#عاجل"))
+        self.assertIsNone(sources.aj_headline(""))
+        self.assertIsNone(sources.aj_headline(None))
+
+    def test_links_and_emoji_are_stripped(self):
+        head = sources.aj_headline("🔴 عاجل | الجزيرة: قوات الاحتلال تعتقل عددا من الفلسطينيين في نابلس 🚨 https://t.me/ajanews/1234 t.me/x")
+        self.assertEqual(head, "عاجل | الجزيرة: قوات الاحتلال تعتقل عددا من الفلسطينيين في نابلس")
+        self.assertIsNone(sources.aj_headline("https://www.aljazeera.net/news/2026/12/22/example"), "a link alone is nothing")
+
+    def test_twenty_to_two_hundred_characters(self):
+        self.assertIsNone(sources.aj_headline("عاجل | قصف في غزة"), "shorter than 20")
+        twenty = "ماكرون يزور بيروت اليوم"  # 23 characters
+        self.assertEqual(sources.aj_headline("x" * 19), None)
+        self.assertEqual(sources.aj_headline("x" * 20), "x" * 20)
+        self.assertEqual(sources.aj_headline("x" * 200), "x" * 200)
+        self.assertIsNone(sources.aj_headline("x" * 201), "longer than 200 is dropped, not cut")
+        self.assertEqual(sources.aj_headline(twenty), twenty)
+        self.assertIsNone(sources.aj_headline("x" * 10 + "\n" + "y" * 40), "the first line decides, the second is not borrowed")
+
+    def test_no_relevance_pattern_the_judges_decide(self):
+        sport = "عاجل | نتيجة مباراة في الدوري الإسباني لكرة القدم مساء اليوم بين فريقين"
+        self.assertIsNone(news_lens.headline(sport), "production's Persian rule would drop it")
+        self.assertEqual(sources.aj_headline(sport), sport)
+
+    def test_the_15_newest_of_the_last_24_hours(self):
         asked = []
 
         def fetch(channel, since, max_pages=15):
             asked.append((channel, since, max_pages))
-            return aj_posts(20, off=7)
-        kept, info = sources.al_jazeera(NOW, set(), fetch=fetch)
-        self.assertEqual(asked, [("ajanews", NOW - timedelta(hours=24), 15)])
-        self.assertEqual(info, {"fetched": 27, "relevant": 20, "used": 15})
+            old = {"at": AJ_NOW - timedelta(hours=30), "text": "عاجل | منشور قديم عمره ثلاثون ساعة بالتمام"}
+            return [p for p in REAL_POSTS + [old] if p["at"] >= since]
+        self.assertGreater(len(REAL_POSTS), 12)
+        extra = [{"at": AJ_NOW - timedelta(hours=2, minutes=i), "text": f"عاجل | منشور إضافي رقم {i} من أخبار اليوم في المنطقة"} for i in range(10)]
+        posts = REAL_POSTS + extra
+        kept, info = sources.al_jazeera(AJ_NOW, set(), fetch=lambda c, s, max_pages=15: [p for p in posts if p["at"] >= s])
         self.assertEqual(len(kept), 15)
-        self.assertTrue(all(news_lens.headline(text) and source == "ajanews" for text, source in kept))
-        self.assertIn(AJ_RELEVANT.format("ttt"), [t for t, _ in kept], "the newest are kept")
-        self.assertNotIn(AJ_RELEVANT.format("aaa"), [t for t, _ in kept], "the oldest five are not")
+        self.assertEqual(info, {"fetched": len(posts), "kept": len(posts), "used": 15})
+        self.assertEqual([s for _, s in kept], ["ajanews"] * 15)
+        newest = sorted(posts, key=lambda p: p["at"], reverse=True)[:15]
+        self.assertEqual([t for t, _ in kept], [sources.aj_headline(p["text"]) for p in newest], "newest first")
+        kept, info = sources.al_jazeera(AJ_NOW, set(), fetch=fetch)
+        self.assertEqual(asked, [("ajanews", AJ_NOW - timedelta(hours=24), 15)])
+        self.assertEqual(info["fetched"], len(REAL_POSTS), "the post 30 hours old is not asked for")
+
+    def test_one_already_in_the_listing_is_not_added_again(self):
+        seen = {sources._key(sources.aj_headline(REAL_POSTS[0]["text"]))}
+        kept, info = sources.al_jazeera(AJ_NOW, seen, fetch=lambda c, s, max_pages=15: REAL_POSTS[:3])
+        self.assertEqual([t for t, _ in kept], [sources.aj_headline(p["text"]) for p in REAL_POSTS[1:3]])
+        self.assertEqual(info, {"fetched": 3, "kept": 3, "used": 2})
 
     def test_a_channel_that_fails_is_missing_not_raised(self):
         def refused(channel, since, max_pages=15):
             raise ConnectionError("down")
         self.assertEqual(sources.al_jazeera(NOW, set(), fetch=refused), ([], {"missing": "ConnectionError"}))
+
+    def test_production_headline_is_untouched(self):
+        self.assertIsNone(news_lens.headline(REAL_POSTS[0]["text"]), "an Arabic post still fails production's Persian rule")
 
 
 class TheListing(unittest.TestCase):
@@ -234,7 +299,7 @@ class TheNight(unittest.TestCase):
         self.assertNotIn("ajanews", wider["user"])
         self.assertEqual([h["source"] for h in ext["headlines"]], ["baseline"] * 3 + ["ajanews", "axios"])
         self.assertEqual(ext["headlines"][3]["text"], AJ_STRIKE)
-        self.assertEqual(ext["sources"], {"baseline": 3, "ajanews": {"fetched": 1, "relevant": 1, "used": 1},
+        self.assertEqual(ext["sources"], {"baseline": 3, "ajanews": {"fetched": 1, "kept": 1, "used": 1},
                                           "axios": {"fetched": 2, "relevant": 1, "used": 1}})
         self.assertEqual(ext["missing"], [])
         self.assertEqual(line["headlines"], BASE, "the baseline record keeps production's listing alone")

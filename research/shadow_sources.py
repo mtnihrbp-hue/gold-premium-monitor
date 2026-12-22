@@ -33,10 +33,37 @@ def _key(text):
     return re.sub(r"\W", "", text or "")[:60]
 
 
+LINK = re.compile(r"(?:https?://|www\.|t\.me/)\S+", re.I)
+EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2190-\u21FF\u2300-\u23FF\u2460-\u27BF\u2900-\u29FF\u2B00-\u2BFF\uFE0F\u200D]")
+BREAKING = "عاجل"
+HEAD_MIN, HEAD_MAX = 20, 200
+
+
+def _clean(line):
+    """A line without links, emoji and the hashtag sign (the tag's word stays: it is part of the sentence), on one line."""
+    return " ".join(EMOJI.sub("", LINK.sub(" ", line)).replace("#", "").split())
+
+
+def _bare(line):
+    """True when the line says nothing but "breaking" (with its bar, colon or dash)."""
+    return not re.sub(r"[\W_]+", "", line.replace(BREAKING, ""))
+
+
+def aj_headline(text):
+    """A post's headline under the owner's language-neutral rule (the master, 2026-12-22): the first non-empty line, links,
+    hashtag signs and emoji stripped, the next line when that is only "عاجل"; None when it is not 20-200 characters. No
+    relevance pattern: the judges decide what matters."""
+    for line in (text or "").split("\n"):
+        line = _clean(line)
+        if line and not _bare(line):
+            return line if HEAD_MIN <= len(line) <= HEAD_MAX else None
+    return None
+
+
 def al_jazeera(now, seen, fetch=None, hours=HOURS):
-    """(headlines, info): up to AJ_MAX of the channel's newest posts of the last `hours` that news_lens.headline keeps, as
+    """(headlines, info): the channel's AJ_MAX newest posts of the last `hours` whose headline (aj_headline) is kept, as
     (text, "ajanews") newest first, none already in `seen` (a set of keys, added to). `info` counts what was read
-    ("fetched" posts, "relevant" by headline(), "used"), or says why the channel was not read ("missing")."""
+    ("fetched" posts, "kept" with a headline, "used"), or says why the channel was not read ("missing")."""
     if fetch is None:
         from collector.news.telegram_channels import fetch_since as fetch
     try:
@@ -44,14 +71,13 @@ def al_jazeera(now, seen, fetch=None, hours=HOURS):
     except Exception as e:  # noqa: BLE001 -- the extended listing goes on without it
         print(f"SHADOW: {AJ_CHANNEL} not read: {type(e).__name__}")
         return [], {"missing": type(e).__name__}
-    relevant = sorted(((p["at"], p["text"]) for p in posts if news_lens.headline(p["text"])), reverse=True)
+    kept = sorted(((p["at"], aj_headline(p["text"])) for p in posts if aj_headline(p["text"])), reverse=True)
     out = []
-    for _at, text in relevant:
-        line = news_lens.full_line(text)
+    for _at, line in kept:
         if len(out) < AJ_MAX and _key(line) not in seen:
             seen.add(_key(line))
             out.append((line, "ajanews"))
-    return out, {"fetched": len(posts), "relevant": len(relevant), "used": len(out)}
+    return out, {"fetched": len(posts), "kept": len(kept), "used": len(out)}
 
 
 def _plain(text):
