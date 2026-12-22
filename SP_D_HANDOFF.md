@@ -12748,3 +12748,38 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
   - The runner stays first where it reads the same price, WallGold above all, with the phone as cross-check and backup.
   - A phone-first reading needs a freshness rule, a fallback, and a sanity bound against the runner. The phone's
     INSERT-only key would then feed what readers see.
+
+### 130.11 The system check of 2026-12-22, and a detour before SP-E (owner)
+
+- **The check, 12-16 to 12-22:**
+  - 100 of 100 production runs succeeded. Forward test v3 is current (12-21's line), the shadow records nightly, and
+    the database holds 108 MB.
+  - **Muse Ember's free variant withdrawn since 12-16:** HTTP 404, "unavailable for free". The vote has run on three
+    judges or fewer, and production used the 11-04 rule on 12-20 and 12-21 ("2 judges answered"). Nemotron missed the
+    150 s deadline on 12-17 and 12-21. THE EVENT carried 1-3 headlines every night.
+  - **Tether:** a real change on 12-16 to 12-18 (+1.8%, −1.1%, −0.3%); no line on 12-20 and 12-21. tgju refused the
+    runner ("crypto-tether-irr not read: HTTPError"), and the line failed closed as built.
+  - **Fund flows:** TSETMC published Saturday's at 23:08 and Sunday's at 22:00, and Monday's not by 12-22 20:26. NIGHT
+    said "not read yet" on 12-19 to 12-21. 21:15 would not have helped.
+- **The owner's calls:**
+  - tgju and etfbaz go on the phone as a fallback.
+  - The funds: NIGHT at 21:00 as now when the session is in; otherwise NIGHT says it is pending, and the next
+    morning's first run sends the completed GOLD FUNDS block alone.
+  - The cron window: one run at 07:00, then hourly 10:00-21:00 (13 runs).
+  - The models wait for his NVIDIA account. When only three answer, the vote should need 2 of 3, not all 3.
+  - "No SP-Df, we go for SP-E, but with a quick detour before". The open items and SP-E's seven requirements stay
+    paused until the detour is done.
+- **SP-E's seven draft requirements** (paused):
+  1. a measured source map;
+  2. the phone first where the runner is refused or served stale copies, with freshness and fallback;
+  3. a daily source-health line;
+  4. the AI judges: replace Muse, 2 of 3, Al Jazeera via the shadow, the review tool;
+  5. the dollar: bonbast against tgju, and the 13:00 rule from 12-26;
+  6. fund-flow timing;
+  7. the news wing's design.
+  - The owner's idea of GitHub bots as specialists with strict task lists is proposed as SP-E's first design item:
+    fixed-checklist workflows first (the source-health officer), and AI only for judgment work.
+- **The detour, to Engineering** (`sp-e-detour`):
+  - A, the cron window: an audit plus the changes it forces, working under both schedules.
+  - B, the phone as fallback for tgju's Tether and etfbaz.
+  - C, the funds follow-up as a preview first, then the AI review, then the owner.
