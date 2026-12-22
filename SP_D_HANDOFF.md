@@ -12848,3 +12848,20 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
 - **Found:** production's Persian `headline()` kept 5-9 of about 150 Al Jazeera posts a day, hence its own rule here.
 - **After 3-5 nights:** the side-by-side to the owner, and production only with his yes.
 - `llm-shadow.yml` timeout 20 → 30 min.
+
+### 130.14 Muse replaced by Nemotron 3 Ultra; GLM-5.3 in the shadow (owner, 2026-12-22)
+
+- **The owner:** "yes, swap muse for nemotron ultra and add glm to shadow". On pplx-decider v1.3 (his proposal): it is
+  not in OpenRouter's model list (488 models, 2026-12-22), and every Perplexity model there is paid.
+- **v1.68safe → `0c728b3`** (main before), pushed first. Merged `2b9553c`, Engineering's. KPI 32/32, unit 32/32,
+  compileall OK.
+- **Production's vote is four again:**
+  - Qwen and gpt-oss on Groq, and Nemotron 3 Ultra and Nemotron 3.5 Super, free on OpenRouter; 3 of 4, with the 11-04
+    rule below 3 answers.
+  - English lines come from gpt-oss, Qwen, Ultra, then 3.5 Super. The free pair's gold lines and sum-up come from
+    Ultra.
+- **The shadow:** GLM-5.3 (`z-ai/glm-5.3:free`) is a fifth judge, recorded in both runs and kept out of the vote.
+  The record keys are `nemotron_ultra`, `nemotron` (3.5 Super) and `glm`; `muse` is gone.
+- **R&D:** the Telegram fill finished (bourse24ir to 2017-01-01, 321,615 posts; all six channels complete). The D:
+  backup was run by hand. Al Jazeera's history (t.me/ajanews) is downloading as a seventh channel, download only,
+  for SP-E's news wing (owner: "yes, start the aljazeera download").
