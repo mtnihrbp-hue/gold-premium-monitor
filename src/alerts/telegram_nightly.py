@@ -18,6 +18,9 @@ from timeutil import persian_day, to_tehran
 TITLE = "<b>GOLDPremium: NIGHT</b>"
 MESSAGE_LIMIT = 4000                      # Telegram refuses a message over 4,096 characters
 UNKNOWN = "<i>Unknown tonight.</i>"
+# the funds' session NIGHT lacked, and the short message that follows it (SP_D_HANDOFF.md 130.11, 130.12; the owner, 2026-12-22)
+PENDING = "<i>{}'s session is not published yet; its figures follow in a short message tomorrow morning.</i>"
+FOLLOWUP = "<i>{}'s session is included here: it was not published when last night's report went out.</i>"
 EARLY = "<i>Early look. Only the 21:00 report is recorded and scored.</i>"
 LATER = "<i>These numbers are from now. Only the 21:00 report is recorded and scored.</i>"
 # reviewed by the second AI (SP_D_HANDOFF.md 111.5), approved by the owner (115); after the funds, so the ceasefire's
@@ -157,6 +160,27 @@ def _funds(v):
     return lines
 
 
+def _funds_block(v):
+    """The funds' block as NIGHT prints it: `_funds`, with the session still missing said once, as its last line, in place
+    of the header's "; <Day>'s not read yet". (`_funds` itself is frozen under the claim funds_week_rates.)"""
+    lines, f = _funds(v), v.get("funds")
+    if f and f.get("today_missing"):
+        lines[0] = lines[0].replace(f"; {f['today']:%A}'s not read yet", "")
+        lines.append(PENDING.format(f"{f['today']:%A}"))
+    return lines
+
+
+def build_funds_followup(funds, day):
+    """The morning message: one italic line, then the funds' block as NIGHT would have printed it with `day`'s session in.
+    No forecast sentence: NIGHT records its forecasts at 21:00 and a morning one would not be recorded. A closed week keeps
+    the measured part of its sentence (the per-head amounts and what they say), not the chances."""
+    lines = _funds({"funds": funds, "funds_line": None})
+    if funds.get("zone") and funds.get("ratio") is not None:
+        lines[-1] = (f"Sellers' per-head amount {funds['ratio']:.2f} times the buyers' (typical {funds['typical']:.2f} over the "
+                     f"past year): {NOW_WORDS[funds['zone']]}.")
+    return "\n".join([FOLLOWUP.format(f"{day:%A}")] + lines)
+
+
 ROOM_CASH_SHOWN = 1e6                 # rial: 0.1M toman, below which the room is "all in gold"
 
 
@@ -196,7 +220,7 @@ def build_nightly_message(v):
     head = [f"{TITLE} · {persian_day(v['at'].date())}, {v['at']:%H:%M}"]
     if v.get("pull"):
         head.append(EARLY if v["at"].hour < REPORT_AT else LATER)
-    blocks = [head, _now(v), _next(v), _funds(v), _note(v), _event(v), _room(v.get("room")), [FOOTER]]
+    blocks = [head, _now(v), _next(v), _funds_block(v), _note(v), _event(v), _room(v.get("room")), [FOOTER]]
     return "\n\n".join("\n".join(b) for b in blocks if b)
 
 

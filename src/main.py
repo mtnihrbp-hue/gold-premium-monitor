@@ -1801,6 +1801,54 @@ def _record_nightly(view, now):
         print(f"NIGHTLY: the record failed: {e}")
 
 
+def _funds_followup(now, state, config=None):
+    """The funds' morning follow-up (analysis/funds_followup.py; SP_D_HANDOFF.md 130.12): the first scheduled run of the day
+    after a night that lacked a trading day's session, and the runs until 12:00 if it is still not there, send the funds'
+    block alone, once. It asks a COUNT first and reads the days only when the session is in. Logged as NIGHT's sends are:
+    lengths only. Never raises."""
+    try:
+        from datetime import date as _date
+        from analysis import funds_followup, gold_demand, nightly
+        from alerts.telegram_nightly import build_funds_followup, send_nightly
+        from database.repository import count_node_fund_days
+        from timeutil import to_utc
+
+        if state is None or not _nightly_on(config):
+            return
+        action, pending = funds_followup.step(state, now)
+        if action == "wait":
+            return
+        day = _date.fromisoformat(pending["day"])
+        if action == "give_up":
+            print(f"FUNDS follow-up: {day:%A} {day} still not published at 12:00; given up")
+            return
+        session = get_session()
+        if session is None:
+            print("FUNDS follow-up: no database session; the next run asks again")
+            return
+        try:
+            have = count_node_fund_days(session, day.strftime("%Y%m%d"), to_utc(datetime.combine(day, datetime.min.time())))
+            if have < gold_demand.MIN_FUNDS:
+                print(f"FUNDS follow-up: {day} has {have} funds, {gold_demand.MIN_FUNDS} needed; the next run asks again")
+                return
+            flows = _fund_days(session)
+        finally:
+            session.close()
+        funds = nightly.funds_view(flows, day) if day in flows else None
+        if funds is None or funds["today_missing"]:
+            print(f"FUNDS follow-up: {day} counted but not readable as a session; the next run asks again")
+            return
+        text = build_funds_followup(funds, day)
+        sent = send_nightly(text)
+        if not sent:
+            print(f"::warning title=FUNDS::the follow-up of {day} was not accepted by Telegram; the next run sends it")
+            return
+        funds_followup.mark_sent(state, sent, datetime.utcnow())
+        print(f"FUNDS follow-up sent: {day:%A} {day}, {len(text)} characters, message {sent if type(sent) is int else 'accepted'}")
+    except Exception as e:  # noqa: BLE001 -- a follow-up must not cost the run
+        print(f"FUNDS follow-up failed: {type(e).__name__}: {str(e).strip().splitlines()[0][:160] if str(e).strip() else ''}")
+
+
 def _keep_night(now, text, sent, chart):
     """What the reader was sent at night, kept in Neon with its chart, refused or not (SP_D_HANDOFF.md 116.3, 117).
     `sent`: send_nightly's answer. Held in the spool when Neon is out of reach. Never raises, and prints lengths
@@ -1864,6 +1912,9 @@ def _nightly_run(markets, world, usd, now, state, config=None, night_chart=None)
             return
         if state is not None:
             state["lens"] = {"date": day, "odds": view["odds_state"]}
+            from analysis import funds_followup
+            if funds_followup.note(state, view.get("funds"), now):
+                print(f"FUNDS follow-up: tonight's report lacks {view['funds']['today']:%A}'s session; its figures follow tomorrow morning")
         _record_nightly(view, now)
         print(f"NIGHTLY sent: 3-day line {'yes' if view['three_day'] else 'unknown'}, funds "
               f"{'yes' if view['funds'] else 'unknown'}, room {'yes' if view['room'] else 'unknown'}")
@@ -2413,6 +2464,7 @@ def main():
         _collect_room_inputs(now)
         _keep_funds_reading(state, now)
         _chart_pulse(now, state)
+        _funds_followup(now, state, config)
         _direction_precompute(markets, signal_state, now)
         night_chart = _paper_run(markets, signal_state, now)
         if _nightly_on(config):

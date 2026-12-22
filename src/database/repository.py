@@ -299,6 +299,18 @@ def get_last_daily_close(session, source, instrument):
     return None if row is None else (row[0], float(row[1]))
 
 
+def count_node_fund_days(session, day, since):
+    """How many gold funds the phone has TSETMC's record of `day` (YYYYMMDD, as the node writes it in `detail`) for, among its
+    OK readings observed at or after `since` (naive UTC): a COUNT of distinct instruments, no row and never a payload. The
+    morning follow-up asks it each run until the session is in (SP_D_HANDOFF.md 130.12)."""
+    return (
+        session.query(func.count(func.distinct(IranNodeReading.instrument)))
+        .filter(IranNodeReading.source == "tsetmc", IranNodeReading.status == "OK", IranNodeReading.detail == day,
+                IranNodeReading.observed_at >= since)
+        .scalar()
+    ) or 0
+
+
 def get_latest_node_time(session):
     """When the phone in Iran last read anything (naive UTC), or None: its heartbeat (SP_D_HANDOFF.md section 104).
     Every run of the node writes a Daric row, a failed read included."""
