@@ -12818,3 +12818,13 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
     broken at tgju for everyone, and the fallback cannot help. NIGHT prints no Tether line until it returns. A
     second live Tether source (Nobitex through the phone before 23:30, or another tgju endpoint) goes to SP-E's
     source map.
+- **C merged** (v1.66safe → `63931fd`, main before): `5b466f6` and `474d865`, cherry-picked from `sp-e-funds`
+  (`ec1272a`, `97d36aa`). KPI 32/32, unit 31/31, compileall OK.
+  - The two approved lines, exactly.
+  - `_funds` and `funds_line` are untouched, so `funds_week_rates` stays frozen; the wrapper is `_funds_block`.
+  - The morning message is logged, not stored: `nightly_messages` keeps one row per date, and that evening's NIGHT
+    would overwrite it.
+  - For a closed week, the morning prints NIGHT's own closed-week sentence of that day, minus "Next trade week ...".
+    The main session first asked for the 12-11 sentence, "Big holders among them are selling no more than usual this
+    week."; Engineering declined, because the owner retired it in 126.3 (round 4). It was right, and the request
+    was withdrawn.

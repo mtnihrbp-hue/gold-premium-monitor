@@ -46,7 +46,7 @@ python kpi/run_all.py
 
 It runs each suite in an isolated subprocess against an in-memory database and forces UTF-8 for child output. That last part matters on Windows: the KPI scripts print status emoji which raise `UnicodeEncodeError` under the console codepage *after* assertions pass, making a passing suite report as failed. Prefer the runner over invoking files individually.
 
-Run the unit tests (30 files in `tests/`, one folder since 2026-10-16; `src/tests/` was merged into it):
+Run the unit tests (31 files in `tests/`, one folder since 2026-10-16; `src/tests/` was merged into it):
 ```
 python tests/run_all.py
 ```
