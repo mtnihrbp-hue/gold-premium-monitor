@@ -12865,3 +12865,10 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
 - **R&D:** the Telegram fill finished (bourse24ir to 2017-01-01, 321,615 posts; all six channels complete). The D:
   backup was run by hand. Al Jazeera's history (t.me/ajanews) is downloading as a seventh channel, download only,
   for SP-E's news wing (owner: "yes, start the aljazeera download").
+- **Fix (v1.69safe → `e42b7c0`; merged `073989b`).** Ultra is called without the `reasoning` field: its provider
+  (Nvidia) answered HTTP 400, "Unsupported parameter(s): `reasoning_budget`", so Ultra had never answered.
+  Production's free-model deadline goes from 150 s to 240 s; Nemotron 3.5 Super has taken 95-180 s. KPI 32/32, unit
+  32/32, compileall OK.
+  - **Live run** (51163727195, 2026-12-23 00:10 Tehran): all four voted, Ultra in 75 s and 3.5 Super in 171 s. Kept: #24
+    deal (4 votes), #33 strike (3), #54 deal (3). GLM: an upstream 429 in the baseline, an answer in 9 s in the
+    extended run.
