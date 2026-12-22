@@ -12828,3 +12828,23 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
     The main session first asked for the 12-11 sentence, "Big holders among them are selling no more than usual this
     week."; Engineering declined, because the owner retired it in 126.3 (round 4). It was right, and the request
     was withdrawn.
+
+### 130.13 Al Jazeera and Axios in the shadow (owner, 2026-12-22: "yes, add aljazeera and axios to the shadow")
+
+- **v1.67safe → `3f51bd0`** (main before), pushed first. Merged by fast-forward:
+  - `f7fc203`: the shadow's extended record;
+  - `f7f3f75`: Al Jazeera's language-neutral headline rule.
+  - KPI 32/32, unit 32/32, compileall OK.
+- **Production is unchanged:** listing, CHANNELS, prompt and vote. `news_lens.collect` and `_free_judge` take an
+  optional `system`, and the default is the same, checked against a fixture.
+- **Each night the shadow records:**
+  - the production-identical baseline, as before;
+  - an extended run: the same 70 headlines, plus up to 15 Al Jazeera posts (the first real line, 20-200 characters,
+    no relevance pattern) and up to 15 Axios items (`api.axios.com/feed/`, kept when about Iran and the region, or
+    by Barak Ravid).
+  - The extended run is judged by the same four judges and vote, with the prompt's "Iranian news channels
+    (Persian)" read as "... (Persian, Arabic or English)", and a 300 s deadline.
+  - It records per-source counts, the kept picks from the new sources, and the baseline picks it no longer kept.
+- **Found:** production's Persian `headline()` kept 5-9 of about 150 Al Jazeera posts a day, hence its own rule here.
+- **After 3-5 nights:** the side-by-side to the owner, and production only with his yes.
+- `llm-shadow.yml` timeout 20 → 30 min.

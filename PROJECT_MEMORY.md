@@ -489,5 +489,5 @@ On 2026-12-13:
 - **The next sprint** (owner, 2026-12-12): data-source cleanup and accuracy by the project's needs. For each need, the
   best source, then rewire (SP-D 129.17).
 - **Dated:** 2027-01-15, Track E's one look and the decision layer.
-- **Tests:** unit tests 31 files, KPI suite 32 files, both run in CI; `kpi_coherence` holds the cross-module checks
+- **Tests:** unit tests 32 files, KPI suite 32 files, both run in CI; `kpi_coherence` holds the cross-module checks
   and the claims register.
