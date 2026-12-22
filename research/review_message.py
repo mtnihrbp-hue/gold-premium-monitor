@@ -21,7 +21,7 @@ GROQ = "https://api.groq.com/openai/v1/chat/completions"
 OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
 # (name, url, model id, key's environment variable, options, reads images)
 REVIEWERS = [
-    ("Muse Ember 1.1", OPENROUTER, "meta/muse-ember-1.1:free", "OPENROUTER_API_KEY", {}, True),
+    ("Nemotron 3 Ultra", OPENROUTER, "nvidia/nemotron-3-ultra-550b-a55b:free", "OPENROUTER_API_KEY", {}, False),   # Muse Ember withdrawn from the free tier 2026-12-16 (404)
     ("Nemotron 3.5 Super", OPENROUTER, "nvidia/nemotron-3.5-super-vl:free", "OPENROUTER_API_KEY", {}, True),
     ("gpt-oss-120b", GROQ, "openai/gpt-oss-120b", "GROQ_API_KEY", {"reasoning_effort": "medium",
                                                                   "response_format": {"type": "json_object"}}, False),

@@ -1,10 +1,10 @@
 [
  {
-  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. The pulse: sent at 06:00 when 18K's last daily close broke out of a chart pattern. The price shown is tgju's (a public price site's) daily closing price of 18K gold. Elsewhere the channel uses '(market, tgju)' for a different figure, the live platforms' median price, so this label must say it is a close.",
-  "text": "BREAKOUT\n18K closed out of a flag on 29 Mehr: 27.05M (tgju's close)."
+  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Dates Persian. NIGHT, sent at 21:00, carries a GOLD FUNDS block: money flows of the gold funds on the Tehran exchange, per trading session. Sometimes the exchange publishes the day's session after 21:00. This italic line closes NIGHT's GOLD FUNDS block when today's session is not yet published, and tells the reader the block for it will be sent as a separate short message the next morning.",
+  "text": "Sunday's session is not published yet. The funds follow tomorrow morning."
  },
  {
-  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Prices in toman; dates Persian. The pulse: sent at 06:00 when 18K's last daily close broke out of a chart pattern. The price shown is tgju's (a public price site's) daily closing price of 18K gold. Elsewhere the channel uses '(market, tgju)' for a different figure, the live platforms' median price, so this label must say it is a close.",
-  "text": "BREAKOUT\n18K closed out of a flag on 29 Mehr: 27.05M (market, tgju)."
+  "aim": "A line in a Telegram channel for Iranian retail 18K-gold investors, read on a phone. Dates Persian. NIGHT, sent at 21:00, carries a GOLD FUNDS block: money flows of the gold funds on the Tehran exchange, per trading session. Sometimes the exchange publishes the day's session after 21:00. This italic line opens a separate short morning message that carries only the GOLD FUNDS block, now including the session that was missing from last night's NIGHT message. It must make clear why it arrives.",
+  "text": "Sunday's session was not published when last night's report went out."
  }
 ]
