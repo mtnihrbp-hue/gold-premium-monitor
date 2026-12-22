@@ -36,18 +36,21 @@ URL = "https://api.groq.com/openai/v1/chat/completions"
 # Two free models on OpenRouter judge beside the two on Groq, and a pick stands when at least VOTE_MIN of the four put
 # the headline on the same side (the owner, 2026-12-16: the two-judge agreement of 11-04 printed "No headline of 70
 # pointed either way" on 12-13 and 12-14, because gpt-oss left out headlines Qwen, Muse and Nemotron all picked;
-# SP_D_HANDOFF.md 130.6, the shadow's first three nights). The free models think before they answer, so their allowance
+# SP_D_HANDOFF.md 130.6, the shadow's first three nights). Muse's free variant went (404) on 2026-12-16 and Nemotron 3
+# Ultra took its place (the owner, 2026-12-22). The free models think before they answer, so their allowance
 # covers both (24,000 with the thinking capped at 10,000: at 12,000 Nemotron thought until the end, 130.6); they are
 # asked once the same way and are given FREE_DEADLINE seconds from the start, never longer: one that is late or fails has
 # not answered. Fewer than VOTE_MIN answered: the rule of 11-04, as it was.
 OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
-FREE_MODELS = ("meta/muse-ember-1.1:free", "nvidia/nemotron-3.5-super-vl:free")
+FREE_MODELS = ("nvidia/nemotron-3-ultra-550b-a55b:free", "nvidia/nemotron-3.5-super-vl:free")
 FREE_TOKENS = 24000
 FREE_REASONING = {"max_tokens": 10000}
 FREE_DEADLINE = 150
 FREE_RETRIES, FREE_WAIT = 2, 20         # a 429 or 503: asked again twice, 20 seconds apart, inside the deadline
 VOTE_MIN = 3
-LINE_ORDER = (MODELS[1], MODELS[0]) + FREE_MODELS       # whose English line a kept pick carries: the first that picked it
+# whose English line a kept pick carries: the first that picked it. gpt-oss, Qwen, Nemotron 3 Ultra, Nemotron 3.5 Super:
+# Ultra misspelled a name once (2026-12-13), so it comes after Groq's pair.
+LINE_ORDER = (MODELS[1], MODELS[0]) + FREE_MODELS
 PER_SIDE = 3
 GOLD_PICKS = 2           # headlines about gold itself (the owner, 2026-11-04; SP_D_HANDOFF.md section 100)
 # The translation rules as tested on 9 Aban, three rounds against the first prompt on one headline list
@@ -246,17 +249,20 @@ def _free_judge(post, key, model, listing, heads, until, sleep, results, system=
         print(f"LENS NEWS: {model} failed: {type(e).__name__}")
 
 
-def collect(heads, key, free_key=None, post=None, sleep=time.sleep, deadline=None, system=None):
+def collect(heads, key, free_key=None, post=None, sleep=time.sleep, deadline=None, system=None, extra=()):
     """Every judge's validated picks as {model: picks}, the models that answered only. The two free models are asked at
     once, in threads, while Groq's two are asked in turn as before; the free ones are waited for until `deadline` seconds
     from the start, and one that is not back has not answered (its thread is left to finish on its own). `system` is
-    production's SYSTEM unless a caller says otherwise: the LLM shadow's extended run asks with a variant of it."""
+    production's SYSTEM unless a caller says otherwise: the LLM shadow's extended run asks with a variant of it. `extra`
+    names further free models asked the same way, in the same threads and by the same deadline: the shadow's fifth judge.
+    They are in what is returned and the caller takes them out before `settle`, which counts what it is given.
+    Production passes none."""
     post = post or requests.post
     deadline = FREE_DEADLINE if deadline is None else deadline
     started = time.monotonic()
     listing = "\n".join(f"{i}. {h}" for i, h in enumerate(heads, start=1))
     free, threads = {}, []
-    for model in FREE_MODELS if free_key else ():
+    for model in (FREE_MODELS + tuple(extra)) if free_key else ():
         thread = threading.Thread(target=_free_judge, daemon=True, name=model,
                                   args=(post, free_key, model, listing, heads, started + deadline, sleep, free, system))
         thread.start()
@@ -275,7 +281,7 @@ def collect(heads, key, free_key=None, post=None, sleep=time.sleep, deadline=Non
     if late:
         print(f"LENS NEWS: not back in {deadline} s: {', '.join(late)}")
     free = dict(free)                                  # as it stands now: a late thread writes into the other copy
-    for model in FREE_MODELS:
+    for model in FREE_MODELS + tuple(extra):
         if model in free:
             judged[model] = free[model]
     return judged
@@ -285,7 +291,7 @@ def vote(heads, judged):
     """The picks that stand when at least VOTE_MIN judges put a headline on the same side, as
     ({"strike": [(headline, english)], "deal": [...]}, votes), votes being {(side, headline): the models that picked it}
     for every headline picked, kept or not. Kept picks go by votes, then the listing's order, PER_SIDE a side; the
-    English line is the first of gpt-oss, Qwen, Muse and Nemotron that picked it."""
+    English line is the first of gpt-oss, Qwen, Nemotron 3 Ultra and Nemotron 3.5 Super that picked it."""
     votes = {}
     for model in LINE_ORDER:
         for side in ("strike", "deal"):
@@ -365,7 +371,7 @@ def settle(heads, judged, key, post=None):
 
 def read(heads, key=None, post=None, free_key=None, sleep=time.sleep):
     """The judges' validated picks for the headlines, with a sum-up of what stands, or None: no Groq key, no headlines,
-    nobody answering. Four judges when OpenRouter's key is set: Groq's Qwen and gpt-oss, and the free Muse and Nemotron; a
+    nobody answering. Four judges when OpenRouter's key is set: Groq's Qwen and gpt-oss, and the free Nemotron 3 Ultra and 3.5 Super; a
     pick stands when at least three of them put it on the same side (see `settle`)."""
     key = key or os.environ.get("GROQ_API_KEY")
     if not key or not heads:

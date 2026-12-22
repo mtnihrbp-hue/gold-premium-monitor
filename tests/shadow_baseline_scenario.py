@@ -1,7 +1,11 @@
 """One fixed night of the shadow's baseline, for tests/test_shadow_sources.py: six headlines, a fake HTTP layer answering each
-judge the same way every time (Muse's free variant gone, 404, as since 2026-12-16), and what research/llm_shadow.judge
-records for them. tests/fixtures/shadow_baseline.json was written from this scenario by the code before the extended record
-existed (SP_D_HANDOFF.md 130.13): the baseline must come out the same, byte for byte."""
+judge the same way every time, and what research/llm_shadow.judge records for them. tests/fixtures/shadow_baseline.json is
+the shadow's baseline, which must come out the same, byte for byte, with or without the extended record (written from the
+code before the extended record existed, SP_D_HANDOFF.md 130.13; written again on 2026-12-22 for the swap of Muse's free
+variant for Nemotron 3 Ultra and for the fifth judge, GLM).
+
+The picks are made so that GLM would change the vote were it counted: the fourth headline is a strike for Qwen and gpt-oss
+alone (two of the four: not kept) and the fifth a deal for gpt-oss and Ultra alone; GLM puts both on the same side too."""
 
 import hashlib
 import json
@@ -28,7 +32,9 @@ class Answer:
 def _picks(model):
     strike = [{"id": 1, "en": "Trump says a strike on Iran is on the table"}]
     deal = [{"id": 2, "en": "Araghchi says talks with America go on"}]
-    if model == "openai/gpt-oss-120b":
+    if model in ("qwen/qwen3.8-27b", "openai/gpt-oss-120b", "z-ai/glm-5.3:free"):
+        strike.append({"id": 4, "en": "Tankers were hit in the Strait of Hormuz"})
+    if model in ("openai/gpt-oss-120b", "nvidia/nemotron-3-ultra-550b-a55b:free", "z-ai/glm-5.3:free"):
         deal.append({"id": 5, "en": "The ceasefire in Lebanon was extended"})
     gold = [{"id": 3, "en": "Gold rose today"}] if model.startswith("qwen") else []
     return {"strike": strike, "deal": deal, "gold": gold, "read": ""}
@@ -46,8 +52,6 @@ class Http:
         with self.lock:
             self.requests.append([model, hashlib.sha256(system.encode("utf-8")).hexdigest(), user, url,
                                   body.get("max_tokens") or body.get("max_completion_tokens"), kwargs.get("timeout") is not None])
-        if model.startswith("meta/muse"):
-            return Answer(404, text='{"error": {"message": "unavailable for free"}}')
         if system.startswith("You read a few English news lines"):
             return Answer(200, json.dumps({"read": "The lines point toward talks and toward a strike together."}))
         return Answer(200, json.dumps(_picks(model), ensure_ascii=False))

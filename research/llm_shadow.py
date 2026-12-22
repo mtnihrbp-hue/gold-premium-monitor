@@ -1,13 +1,17 @@
 """A shadow comparison of the headline judges (the owner, 2026-12-13; SP_D_HANDOFF.md 130.5): each night, beside
-production, four models read the same headlines and their answers are recorded. Nothing is sent to anyone, and no
+production, five models read the same headlines and their answers are recorded. Nothing is sent to anyone, and no
 database is read or written.
 
-The headlines are production's fetch (news_lens.day_headlines, the last 24 hours), one listing for all four. The four
+The headlines are production's fetch (news_lens.day_headlines, the last 24 hours), one listing for all five. The five
 are asked as production asks them, by news_lens.collect (the free ones in threads, held to the same 150 seconds), and
 what they come to is news_lens.settle's, the same functions production runs:
 - groq: Groq's two alone by the rule of 2026-11-04 (both agree, or one alone), summed up by gpt-oss;
-- free: the two free models, combined by agree (strike and deal in Nemotron's lines, gold in Muse's), summed up by Muse;
-- vote: the four by production's rule since 2026-12-16 (a pick stands when at least three put it on the same side).
+- free: production's two free models (Nemotron 3 Ultra and 3.5 Super since 2026-12-22, Muse's free variant having gone),
+  combined by agree (strike and deal in 3.5 Super's lines, gold in Ultra's), summed up by Ultra;
+- vote: production's four by its rule since 2026-12-16 (a pick stands when at least three put it on the same side).
+The fifth judge, GLM 5.3 (free on OpenRouter; the owner, 2026-12-22), is asked in the same threads with the same call and
+the same deadline and is recorded beside the others under "glm". It is in no pair and no vote: it is taken out of what
+the vote is given.
 
 Beside that baseline, which is production's listing and results unchanged, each night the shadow judges an extended listing
 (SP_D_HANDOFF.md 130.13): the same headlines plus up to 15 of Al Jazeera's Arabic channel's newest posts and up to 15 Axios items
@@ -40,8 +44,9 @@ from timeutil import local_date                    # noqa: E402
 NIGHTLY, MANUAL = "llm_shadow.jsonl", "llm_shadow_manual.jsonl"
 NIGHT_TRIGGER = "workflow_run"
 OPENROUTER = news_lens.OPENROUTER
-MUSE, NEMOTRON = news_lens.FREE_MODELS
-NAMES = {news_lens.MODELS[0]: "qwen", news_lens.MODELS[1]: "gptoss", MUSE: "muse", NEMOTRON: "nemotron"}
+ULTRA, NEMOTRON = news_lens.FREE_MODELS          # Nemotron 3 Ultra, Nemotron 3.5 Super: the record's "nemotron" stays the latter
+GLM = "z-ai/glm-5.3:free"                        # the fifth judge, the shadow's alone
+NAMES = {news_lens.MODELS[0]: "qwen", news_lens.MODELS[1]: "gptoss", ULTRA: "nemotron_ultra", NEMOTRON: "nemotron", GLM: "glm"}
 RAW_LIMIT = 20000
 # The extended run's prompt: production's SYSTEM with the one phrase about its channels widened to the new sources; the
 # translation rules are production's own, so an English headline is kept as it is. 300 seconds for the free models.
@@ -122,32 +127,34 @@ def _sum_up(recorder, model, pair):
 
 def judge(heads, groq_key, openrouter_key, post=None, sleep=time.sleep, system=None, deadline=None):
     """The four judges and the three pairs for one list of headlines: production's prompt and its 150 seconds unless the
-    extended run says another. A judge that is gone (Muse's free variant, 404) is only absent: its error is recorded."""
+    extended run says another. A judge that is gone (Muse's free variant, 404 since 2026-12-16) is only absent: its error is
+    recorded. GLM is asked and recorded with the rest and kept out of every pair."""
     recorder = Recorder(post or requests.post)
     qwen, gptoss = news_lens.MODELS
     system = system or news_lens.SYSTEM
     deadline = deadline or news_lens.FREE_DEADLINE
-    judged = news_lens.collect(heads, groq_key, openrouter_key, recorder, sleep, deadline, system)
-    judges = {NAMES[m]: _judge(m, recorder.of(m, system), judged.get(m), deadline) for m in (qwen, gptoss, MUSE, NEMOTRON)}
+    judged = news_lens.collect(heads, groq_key, openrouter_key, recorder, sleep, deadline, system, extra=(GLM,))
+    judges = {NAMES[m]: _judge(m, recorder.of(m, system), judged.get(m), deadline) for m in (qwen, gptoss, ULTRA, NEMOTRON, GLM)}
+    judged = {m: got for m, got in judged.items() if m != GLM}                    # the vote is production's four
 
     groq = news_lens.settle(heads, {m: judged[m] for m in (qwen, gptoss) if m in judged}, groq_key, recorder) if groq_key else None
     vote = news_lens.settle(heads, judged, groq_key, recorder) if groq_key and judged else None
 
     free = None
-    free_judged = {m: judged[m] for m in (MUSE, NEMOTRON) if m in judged}
+    free_judged = {m: judged[m] for m in (ULTRA, NEMOTRON) if m in judged}
     if len(free_judged) == 2:
-        free = news_lens.agree(free_judged[MUSE], free_judged[NEMOTRON])
+        free = news_lens.agree(free_judged[ULTRA], free_judged[NEMOTRON])
         lines = [en for side in ("strike", "deal") for _, en in free[side]]
-        summed = (news_lens.ask_free(recorder, openrouter_key, MUSE, news_lens.SUM_UP, "\n".join(f"- {en}" for en in lines),
+        summed = (news_lens.ask_free(recorder, openrouter_key, ULTRA, news_lens.SUM_UP, "\n".join(f"- {en}" for en in lines),
                                      sleep=sleep) if lines else None)
         picked = [h for side in ("strike", "deal") for h, _ in free[side]]
         free["read"] = news_lens._read((summed or {}).get("read") if isinstance(summed, dict) else None, picked)
-        free["models"] = [MUSE, NEMOTRON]
+        free["models"] = [ULTRA, NEMOTRON]
     elif free_judged:
         model, got = next(iter(free_judged.items()))
         free = dict(got, models=[model])
     pairs = {"groq": groq, "free": free, "vote": vote}
-    sums = {"groq": gptoss, "free": MUSE, "vote": gptoss}
+    sums = {"groq": gptoss, "free": ULTRA, "vote": gptoss}
     for name, pair in pairs.items():
         if pair is not None:
             pairs[name] = dict(pair, sum_up=_sum_up(recorder, sums[name], pair))

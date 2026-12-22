@@ -3509,7 +3509,8 @@ class KPICoherence(unittest.TestCase):
 
         heads = [f"story {n} without digits" for n in "abcdefg"]
         replies = {"qwen/qwen3.8-27b": ([1, 2, 4], [3], [5]), "openai/gpt-oss-120b": ([1, 2], [3], [5, 6]),
-                   "meta/muse-ember-1.1:free": ([1, 2, 4], [3], []), "nvidia/nemotron-3.5-super-vl:free": ([1, 4], [3], [])}
+                   "nvidia/nemotron-3-ultra-550b-a55b:free": ([1, 2, 4], [3], []), "nvidia/nemotron-3.5-super-vl:free": ([1, 4], [3], []),
+                   "z-ai/glm-5.3:free": ([1, 2, 4], [3], [])}              # the shadow's fifth judge: production never asks it
         words = "zero one two three four five six seven".split()
 
         class Answer:
@@ -3538,6 +3539,10 @@ class KPICoherence(unittest.TestCase):
         self.assertEqual({k: _json.loads(_json.dumps(through_production[k])) for k in keys},
                          {k: _json.loads(_json.dumps(through_shadow[k])) for k in keys})
         self.assertEqual(through_production["rule"], "vote")
+        self.assertEqual(news_lens.FREE_MODELS, ("nvidia/nemotron-3-ultra-550b-a55b:free", "nvidia/nemotron-3.5-super-vl:free"))
+        self.assertEqual(news_lens.LINE_ORDER, ("openai/gpt-oss-120b", "qwen/qwen3.8-27b") + news_lens.FREE_MODELS)
+        self.assertNotIn("z-ai/glm-5.3:free", _json.dumps(through_shadow), "the fifth judge is in no pair and no vote")
+        self.assertNotIn("glm", inspect.getsource(news_lens), "production never names it")
 
     def test_107_production_passes_the_two_ai_keys_and_only_those_to_the_lens(self):
         """The lens's four judges (SP_D_HANDOFF.md 130.6): the run that builds NIGHT holds OPENROUTER_API_KEY beside
