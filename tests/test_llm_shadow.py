@@ -20,6 +20,9 @@ sys.path.insert(0, os.path.join(HERE, "..", "research"))
 import llm_shadow as shadow                       # noqa: E402
 from intelligence import news_lens               # noqa: E402
 
+# no network: Axios's feed is an empty one here (the extended record's own tests are in test_shadow_sources.py)
+shadow.shadow_sources._get_feed = lambda: "<rss><channel></channel></rss>"
+
 NOW = datetime(2026, 12, 13, 17, 40)             # 21:10 Tehran
 QWEN, GPTOSS = news_lens.MODELS
 MUSE, NEMOTRON = shadow.MUSE, shadow.NEMOTRON

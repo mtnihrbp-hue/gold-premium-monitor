@@ -1,0 +1,327 @@
+"""The shadow's extended record (research/shadow_sources.py, research/llm_shadow.py; SP_D_HANDOFF.md 130.13, the owner,
+2026-12-22): Al Jazeera's Arabic channel and Axios's feed added to a second, wider run of the same judges, production's
+listing, prompt and vote unchanged. The HTTP layer and the sources faked; no network, no database.
+
+    python tests/test_shadow_sources.py
+"""
+
+import hashlib
+import json
+import os
+import re
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta
+from xml.sax.saxutils import escape
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "src"))
+sys.path.insert(0, os.path.join(HERE, "..", "research"))
+sys.path.insert(0, HERE)
+import llm_shadow as shadow                       # noqa: E402
+import shadow_baseline_scenario as scenario        # noqa: E402
+import shadow_sources as sources                   # noqa: E402
+from intelligence import news_lens               # noqa: E402
+
+NOW = datetime(2026, 12, 22, 18, 50)
+with open(os.path.join(HERE, "fixtures", "axios_feed.xml"), encoding="utf-8") as _f:
+    FEED = _f.read()
+
+
+def rss(*items):
+    """A feed of (title, description, category, author, hours old)."""
+    body = ""
+    for title, description, category, author, age in items:
+        when = (NOW - timedelta(hours=age)).strftime("%a, %d %b %Y %H:%M:%S +0000")
+        body += (f"<item><title>{escape(title)}</title><description>{escape(description)}</description>"
+                 f"<dc:creator>{escape(author)}</dc:creator><category>{category}</category><pubDate>{when}</pubDate></item>")
+    return ('<?xml version="1.0" encoding="utf-8"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">'
+            f"<channel><title>Axios</title>{body}</channel></rss>")
+
+
+class TheAxiosFilter(unittest.TestCase):
+    def test_the_saved_feed_keeps_the_region_of_the_last_24_hours(self):
+        items = sources.axios_items(FEED, NOW)
+        self.assertEqual(len(items), 13, "the 40 saved items, the 24 hours before the fixture's time, the one dated three days back out")
+        kept, info = sources.axios(NOW, set(), get=lambda: FEED)
+        self.assertEqual(info, {"fetched": 13, "relevant": 3, "used": 3})
+        self.assertEqual([s for _, s in kept], ["axios"] * 3)
+        titles = [t for t, _ in kept]
+        self.assertTrue(any(t.startswith("Netanyahu claims he ordered Iran strike") for t in titles))
+        self.assertTrue(any(t.startswith("Trump to size up Eisenkot") for t in titles), "Barak Ravid's item")
+        by_time = {i["title"]: i["at"] for i in items}
+        self.assertEqual([by_time[t] for t in titles], sorted((by_time[t] for t in titles), reverse=True), "newest first")
+        self.assertNotIn("Red Cross blindsided by Trump's plan to buy its headquarters", titles)
+
+    def test_title_description_category_and_author_each_count(self):
+        feed = rss(("Nothing here", "Plain words about markets", "top", "A Writer", 1),
+                   ("A title about Hormuz traffic", "words", "top", "A Writer", 2),
+                   ("Quiet title", "<p>The Houthi leadership met on Sunday</p>", "top", "A Writer", 3),
+                   ("Another quiet title", "words", "Middle East", "A Writer", 4),
+                   ("A quiet title by Ravid", "words", "top", "Barak Ravid", 5),
+                   ("Old and about Iran", "words", "top", "A Writer", 30))
+        kept, info = sources.axios(NOW, set(), get=lambda: feed)
+        self.assertEqual([t for t, _ in kept], ["A title about Hormuz traffic", "Quiet title", "Another quiet title",
+                                                 "A quiet title by Ravid"])
+        self.assertEqual(info, {"fetched": 5, "relevant": 4, "used": 4})
+
+    def test_every_word_of_the_owners_list_matches(self):
+        for word in ("Iran", "Israel", "Hormuz", "Gulf", "Saudi", "Yemen", "Houthi", "Hezbollah", "Lebanon", "Syria", "Iraq",
+                     "Middle East", "Iranian", "Israeli", "Saudis"):
+            self.assertTrue(sources.TOPIC.search(f"news from {word} today"), word)
+        self.assertFalse(sources.TOPIC.search("Ukraine, Russia and a markets rally"))
+
+    def test_at_most_15_a_source_and_none_already_in_the_listing(self):
+        feed = rss(*[(f"Iran item number {chr(65 + i)}{chr(97 + i)}", "words", "top", "A Writer", 1 + i * 0.5) for i in range(20)])
+        seen = {sources._key("Iran item number AaXX")}
+        kept, info = sources.axios(NOW, seen, get=lambda: feed)
+        self.assertEqual(len(kept), 15)
+        self.assertEqual(info, {"fetched": 20, "relevant": 20, "used": 15})
+        kept, _ = sources.axios(NOW, {sources._key("Iran item number AaXX")}, get=lambda: rss(("Iran item number AaXX", "w", "top", "A", 1)))
+        self.assertEqual(kept, [], "a headline production already lists is not added again")
+
+    def test_a_feed_that_fails_is_missing_not_raised(self):
+        def refused():
+            raise RuntimeError("HTTPError")
+        self.assertEqual(sources.axios(NOW, set(), get=refused), ([], {"missing": "RuntimeError"}))
+        self.assertEqual(sources.axios(NOW, set(), get=lambda: "not xml")[1], {"missing": "ParseError"})
+
+
+AJ_RELEVANT = "عاجل | بحرية الجيش الإيراني: اندلاع حريق في ناقلة نفط شرقي مضيق هرمز رقم {}"
+AJ_OFF_TOPIC = "عاجل | نتيجة مباراة في الدوري الإسباني لكرة القدم مساء اليوم {}"
+
+
+def aj_posts(relevant, off=0):
+    posts = [{"at": datetime(2026, 12, 22, 12, 0) + timedelta(minutes=i), "text": AJ_RELEVANT.format(chr(97 + i) * 3)} for i in range(relevant)]
+    posts += [{"at": datetime(2026, 12, 22, 14, 0) + timedelta(minutes=i), "text": AJ_OFF_TOPIC.format(i)} for i in range(off)]
+    return posts
+
+
+class TheAlJazeeraRead(unittest.TestCase):
+    def test_the_same_fetch_and_headline_rules_and_at_most_15_newest(self):
+        asked = []
+
+        def fetch(channel, since, max_pages=15):
+            asked.append((channel, since, max_pages))
+            return aj_posts(20, off=7)
+        kept, info = sources.al_jazeera(NOW, set(), fetch=fetch)
+        self.assertEqual(asked, [("ajanews", NOW - timedelta(hours=24), 15)])
+        self.assertEqual(info, {"fetched": 27, "relevant": 20, "used": 15})
+        self.assertEqual(len(kept), 15)
+        self.assertTrue(all(news_lens.headline(text) and source == "ajanews" for text, source in kept))
+        self.assertIn(AJ_RELEVANT.format("ttt"), [t for t, _ in kept], "the newest are kept")
+        self.assertNotIn(AJ_RELEVANT.format("aaa"), [t for t, _ in kept], "the oldest five are not")
+
+    def test_a_channel_that_fails_is_missing_not_raised(self):
+        def refused(channel, since, max_pages=15):
+            raise ConnectionError("down")
+        self.assertEqual(sources.al_jazeera(NOW, set(), fetch=refused), ([], {"missing": "ConnectionError"}))
+
+
+class TheListing(unittest.TestCase):
+    def test_baseline_first_in_its_order_then_each_source_tagged(self):
+        heads = ["one", "two", "three"]
+        listing, tags = sources.merge(heads, [("a1", "ajanews"), ("a2", "ajanews")], [("x1", "axios")])
+        self.assertEqual(listing, ["one", "two", "three", "a1", "a2", "x1"])
+        self.assertEqual(tags, ["baseline"] * 3 + ["ajanews"] * 2 + ["axios"])
+        self.assertEqual(sources.merge(heads), (heads, ["baseline"] * 3))
+
+    def test_the_most_a_night_lists_is_the_baseline_plus_30(self):
+        heads = [f"headline {i}" for i in range(news_lens.MAX_HEADLINES)]
+        aj, _ = sources.al_jazeera(NOW, set(), fetch=lambda *a, **k: aj_posts(40))
+        ax, _ = sources.axios(NOW, set(), get=lambda: rss(*[(f"Iran story {chr(65 + i % 26)}{i}", "w", "top", "A", 1 + i * 0.1) for i in range(40)]))
+        listing, tags = sources.merge(heads, aj, ax)
+        self.assertEqual((len(listing), tags.count("ajanews"), tags.count("axios")), (100, 15, 15))
+
+
+# -- a night through run(): the fake models read the listing and pick what is marked ------------------------------
+
+BASE = ["ترامپ: حمله به ایران روی میز است STRIKE", "عراقچی: مذاکرات با آمریکا ادامه دارد DEAL", "قیمت طلا امروز افزایش یافت"]
+AJ_STRIKE = "عاجل | الجيش الإيراني: حريق في ناقلة نفط شرقي مضيق هرمز STRIKE"
+AXIOS_DEAL = "Iran and the US agree to resume talks DEAL"
+
+
+class Fake:
+    """Every model picks each listed headline marked STRIKE as a strike and DEAL as a deal, as `en` a line without digits. In
+    the extended run (its prompt names "regional") nobody picks a deal: a baseline pick the wider run no longer keeps."""
+
+    def __init__(self, extended_picks_deals=False):
+        self.calls, self.extended_picks_deals = [], extended_picks_deals
+
+    def __call__(self, url, **kwargs):
+        body = kwargs["json"]
+        model, system, user = body["model"], body["messages"][0]["content"], body["messages"][1]["content"]
+        self.calls.append({"model": model, "system": system, "user": user, "timeout": kwargs.get("timeout")})
+        if model.startswith("meta/muse"):
+            return scenario.Answer(404, text='{"error": "unavailable for free"}')
+        if system.startswith("You read a few English news lines"):
+            return scenario.Answer(200, json.dumps({"read": "The lines point toward talks and toward a strike together."}))
+        wider = "regional" in system
+        listing = [line.split(". ", 1) for line in user.split("\n")]
+        pick = lambda mark: [{"id": int(n), "en": f"A line about the news {'item' if mark == 'STRIKE' else 'story'}"}
+                             for n, text in listing if text.endswith(mark)]
+        deal = [] if wider and not self.extended_picks_deals else pick("DEAL")
+        return scenario.Answer(200, json.dumps({"strike": pick("STRIKE"), "deal": deal, "gold": [], "read": ""}, ensure_ascii=False))
+
+
+def fetch_for(aj=None):
+    def fetch(channel, since, max_pages=15):
+        if channel == news_lens.CHANNELS[0]:
+            return [{"at": datetime(2026, 12, 22, 15, 3 - i), "text": text} for i, text in enumerate(BASE)]
+        if channel == "ajanews":
+            if isinstance(aj, Exception):
+                raise aj
+            return [{"at": datetime(2026, 12, 22, 16, 0), "text": AJ_STRIKE}] if aj is None else aj
+        return []
+    return fetch
+
+
+AXIOS_FEED = rss((AXIOS_DEAL, "words", "top", "Barak Ravid", 2), ("Markets rally on earnings", "words", "top", "A Writer", 3))
+
+
+class TheNight(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.collected = []
+        self.real_collect = news_lens.collect
+
+        def spy(*args, **kwargs):
+            self.collected.append({"heads": list(args[0]), "deadline": args[5] if len(args) > 5 else kwargs.get("deadline"),
+                                   "system": args[6] if len(args) > 6 else kwargs.get("system")})
+            return self.real_collect(*args, **kwargs)
+        news_lens.collect = spy
+        os.environ["GROQ_API_KEY"], os.environ["OPENROUTER_API_KEY"] = "g", "o"
+
+    def tearDown(self):
+        news_lens.collect = self.real_collect
+        self.dir.cleanup()
+
+    def night(self, fake=None, aj=None, axios=AXIOS_FEED):
+        fake = fake or Fake()
+        code = shadow.run(self.dir.name, "workflow_dispatch", now=NOW, post=fake, fetch=fetch_for(aj),
+                          sleep=lambda s: None, axios_get=(lambda: axios) if not isinstance(axios, Exception) else (_raise(axios)))
+        self.assertEqual(code, 0)
+        with open(os.path.join(self.dir.name, shadow.MANUAL), encoding="utf-8") as f:
+            return json.loads([l for l in f.read().splitlines() if l.strip()][-1]), fake
+
+    def test_the_variant_prompt_reaches_only_the_extended_run(self):
+        line, fake = self.night()
+        base, wider = news_lens.SYSTEM, shadow.EXTENDED_SYSTEM
+        self.assertEqual(wider, base.replace("Iranian news channels (Persian)", "Iranian and regional news channels (Persian, Arabic or English)"))
+        self.assertEqual(wider.replace(shadow.EXTENDED_PHRASE, shadow.CHANNELS_PHRASE), base,
+                         "one phrase differs, the translation rules are production's own")
+        self.assertEqual([c["system"] for c in self.collected], [base, wider], "collect: production's prompt, then the variant")
+        judging = [c for c in fake.calls if not c["system"].startswith("You read a few English news lines")]
+        baseline_calls = [c for c in judging if c["system"] == base]
+        wider_calls = [c for c in judging if c["system"] == wider]
+        self.assertEqual(len(baseline_calls) + len(wider_calls), len(judging), "no other prompt was sent")
+        self.assertTrue(all(len(c["user"].splitlines()) == 3 for c in baseline_calls), "the baseline listing is production's")
+        self.assertTrue(all(len(c["user"].splitlines()) == 5 for c in wider_calls), "the extended listing has the new sources")
+        self.assertEqual(sorted({c["model"] for c in wider_calls}), sorted({c["model"] for c in baseline_calls}))
+
+    def test_the_free_models_wait_150_seconds_in_the_baseline_and_300_in_the_extended_run(self):
+        self.night()
+        self.assertEqual([c["deadline"] for c in self.collected], [150, 300])
+        self.assertEqual(news_lens.FREE_DEADLINE, 150)
+        self.assertEqual(shadow.EXTENDED_DEADLINE, 300)
+
+    def test_the_judges_see_a_plain_numbered_listing_and_the_record_tags_the_sources(self):
+        line, fake = self.night()
+        ext = line["extended"]
+        wider = [c for c in fake.calls if c["system"] == shadow.EXTENDED_SYSTEM][0]
+        self.assertEqual(wider["user"], "\n".join(f"{i}. {h['text']}" for i, h in enumerate(ext["headlines"], start=1)))
+        self.assertNotIn("ajanews", wider["user"])
+        self.assertEqual([h["source"] for h in ext["headlines"]], ["baseline"] * 3 + ["ajanews", "axios"])
+        self.assertEqual(ext["headlines"][3]["text"], AJ_STRIKE)
+        self.assertEqual(ext["sources"], {"baseline": 3, "ajanews": {"fetched": 1, "relevant": 1, "used": 1},
+                                          "axios": {"fetched": 2, "relevant": 1, "used": 1}})
+        self.assertEqual(ext["missing"], [])
+        self.assertEqual(line["headlines"], BASE, "the baseline record keeps production's listing alone")
+
+    def test_which_kept_picks_came_from_the_new_sources_and_which_baseline_picks_were_dropped(self):
+        line, _ = self.night()
+        ext = line["extended"]
+        for name in ("groq", "free", "vote"):
+            new = ext["new_source_picks"].get(name)
+            if name != "free":
+                self.assertEqual(new, [{"side": "strike", "source": "ajanews", "headline": AJ_STRIKE}], name)
+            self.assertEqual(ext["baseline_dropped"][name], [{"side": "deal", "headline": BASE[1]}], name)
+        self.assertEqual([p[0] for p in line["pairs"]["vote"]["strike"]], [BASE[0]], "the baseline's own pick is as it was")
+        self.assertEqual([p[0] for p in line["pairs"]["vote"]["deal"]], [BASE[1]])
+        self.assertEqual([p[0] for p in ext["pairs"]["vote"]["strike"]], [BASE[0], AJ_STRIKE])
+
+    def test_a_deal_from_a_new_source_is_a_new_source_pick(self):
+        line, _ = self.night(Fake(extended_picks_deals=True))
+        new = line["extended"]["new_source_picks"]["vote"]
+        self.assertIn({"side": "deal", "source": "axios", "headline": AXIOS_DEAL}, new)
+        self.assertEqual(line["extended"]["baseline_dropped"]["vote"], [])
+
+    def test_a_source_that_fails_is_skipped_and_named(self):
+        line, _ = self.night(aj=ConnectionError("down"))
+        ext = line["extended"]
+        self.assertEqual(ext["missing"], ["ajanews"])
+        self.assertEqual(ext["sources"]["ajanews"], {"missing": "ConnectionError"})
+        self.assertEqual([h["source"] for h in ext["headlines"]], ["baseline"] * 3 + ["axios"])
+        line, _ = self.night(axios=RuntimeError("refused"))
+        self.assertEqual(line["extended"]["missing"], ["axios"])
+
+    def test_with_both_sources_missing_there_is_no_second_run(self):
+        line, fake = self.night(aj=ConnectionError("down"), axios=RuntimeError("refused"))
+        ext = line["extended"]
+        self.assertEqual(ext["missing"], ["ajanews", "axios"])
+        self.assertEqual(ext["skipped"], "no headline from the new sources")
+        self.assertNotIn("judges", ext)
+        self.assertEqual(len(self.collected), 1)
+
+    def test_muses_dead_variant_costs_only_its_absence(self):
+        line, _ = self.night()
+        for judges in (line["judges"], line["extended"]["judges"]):
+            self.assertFalse(judges["muse"]["answered"])
+            self.assertIn("HTTP 404", judges["muse"]["error"])
+            self.assertTrue(all(judges[m]["answered"] for m in ("qwen", "gptoss", "nemotron")))
+        self.assertEqual(line["extended"]["pairs"]["vote"]["models"].count(news_lens.FREE_MODELS[0]), 0)
+        self.assertEqual(line["pairs"]["vote"]["rule"], "vote")
+
+
+def _raise(error):
+    def get():
+        raise error
+    return get
+
+
+class TheBaselineIsUnchanged(unittest.TestCase):
+    """tests/fixtures/shadow_baseline.json was written by the shadow before the extended record: the same night, the same
+    fake answers, must come out the same, request for request and byte for byte."""
+
+    def test_the_baseline_record_and_its_requests_equal_the_fixture(self):
+        with open(os.path.join(HERE, "fixtures", "shadow_baseline.json"), encoding="utf-8") as f:
+            expected = f.read()
+        got = json.dumps(scenario.snapshot(shadow), ensure_ascii=False, sort_keys=True, indent=1)
+        self.assertEqual(got, expected.rstrip("\n"))
+
+    def test_production_reads_its_own_prompt_and_its_own_listing(self):
+        with open(os.path.join(HERE, "fixtures", "shadow_baseline.json"), encoding="utf-8") as f:
+            expected = json.load(f)
+        system_sha = hashlib.sha256(news_lens.SYSTEM.encode("utf-8")).hexdigest()
+        judging = [r for r in expected["requests"] if not r[2].startswith("- ")]
+        self.assertTrue(judging)
+        self.assertEqual({r[1] for r in judging}, {system_sha}, "every baseline judge got production's SYSTEM")
+        self.assertEqual({r[2] for r in judging}, {"\n".join(f"{i}. {h}" for i, h in enumerate(scenario.HEADS, start=1))})
+        self.assertEqual(news_lens.CHANNELS, ("khabarfouri", "betasahm1", "bourse24ir", "bidarbourse"), "production's channels")
+        self.assertEqual(news_lens.MAX_HEADLINES, 70)
+
+    def test_production_read_without_a_system_is_unchanged(self):
+        """news_lens.collect's new `system` is None by default: production's own call sends SYSTEM."""
+        seen = []
+
+        def post(url, **kwargs):
+            seen.append(kwargs["json"]["messages"][0]["content"])
+            return scenario.Answer(200, json.dumps({"strike": [], "deal": [], "gold": [], "read": ""}))
+        news_lens.collect(scenario.HEADS, "g", "o", post, lambda s: None)
+        self.assertEqual(set(seen), {news_lens.SYSTEM})
+        self.assertEqual(re.findall(r"Iranian news channels \(Persian\)", news_lens.SYSTEM), ["Iranian news channels (Persian)"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -5,6 +5,8 @@ name: LLM shadow
 # sent to anyone. It holds the two AI keys alone, both repository secrets: it declares no environment, so production's
 # database and Telegram secrets cannot be read here (SP_D_HANDOFF.md 92). It writes only to the branch llm-shadow.
 #
+# The extended record (SP_D_HANDOFF.md 130.13) judges a second, wider listing after the baseline: 30 minutes, not 20.
+#
 # Started when the production workflow's 21:00 Tehran run finishes (dispatched at 17:30 UTC as ANALYZE). A start by
 # hand writes to a file of its own, so a test never takes the night's line.
 
@@ -32,7 +34,7 @@ jobs:
       || (github.event.workflow_run.display_title == 'ANALYZE'
           && contains(github.event.workflow_run.run_started_at, 'T17:'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     steps:
 

@@ -234,9 +234,9 @@ def ask_free(post, key, model, system, content, until=None, sleep=time.sleep):
     return None
 
 
-def _free_judge(post, key, model, listing, heads, until, sleep, results):
+def _free_judge(post, key, model, listing, heads, until, sleep, results, system=None):
     try:
-        reply = ask_free(post, key, model, SYSTEM, listing, until, sleep)
+        reply = ask_free(post, key, model, system or SYSTEM, listing, until, sleep)
         got = validate(reply, heads) if reply is not None else None
         if got is not None:
             results[model] = got
@@ -246,10 +246,11 @@ def _free_judge(post, key, model, listing, heads, until, sleep, results):
         print(f"LENS NEWS: {model} failed: {type(e).__name__}")
 
 
-def collect(heads, key, free_key=None, post=None, sleep=time.sleep, deadline=None):
+def collect(heads, key, free_key=None, post=None, sleep=time.sleep, deadline=None, system=None):
     """Every judge's validated picks as {model: picks}, the models that answered only. The two free models are asked at
     once, in threads, while Groq's two are asked in turn as before; the free ones are waited for until `deadline` seconds
-    from the start, and one that is not back has not answered (its thread is left to finish on its own)."""
+    from the start, and one that is not back has not answered (its thread is left to finish on its own). `system` is
+    production's SYSTEM unless a caller says otherwise: the LLM shadow's extended run asks with a variant of it."""
     post = post or requests.post
     deadline = FREE_DEADLINE if deadline is None else deadline
     started = time.monotonic()
@@ -257,12 +258,12 @@ def collect(heads, key, free_key=None, post=None, sleep=time.sleep, deadline=Non
     free, threads = {}, []
     for model in FREE_MODELS if free_key else ():
         thread = threading.Thread(target=_free_judge, daemon=True, name=model,
-                                  args=(post, free_key, model, listing, heads, started + deadline, sleep, free))
+                                  args=(post, free_key, model, listing, heads, started + deadline, sleep, free, system))
         thread.start()
         threads.append(thread)
     judged = {}
     for model in MODELS if key else ():
-        reply = _ask(post, key, model, SYSTEM, listing)
+        reply = _ask(post, key, model, system or SYSTEM, listing)
         got = validate(reply, heads) if reply is not None else None
         if got is not None:
             judged[model] = got

@@ -9,6 +9,12 @@ what they come to is news_lens.settle's, the same functions production runs:
 - free: the two free models, combined by agree (strike and deal in Nemotron's lines, gold in Muse's), summed up by Muse;
 - vote: the four by production's rule since 2026-12-16 (a pick stands when at least three put it on the same side).
 
+Beside that baseline, which is production's listing and results unchanged, each night the shadow judges an extended listing
+(SP_D_HANDOFF.md 130.13): the same headlines plus up to 15 of Al Jazeera's Arabic channel's newest posts and up to 15 Axios items
+about the region (research/shadow_sources.py), by the same four judges and the same vote, with the prompt's one phrase about the
+channels widened and 300 seconds for the free models, which the shadow can wait for. It is recorded under "extended": the
+sources' counts, which kept picks came from the new sources, which baseline picks the extended run no longer kept.
+
 One JSON line a run, in the folder given (the branch llm-shadow's data/): llm_shadow.jsonl for the night's run, at most
 one a Tehran date; llm_shadow_manual.jsonl for any other start, so a test never takes the night's slot.
 
@@ -23,9 +29,11 @@ import time
 from datetime import datetime
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import requests                                    # noqa: E402
 
+import shadow_sources                              # noqa: E402
 from intelligence import news_lens                 # noqa: E402
 from timeutil import local_date                    # noqa: E402
 
@@ -35,6 +43,13 @@ OPENROUTER = news_lens.OPENROUTER
 MUSE, NEMOTRON = news_lens.FREE_MODELS
 NAMES = {news_lens.MODELS[0]: "qwen", news_lens.MODELS[1]: "gptoss", MUSE: "muse", NEMOTRON: "nemotron"}
 RAW_LIMIT = 20000
+# The extended run's prompt: production's SYSTEM with the one phrase about its channels widened to the new sources; the
+# translation rules are production's own, so an English headline is kept as it is. 300 seconds for the free models.
+CHANNELS_PHRASE = "Iranian news channels (Persian)"
+EXTENDED_PHRASE = "Iranian and regional news channels (Persian, Arabic or English)"
+assert news_lens.SYSTEM.count(CHANNELS_PHRASE) == 1
+EXTENDED_SYSTEM = news_lens.SYSTEM.replace(CHANNELS_PHRASE, EXTENDED_PHRASE)
+EXTENDED_DEADLINE = 300
 
 
 def _clean(text):
@@ -88,12 +103,12 @@ class Recorder:
                 **{k: last[k] for k in ("finish_reason", "raw", "error")}}
 
 
-def _judge(model, call, picks):
+def _judge(model, call, picks, deadline=news_lens.FREE_DEADLINE):
     """One judge's record. `picks` are what production's validate keeps, None when the judge did not answer."""
     call = call or {"seconds": 0.0, "pending": False, "finish_reason": None, "raw": "", "error": "not asked: no key"}
     error = call["error"]
     if picks is None and error is None:
-        error = (f"not back in {news_lens.FREE_DEADLINE} s" if call["pending"] or not call["raw"]
+        error = (f"not back in {deadline} s" if call["pending"] or not call["raw"]
                  else "the reply could not be read")
     return {"model": model, "answered": picks is not None, "error": None if picks is not None else error,
             "seconds": call["seconds"], "finish_reason": call["finish_reason"], "raw": call["raw"], "picks": picks}
@@ -105,12 +120,15 @@ def _sum_up(recorder, model, pair):
     return recorder.of(model, news_lens.SUM_UP, "\n".join(f"- {en}" for en in lines)) if lines else None
 
 
-def judge(heads, groq_key, openrouter_key, post=None, sleep=time.sleep):
-    """The four judges and the three pairs for one list of headlines."""
+def judge(heads, groq_key, openrouter_key, post=None, sleep=time.sleep, system=None, deadline=None):
+    """The four judges and the three pairs for one list of headlines: production's prompt and its 150 seconds unless the
+    extended run says another. A judge that is gone (Muse's free variant, 404) is only absent: its error is recorded."""
     recorder = Recorder(post or requests.post)
     qwen, gptoss = news_lens.MODELS
-    judged = news_lens.collect(heads, groq_key, openrouter_key, recorder, sleep)
-    judges = {NAMES[m]: _judge(m, recorder.of(m, news_lens.SYSTEM), judged.get(m)) for m in (qwen, gptoss, MUSE, NEMOTRON)}
+    system = system or news_lens.SYSTEM
+    deadline = deadline or news_lens.FREE_DEADLINE
+    judged = news_lens.collect(heads, groq_key, openrouter_key, recorder, sleep, deadline, system)
+    judges = {NAMES[m]: _judge(m, recorder.of(m, system), judged.get(m), deadline) for m in (qwen, gptoss, MUSE, NEMOTRON)}
 
     groq = news_lens.settle(heads, {m: judged[m] for m in (qwen, gptoss) if m in judged}, groq_key, recorder) if groq_key else None
     vote = news_lens.settle(heads, judged, groq_key, recorder) if groq_key and judged else None
@@ -144,7 +162,39 @@ def _recorded(path, date):
         return False
 
 
-def run(folder, trigger, now=None, post=None, fetch=None, sleep=time.sleep):
+PICK_SIDES = ("strike", "deal", "gold")
+
+
+def extended(heads, baseline_pairs, now, groq_key, openrouter_key, post=None, fetch=None, axios_get=None, sleep=time.sleep):
+    """The extended record: the sources' counts, the tagged listing, the same judges' run on it, and what changed against
+    the baseline. A source that fails is logged and left out, and named in "missing"; with no new headline there is no run."""
+    seen = {shadow_sources._key(h) for h in heads}
+    aj, aj_info = shadow_sources.al_jazeera(now, seen, fetch=fetch)
+    ax, ax_info = shadow_sources.axios(now, seen, get=axios_get)
+    listing, sources = shadow_sources.merge(heads, aj, ax)
+    record = {"sources": {"baseline": len(heads), shadow_sources.AJ_CHANNEL: aj_info, "axios": ax_info},
+              "missing": [name for name, info in ((shadow_sources.AJ_CHANNEL, aj_info), ("axios", ax_info)) if "missing" in info],
+              "prompt": EXTENDED_PHRASE, "deadline": EXTENDED_DEADLINE,
+              "headlines": [{"n": i, "source": s, "text": h} for i, (h, s) in enumerate(zip(listing, sources), start=1)]}
+    if len(listing) == len(heads):
+        record["skipped"] = "no headline from the new sources"
+        return record
+    judges, pairs = judge(listing, groq_key, openrouter_key, post, sleep, system=EXTENDED_SYSTEM, deadline=EXTENDED_DEADLINE)
+    source_of = {}
+    for h, s in zip(listing, sources):
+        source_of.setdefault(h, s)
+    record.update(judges=judges, pairs=pairs)
+    record["new_source_picks"] = {name: [{"side": side, "source": source_of[h], "headline": h}
+                                         for side in PICK_SIDES for h, _ in pair[side] if source_of.get(h) != "baseline"]
+                                  for name, pair in pairs.items() if pair}
+    record["baseline_dropped"] = {
+        name: [{"side": side, "headline": h} for side in ("strike", "deal") for h, _ in baseline_pairs[name][side]
+               if h not in {x for x, _ in pairs[name][side]}]
+        for name in pairs if pairs[name] and baseline_pairs.get(name)}
+    return record
+
+
+def run(folder, trigger, now=None, post=None, fetch=None, sleep=time.sleep, axios_get=None):
     """One line in the folder's file for this trigger. 0: written, or the night is already there; 1: no headlines."""
     now = now or datetime.utcnow()
     date = local_date(now).isoformat()
@@ -156,14 +206,26 @@ def run(folder, trigger, now=None, post=None, fetch=None, sleep=time.sleep):
     if not heads:
         print("SHADOW: no headlines read; nothing recorded")
         return 1
-    judges, pairs = judge(heads, os.environ.get("GROQ_API_KEY"), os.environ.get("OPENROUTER_API_KEY"), post, sleep)
+    groq_key, openrouter_key = os.environ.get("GROQ_API_KEY"), os.environ.get("OPENROUTER_API_KEY")
+    judges, pairs = judge(heads, groq_key, openrouter_key, post, sleep)
     line = {"date": date, "recorded_at": now.isoformat(timespec="seconds") + "Z", "trigger": trigger,
             "headlines": heads, "judges": judges, "pairs": pairs}
+    try:
+        line["extended"] = extended(heads, pairs, now, groq_key, openrouter_key, post, fetch, axios_get, sleep)
+    except Exception as e:  # noqa: BLE001 -- the baseline is the night's line whatever happens to the extra run
+        print(f"SHADOW: the extended run failed: {type(e).__name__}")
+        line["extended"] = {"failed": type(e).__name__}
     os.makedirs(folder, exist_ok=True)
     with open(path, "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(line, ensure_ascii=False) + "\n")
     print(f"SHADOW: {date}, {len(heads)} headlines; " + ", ".join(
         f"{name} {'answered' if j['answered'] else 'NO ANSWER'} {j['seconds']}s" for name, j in judges.items()))
+    ext = line["extended"]
+    if "sources" in ext:
+        counts = ", ".join(f"{name} {info if isinstance(info, int) else info.get('used', 'missing ' + info.get('missing', ''))}"
+                           for name, info in ext["sources"].items())
+        print(f"SHADOW extended: {counts}; " + ("skipped" if "skipped" in ext else ", ".join(
+            f"{name} {'answered' if j['answered'] else 'NO ANSWER'} {j['seconds']}s" for name, j in ext["judges"].items())))
     return 0
 
 
