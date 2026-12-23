@@ -12872,3 +12872,19 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
   - **Live run** (51163727195, 2026-12-23 00:10 Tehran): all four voted, Ultra in 75 s and 3.5 Super in 171 s. Kept: #24
     deal (4 votes), #33 strike (3), #54 deal (3). GLM: an upstream 429 in the baseline, an answer in 9 s in the
     extended run.
+
+### 130.15 The check of 2026-12-23; the phone silent for 13 hours
+
+- **The new cron window works:** the first runs were 03:30 and 06:30 UTC (07:00 and 10:00 Tehran), both successful. The
+  forward test followed the 07:00 run and wrote 12-22's line. The 07:00 run stored Direction's morning panel and the
+  pulse found no break.
+- **NIGHT of 12-22** went out with its chart and a live Tether (+0.1%). Its event used the 11-04 rule (2 judges answered):
+  it ran before the four-judge fix was merged (130.14).
+- **The phone:** nothing reached Neon from 21:45 on 12-22 to 11:04 on 12-23 (Tehran).
+  - Its log showed "ReadTimeout" on Neon's address while Iranian sites answered. After the owner switched the phone's
+    network and ran the node by hand, 92 queued rows arrived in 20 batches.
+  - The queue also shows late and missing runs: 22:09, 22:52, then none from 01:07 to 08:24. The phone was probably
+    asleep, without its wake lock; `setup.sh` had not been run again at the time of writing.
+  - The tick save of 12-22 (23:36) is missing, so that evening's dollar ticks are not in the 13:00 study.
+- **Seen, not examined:** Daric answered the phone with 403 on most reads from 12-21 17:45 to 12-22 21:38; it reads again
+  since. Direction logged "20-day range held 100% of its last 40 outcomes". Both to SP-E.
