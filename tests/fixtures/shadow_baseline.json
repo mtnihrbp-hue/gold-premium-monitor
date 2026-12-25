@@ -1,5 +1,32 @@
 {
  "judges": {
+  "decider": {
+   "answered": true,
+   "error": null,
+   "finish_reason": null,
+   "model": "perplexity/pplx-decider-v1.3:free",
+   "picks": {
+    "deal": [
+     [
+      "عراقچی: مذاکرات با آمریکا ادامه دارد",
+      ""
+     ],
+     [
+      "آتش‌بس در لبنان تمدید شد",
+      ""
+     ]
+    ],
+    "gold": [],
+    "strike": [
+     [
+      "ترامپ: حمله به ایران روی میز است",
+      ""
+     ]
+    ]
+   },
+   "raw": "{\"h1\":[\"strike\",{\"strike\":0.9,\"deal\":0.05,\"neither\":0.05}],\"h2\":[\"deal\",{\"strike\":0.05,\"deal\":0.9,\"neither\":0.05}],\"h3\":[\"neither\",{\"strike\":0.05,\"deal\":0.05,\"neither\":0.9}],\"h4\":[\"neither\",{\"strike\":0.05,\"deal\":0.05,\"neither\":0.9}],\"h5\":[\"deal\",{\"strike\":0.05,\"deal\":0.8,\"neither\":0.05}],\"h6\":[\"neither\",{\"strike\":0.05,\"deal\":0.05,\"neither\":0.9}]}",
+   "seconds": null
+  },
   "glm": {
    "answered": true,
    "error": null,
@@ -88,34 +115,6 @@
    "raw": "{\"strike\": [{\"id\": 1, \"en\": \"Trump says a strike on Iran is on the table\"}], \"deal\": [{\"id\": 2, \"en\": \"Araghchi says talks with America go on\"}], \"gold\": [], \"read\": \"\"}",
    "seconds": null
   },
-  "nemotron_ultra": {
-   "answered": true,
-   "error": null,
-   "finish_reason": "stop",
-   "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
-   "picks": {
-    "deal": [
-     [
-      "عراقچی: مذاکرات با آمریکا ادامه دارد",
-      "Araghchi says talks with America go on"
-     ],
-     [
-      "آتش‌بس در لبنان تمدید شد",
-      "The ceasefire in Lebanon was extended"
-     ]
-    ],
-    "gold": [],
-    "read": null,
-    "strike": [
-     [
-      "ترامپ: حمله به ایران روی میز است",
-      "Trump says a strike on Iran is on the table"
-     ]
-    ]
-   },
-   "raw": "{\"strike\": [{\"id\": 1, \"en\": \"Trump says a strike on Iran is on the table\"}], \"deal\": [{\"id\": 2, \"en\": \"Araghchi says talks with America go on\"}, {\"id\": 5, \"en\": \"The ceasefire in Lebanon was extended\"}], \"gold\": [], \"read\": \"\"}",
-   "seconds": null
-  },
   "qwen": {
    "answered": true,
    "error": null,
@@ -160,23 +159,16 @@
    ],
    "gold": [],
    "models": [
-    "nvidia/nemotron-3-ultra-550b-a55b:free",
     "nvidia/nemotron-3.5-super-vl:free"
    ],
-   "read": "The lines point toward talks and toward a strike together.",
+   "read": null,
    "strike": [
     [
      "ترامپ: حمله به ایران روی میز است",
      "Trump says a strike on Iran is on the table"
     ]
    ],
-   "sum_up": {
-    "error": null,
-    "finish_reason": "stop",
-    "pending": false,
-    "raw": "{\"read\": \"The lines point toward talks and toward a strike together.\"}",
-    "seconds": null
-   }
+   "sum_up": null
   },
   "groq": {
    "deal": [
@@ -231,8 +223,8 @@
    "models": [
     "qwen/qwen3.8-27b",
     "openai/gpt-oss-120b",
-    "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "nvidia/nemotron-3.5-super-vl:free"
+    "nvidia/nemotron-3.5-super-vl:free",
+    "perplexity/pplx-decider-v1.3:free"
    ],
    "read": "The lines point toward talks and toward a strike together.",
    "rule": "vote",
@@ -255,7 +247,7 @@
      "آتش‌بس در لبنان تمدید شد",
      [
       "openai/gpt-oss-120b",
-      "nvidia/nemotron-3-ultra-550b-a55b:free"
+      "perplexity/pplx-decider-v1.3:free"
      ]
     ],
     [
@@ -264,8 +256,8 @@
      [
       "openai/gpt-oss-120b",
       "qwen/qwen3.8-27b",
-      "nvidia/nemotron-3-ultra-550b-a55b:free",
-      "nvidia/nemotron-3.5-super-vl:free"
+      "nvidia/nemotron-3.5-super-vl:free",
+      "perplexity/pplx-decider-v1.3:free"
      ]
     ],
     [
@@ -274,8 +266,8 @@
      [
       "openai/gpt-oss-120b",
       "qwen/qwen3.8-27b",
-      "nvidia/nemotron-3-ultra-550b-a55b:free",
-      "nvidia/nemotron-3.5-super-vl:free"
+      "nvidia/nemotron-3.5-super-vl:free",
+      "perplexity/pplx-decider-v1.3:free"
      ]
     ],
     [
@@ -290,22 +282,6 @@
   }
  },
  "requests": [
-  [
-   "nvidia/nemotron-3-ultra-550b-a55b:free",
-   "7cc4dd7fdbc574f8da20f71ec59fe4abd28aae7b005c45e2f05a91c6c805ed0f",
-   "- Trump says a strike on Iran is on the table\n- Araghchi says talks with America go on",
-   "https://openrouter.ai/api/v1/chat/completions",
-   24000,
-   true
-  ],
-  [
-   "nvidia/nemotron-3-ultra-550b-a55b:free",
-   "ffcd276ee622a880b7e1cfbfbaa3394dfecac5fe1ca7c6aafdcb3df2f9788e8f",
-   "1. ترامپ: حمله به ایران روی میز است\n2. عراقچی: مذاکرات با آمریکا ادامه دارد\n3. قیمت طلا امروز افزایش یافت\n4. نفتکش‌ها در تنگه هرمز هدف قرار گرفتند\n5. آتش‌بس در لبنان تمدید شد\n6. سکه امامی ۳۰ میلیون تومان شد",
-   "https://openrouter.ai/api/v1/chat/completions",
-   24000,
-   true
-  ],
   [
    "nvidia/nemotron-3.5-super-vl:free",
    "ffcd276ee622a880b7e1cfbfbaa3394dfecac5fe1ca7c6aafdcb3df2f9788e8f",
@@ -336,6 +312,14 @@
    "1. ترامپ: حمله به ایران روی میز است\n2. عراقچی: مذاکرات با آمریکا ادامه دارد\n3. قیمت طلا امروز افزایش یافت\n4. نفتکش‌ها در تنگه هرمز هدف قرار گرفتند\n5. آتش‌بس در لبنان تمدید شد\n6. سکه امامی ۳۰ میلیون تومان شد",
    "https://api.groq.com/openai/v1/chat/completions",
    2500,
+   true
+  ],
+  [
+   "perplexity/pplx-decider-v1.3:free",
+   "678ee40e239187b061cd4061b5c162755751ee5b5aadabcae57e5a1cfc931bc5",
+   "1. ترامپ: حمله به ایران روی میز است\n2. عراقچی: مذاکرات با آمریکا ادامه دارد\n3. قیمت طلا امروز افزایش یافت\n4. نفتکش‌ها در تنگه هرمز هدف قرار گرفتند\n5. آتش‌بس در لبنان تمدید شد\n6. سکه امامی ۳۰ میلیون تومان شد",
+   "https://openrouter.ai/api/v1/decisions",
+   null,
    true
   ],
   [

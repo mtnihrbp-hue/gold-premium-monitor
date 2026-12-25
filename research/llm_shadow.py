@@ -6,9 +6,11 @@ The headlines are production's fetch (news_lens.day_headlines, the last 24 hours
 are asked as production asks them, by news_lens.collect (the free ones in threads, held to the same 240 seconds), and
 what they come to is news_lens.settle's, the same functions production runs:
 - groq: Groq's two alone by the rule of 2026-11-04 (both agree, or one alone), summed up by gpt-oss;
-- free: production's two free models (Nemotron 3 Ultra and 3.5 Super since 2026-12-22, Muse's free variant having gone),
-  combined by agree (strike and deal in 3.5 Super's lines, gold in Ultra's), summed up by Ultra;
-- vote: production's four by its rule since 2026-12-16 (a pick stands when at least three put it on the same side).
+- free: production's free chat model alone (Nemotron 3.5 Super: Muse's free variant went on 2026-12-16, Nemotron 3 Ultra's
+  provider on 2026-12-24), so it stands as one judge does, with no sum-up of its own;
+- vote: production's four by its rule since 2026-12-16 (a pick stands when at least three put it on the same side): Qwen,
+  gpt-oss, Nemotron 3.5 Super and, since 2026-12-25, the decider (Perplexity's, on OpenRouter's Decisions endpoint), which
+  labels every headline and writes no text. It is recorded as "decider" with the raw labels and probabilities.
 The fifth judge, GLM 5.3 (free on OpenRouter; the owner, 2026-12-22), is asked in the same threads with the same call and
 the same deadline and is recorded beside the others under "glm". It is in no pair and no vote: it is taken out of what
 the vote is given.
@@ -44,16 +46,18 @@ from timeutil import local_date                    # noqa: E402
 NIGHTLY, MANUAL = "llm_shadow.jsonl", "llm_shadow_manual.jsonl"
 NIGHT_TRIGGER = "workflow_run"
 OPENROUTER = news_lens.OPENROUTER
-ULTRA, NEMOTRON = news_lens.FREE_MODELS          # Nemotron 3 Ultra, Nemotron 3.5 Super: the record's "nemotron" stays the latter
+NEMOTRON, = news_lens.FREE_MODELS                # Nemotron 3.5 Super
+DECIDER = news_lens.DECIDER
 GLM = "z-ai/glm-5.3:free"                        # the fifth judge, the shadow's alone
-NAMES = {news_lens.MODELS[0]: "qwen", news_lens.MODELS[1]: "gptoss", ULTRA: "nemotron_ultra", NEMOTRON: "nemotron", GLM: "glm"}
+NAMES = {news_lens.MODELS[0]: "qwen", news_lens.MODELS[1]: "gptoss", NEMOTRON: "nemotron", DECIDER: "decider", GLM: "glm"}
 RAW_LIMIT = 20000
 # The extended run's prompt: production's SYSTEM with the one phrase about its channels widened to the new sources; the
 # translation rules are production's own, so an English headline is kept as it is. 300 seconds for the free models.
 CHANNELS_PHRASE = "Iranian news channels (Persian)"
 EXTENDED_PHRASE = "Iranian and regional news channels (Persian, Arabic or English)"
-assert news_lens.SYSTEM.count(CHANNELS_PHRASE) == 1
+assert news_lens.SYSTEM.count(CHANNELS_PHRASE) == 1 and news_lens.DECIDER_ABOUT.count(CHANNELS_PHRASE) == 1
 EXTENDED_SYSTEM = news_lens.SYSTEM.replace(CHANNELS_PHRASE, EXTENDED_PHRASE)
+EXTENDED_ABOUT = news_lens.DECIDER_ABOUT.replace(CHANNELS_PHRASE, EXTENDED_PHRASE)      # the decider's own wording of the same
 EXTENDED_DEADLINE = 300
 
 
@@ -62,12 +66,22 @@ def _clean(text):
     return re.sub(r"\b(org|user)_[A-Za-z0-9]+", r"\1_…", str(text or ""))
 
 
+def _labels(answers):
+    """The decider's answers as one compact line: each headline's label and the probability of each label, 3 digits."""
+    return json.dumps({k: [a.get("choice"), {s: round(float(p), 3) for s, p in (a.get("probabilities") or {}).items()}]
+                       for k, a in answers.items() if isinstance(a, dict)}, separators=(",", ":"), ensure_ascii=False)
+
+
 def _answer(response):
-    """(content, finish_reason, error) of one HTTP answer."""
+    """(content, finish_reason, error) of one HTTP answer: a chat completion's text, or the decider's labels."""
     if response.status_code != 200:
         return "", None, f"HTTP {response.status_code}: {_clean(response.text)[:300]}"
     try:
-        choice = response.json()["choices"][0]
+        body = response.json()
+        if "choices" not in body and "answers" in body:           # the Decisions API: labels, no text
+            content, finish = _labels(body["answers"]), None
+            return content, finish, None if body["answers"] else "no answers"
+        choice = body["choices"][0]
         content, finish = choice["message"].get("content") or "", choice.get("finish_reason")
     except Exception as e:  # noqa: BLE001
         return "", None, f"{type(e).__name__}: {_clean(response.text)[:300]}"
@@ -82,7 +96,12 @@ class Recorder:
 
     def __call__(self, url, **kwargs):
         body = kwargs["json"]
-        call = {"model": body["model"], "system": body["messages"][0]["content"], "user": body["messages"][1]["content"],
+        if "messages" in body:
+            system, user = body["messages"][0]["content"], body["messages"][1]["content"]
+        else:                                                       # the Decisions API has a state, not messages
+            system = body["state"]["about"]
+            user = "\n".join(f"{k[1:]}. {h}" for k, h in body["state"]["headlines"].items())
+        call = {"model": body["model"], "system": system, "user": user,
                 "started": time.monotonic(), "seconds": None, "finish_reason": None, "raw": "", "error": None}
         self.calls.append(call)
         try:
@@ -126,35 +145,28 @@ def _sum_up(recorder, model, pair):
 
 
 def judge(heads, groq_key, openrouter_key, post=None, sleep=time.sleep, system=None, deadline=None):
-    """The four judges and the three pairs for one list of headlines: production's prompt and its 240 seconds unless the
+    """The judges and the three pairs for one list of headlines: production's prompt and its 240 seconds unless the
     extended run says another. A judge that is gone (Muse's free variant, 404 since 2026-12-16) is only absent: its error is
-    recorded. GLM is asked and recorded with the rest and kept out of every pair."""
+    recorded. The decider is asked on its own endpoint, with the wording of the same prompt; GLM is asked and recorded with
+    the rest and kept out of every pair."""
     recorder = Recorder(post or requests.post)
     qwen, gptoss = news_lens.MODELS
     system = system or news_lens.SYSTEM
     deadline = deadline or news_lens.FREE_DEADLINE
-    judged = news_lens.collect(heads, groq_key, openrouter_key, recorder, sleep, deadline, system, extra=(GLM,))
-    judges = {NAMES[m]: _judge(m, recorder.of(m, system), judged.get(m), deadline) for m in (qwen, gptoss, ULTRA, NEMOTRON, GLM)}
+    about = None if system == news_lens.SYSTEM else EXTENDED_ABOUT
+    judged = news_lens.collect(heads, groq_key, openrouter_key, recorder, sleep, deadline, system, extra=(GLM,), about=about)
+    judges = {NAMES[m]: _judge(m, recorder.of(m, (about or news_lens.DECIDER_ABOUT) if m == DECIDER else system), judged.get(m), deadline)
+              for m in (qwen, gptoss, NEMOTRON, DECIDER, GLM)}
     judged = {m: got for m, got in judged.items() if m != GLM}                    # the vote is production's four
 
     groq = news_lens.settle(heads, {m: judged[m] for m in (qwen, gptoss) if m in judged}, groq_key, recorder) if groq_key else None
     vote = news_lens.settle(heads, judged, groq_key, recorder) if groq_key and judged else None
 
     free = None
-    free_judged = {m: judged[m] for m in (ULTRA, NEMOTRON) if m in judged}
-    if len(free_judged) == 2:
-        free = news_lens.agree(free_judged[ULTRA], free_judged[NEMOTRON])
-        lines = [en for side in ("strike", "deal") for _, en in free[side]]
-        summed = (news_lens.ask_free(recorder, openrouter_key, ULTRA, news_lens.SUM_UP, "\n".join(f"- {en}" for en in lines),
-                                     sleep=sleep) if lines else None)
-        picked = [h for side in ("strike", "deal") for h, _ in free[side]]
-        free["read"] = news_lens._read((summed or {}).get("read") if isinstance(summed, dict) else None, picked)
-        free["models"] = [ULTRA, NEMOTRON]
-    elif free_judged:
-        model, got = next(iter(free_judged.items()))
-        free = dict(got, models=[model])
+    if NEMOTRON in judged:                           # production's one free chat model: it stands alone, as one judge does
+        free = dict(judged[NEMOTRON], models=[NEMOTRON])
     pairs = {"groq": groq, "free": free, "vote": vote}
-    sums = {"groq": gptoss, "free": ULTRA, "vote": gptoss}
+    sums = {"groq": gptoss, "free": NEMOTRON, "vote": gptoss}
     for name, pair in pairs.items():
         if pair is not None:
             pairs[name] = dict(pair, sum_up=_sum_up(recorder, sums[name], pair))

@@ -216,6 +216,20 @@ class Fake:
 
     def __call__(self, url, **kwargs):
         body = kwargs["json"]
+        if "messages" not in body:                                   # the decider's Decisions endpoint
+            about, heads = body["state"]["about"], list(body["state"]["headlines"].values())
+            self.calls.append({"model": body["model"], "system": about, "user": "\n".join(f"{i}. {h}" for i, h in enumerate(heads, 1)),
+                               "timeout": kwargs.get("timeout")})
+            if body["model"] in self.gone:
+                return scenario.Answer(404, text='{"error": "unavailable for free"}')
+            wider = "regional" in about
+            answers = {k: {"type": "choice", "choice": "neither", "probabilities": {"strike": 0.1, "deal": 0.1, "neither": 0.8}}
+                       for k in body["questions"]}
+            for i, h in enumerate(heads, 1):
+                label = "strike" if h.endswith("STRIKE") else "deal" if h.endswith("DEAL") and (not wider or self.extended_picks_deals) else None
+                if label:
+                    answers[f"h{i}"] = {"type": "choice", "choice": label, "probabilities": {"strike": 0.1, "deal": 0.1, "neither": 0.1, label: 0.8}}
+            return scenario.Answer(200, body={"answers": answers})
         model, system, user = body["model"], body["messages"][0]["content"], body["messages"][1]["content"]
         self.calls.append({"model": model, "system": system, "user": user, "timeout": kwargs.get("timeout")})
         if model in self.gone:
@@ -277,7 +291,7 @@ class TheNight(unittest.TestCase):
         self.assertEqual(wider.replace(shadow.EXTENDED_PHRASE, shadow.CHANNELS_PHRASE), base,
                          "one phrase differs, the translation rules are production's own")
         self.assertEqual([c["system"] for c in self.collected], [base, wider], "collect: production's prompt, then the variant")
-        judging = [c for c in fake.calls if not c["system"].startswith("You read a few English news lines")]
+        judging = [c for c in fake.calls if not c["system"].startswith("You read a few English news lines") and c["model"] != shadow.DECIDER]
         baseline_calls = [c for c in judging if c["system"] == base]
         wider_calls = [c for c in judging if c["system"] == wider]
         self.assertEqual(len(baseline_calls) + len(wider_calls), len(judging), "no other prompt was sent")
@@ -341,18 +355,30 @@ class TheNight(unittest.TestCase):
 
     def test_a_judge_that_is_gone_costs_only_its_absence(self):
         """Muse's free variant went (404) on 2026-12-16; the same holds for any of the five."""
-        for gone, name in ((shadow.ULTRA, "nemotron_ultra"), (shadow.GLM, "glm"), (shadow.NEMOTRON, "nemotron")):
+        for gone, name in ((shadow.DECIDER, "decider"), (shadow.GLM, "glm"), (shadow.NEMOTRON, "nemotron")):
             self.dir.cleanup()
             self.dir = tempfile.TemporaryDirectory()
             line, _ = self.night(Fake(gone=(gone,)))
             for judges in (line["judges"], line["extended"]["judges"]):
                 self.assertFalse(judges[name]["answered"], name)
                 self.assertIn("HTTP 404", judges[name]["error"])
-                others = [n for n in ("qwen", "gptoss", "nemotron_ultra", "nemotron", "glm") if n != name]
+                others = [n for n in ("qwen", "gptoss", "nemotron", "decider", "glm") if n != name]
                 self.assertTrue(all(judges[n]["answered"] for n in others), name)
             vote = line["extended"]["pairs"]["vote"]
             self.assertNotIn(gone, vote["models"])
             self.assertEqual(vote["rule"], "vote", "three of production's four are enough, and GLM was never one of them")
+
+    def test_the_decider_is_asked_in_both_runs_with_the_wording_of_each_prompt(self):
+        line, fake = self.night()
+        calls = [c for c in fake.calls if c["model"] == shadow.DECIDER]
+        self.assertEqual([c["system"] for c in calls], [news_lens.DECIDER_ABOUT, shadow.EXTENDED_ABOUT])
+        self.assertEqual(shadow.EXTENDED_ABOUT, news_lens.DECIDER_ABOUT.replace(shadow.CHANNELS_PHRASE, shadow.EXTENDED_PHRASE))
+        self.assertEqual([len(c["user"].splitlines()) for c in calls], [3, 5], "the same listing as the others' in each run")
+        for judges in (line["judges"], line["extended"]["judges"]):
+            self.assertTrue(judges["decider"]["answered"])
+            self.assertIsNone(judges["decider"]["finish_reason"])
+        self.assertEqual(line["extended"]["judges"]["decider"]["picks"]["strike"][-1], [AJ_STRIKE, ""],
+                         "it labels the new sources' headlines too, and writes no line")
 
     def test_glm_is_asked_in_both_runs_with_the_extended_deadline_and_is_in_no_vote(self):
         line, fake = self.night()
@@ -367,7 +393,7 @@ class TheNight(unittest.TestCase):
         self.assertEqual(self.collected[0]["extra"], (shadow.GLM,))
         self.assertEqual([(c["deadline"], c["extra"]) for c in self.collected], [(240, (shadow.GLM,)), (300, (shadow.GLM,))])
         self.assertEqual([n for n, j in line["extended"]["judges"].items()],
-                         ["qwen", "gptoss", "nemotron_ultra", "nemotron", "glm"])
+                         ["qwen", "gptoss", "nemotron", "decider", "glm"])
 
 
 def _raise(error):
@@ -390,9 +416,12 @@ class TheBaselineIsUnchanged(unittest.TestCase):
         with open(os.path.join(HERE, "fixtures", "shadow_baseline.json"), encoding="utf-8") as f:
             expected = json.load(f)
         system_sha = hashlib.sha256(news_lens.SYSTEM.encode("utf-8")).hexdigest()
-        judging = [r for r in expected["requests"] if not r[2].startswith("- ")]
+        judging = [r for r in expected["requests"] if not r[2].startswith("- ") and r[0] != news_lens.DECIDER]
         self.assertTrue(judging)
         self.assertEqual({r[1] for r in judging}, {system_sha}, "every baseline judge got production's SYSTEM")
+        about_sha = hashlib.sha256(news_lens.DECIDER_ABOUT.encode("utf-8")).hexdigest()
+        self.assertEqual([r[1] for r in expected["requests"] if r[0] == news_lens.DECIDER], [about_sha],
+                         "the decider got production's wording once, on its own endpoint")
         self.assertEqual({r[2] for r in judging}, {"\n".join(f"{i}. {h}" for i, h in enumerate(scenario.HEADS, start=1))})
         self.assertEqual(news_lens.CHANNELS, ("khabarfouri", "betasahm1", "bourse24ir", "bidarbourse"), "production's channels")
         self.assertEqual(news_lens.MAX_HEADLINES, 70)

@@ -2,10 +2,10 @@
 judge the same way every time, and what research/llm_shadow.judge records for them. tests/fixtures/shadow_baseline.json is
 the shadow's baseline, which must come out the same, byte for byte, with or without the extended record (written from the
 code before the extended record existed, SP_D_HANDOFF.md 130.13; written again on 2026-12-22 for the swap of Muse's free
-variant for Nemotron 3 Ultra and for the fifth judge, GLM).
+variant for Nemotron 3 Ultra and for the fifth judge, GLM, and on 2026-12-25 for the decider in Ultra's seat).
 
 The picks are made so that GLM would change the vote were it counted: the fourth headline is a strike for Qwen and gpt-oss
-alone (two of the four: not kept) and the fifth a deal for gpt-oss and Ultra alone; GLM puts both on the same side too."""
+alone (two of the four: not kept) and the fifth a deal for gpt-oss and the decider alone; GLM puts both on the same side too."""
 
 import hashlib
 import json
@@ -16,9 +16,9 @@ HEADS = ["ترامپ: حمله به ایران روی میز است", "عراق�
 
 
 class Answer:
-    def __init__(self, status=200, content="", text=None):
+    def __init__(self, status=200, content="", text=None, body=None):
         self.status_code, self.headers = status, {}
-        self.body = {"choices": [{"message": {"content": content}, "finish_reason": "stop"}]}
+        self.body = body if body is not None else {"choices": [{"message": {"content": content}, "finish_reason": "stop"}]}
         self.text = text if text is not None else json.dumps(self.body)
 
     def json(self):
@@ -34,7 +34,7 @@ def _picks(model):
     deal = [{"id": 2, "en": "Araghchi says talks with America go on"}]
     if model in ("qwen/qwen3.8-27b", "openai/gpt-oss-120b", "z-ai/glm-5.3:free"):
         strike.append({"id": 4, "en": "Tankers were hit in the Strait of Hormuz"})
-    if model in ("openai/gpt-oss-120b", "nvidia/nemotron-3-ultra-550b-a55b:free", "z-ai/glm-5.3:free"):
+    if model in ("openai/gpt-oss-120b", "perplexity/pplx-decider-v1.3:free", "z-ai/glm-5.3:free"):
         deal.append({"id": 5, "en": "The ceasefire in Lebanon was extended"})
     gold = [{"id": 3, "en": "Gold rose today"}] if model.startswith("qwen") else []
     return {"strike": strike, "deal": deal, "gold": gold, "read": ""}
@@ -48,6 +48,8 @@ class Http:
 
     def __call__(self, url, **kwargs):
         body = kwargs["json"]
+        if "messages" not in body:                           # the decider: the Decisions endpoint
+            return self.decide(url, body, kwargs)
         model, system, user = body["model"], body["messages"][0]["content"], body["messages"][1]["content"]
         with self.lock:
             self.requests.append([model, hashlib.sha256(system.encode("utf-8")).hexdigest(), user, url,
@@ -55,6 +57,26 @@ class Http:
         if system.startswith("You read a few English news lines"):
             return Answer(200, json.dumps({"read": "The lines point toward talks and toward a strike together."}))
         return Answer(200, json.dumps(_picks(model), ensure_ascii=False))
+
+    def decide(self, url, body, kwargs):
+        about = body["state"]["about"]
+        user = "\n".join(f"{k[1:]}. {h}" for k, h in body["state"]["headlines"].items())
+        with self.lock:
+            self.requests.append([body["model"], hashlib.sha256(about.encode("utf-8")).hexdigest(), user, url, None,
+                                  kwargs.get("timeout") is not None])
+        return Answer(200, body=_decisions(body))
+
+
+def _decisions(request):
+    """The decider's answers to a request: its picks labelled, probability falling with the pick's place; the rest neither."""
+    picks = _picks("perplexity/pplx-decider-v1.3:free")
+    answers = {k: {"type": "choice", "choice": "neither", "probabilities": {"strike": 0.05, "deal": 0.05, "neither": 0.9}}
+               for k in request["questions"]}
+    for side in ("strike", "deal"):
+        for rank, p in enumerate(picks[side]):
+            answers[f"h{p['id']}"] = {"type": "choice", "choice": side,
+                                      "probabilities": {"strike": 0.05, "deal": 0.05, "neither": 0.05, side: 0.9 - 0.1 * rank}}
+    return {"answers": answers}
 
 
 def snapshot(shadow, heads=None, **kwargs):

@@ -3498,9 +3498,9 @@ class KPICoherence(unittest.TestCase):
         self.assertIs(shadow.news_lens, news_lens)
         source = (REPO / "research" / "llm_shadow.py").read_text(encoding="utf-8")
         for restated in ("def vote", "def settle", "def collect", "def ask_free", "def agree", "VOTE_MIN", "FREE_TOKENS",
-                         "FREE_REASONING", "FREE_DEADLINE =", "LINE_ORDER"):
+                         "FREE_REASONING", "FREE_DEADLINE =", "LINE_ORDER", "def ask_decider", "def decider_picks", "DECIDER_TOP"):
             self.assertNotIn(restated, source, restated)
-        for used in ("news_lens.collect(", "news_lens.settle(", "news_lens.ask_free("):
+        for used in ("news_lens.collect(", "news_lens.settle("):
             self.assertIn(used, source, used)
         production = inspect.getsource(news_lens.read)
         self.assertIn("collect(heads, key, free_key, post, sleep)", production)
@@ -3509,7 +3509,7 @@ class KPICoherence(unittest.TestCase):
 
         heads = [f"story {n} without digits" for n in "abcdefg"]
         replies = {"qwen/qwen3.8-27b": ([1, 2, 4], [3], [5]), "openai/gpt-oss-120b": ([1, 2], [3], [5, 6]),
-                   "nvidia/nemotron-3-ultra-550b-a55b:free": ([1, 2, 4], [3], []), "nvidia/nemotron-3.5-super-vl:free": ([1, 4], [3], []),
+                   "perplexity/pplx-decider-v1.3:free": ([1, 2, 4], [3], []), "nvidia/nemotron-3.5-super-vl:free": ([1, 4], [3], []),
                    "z-ai/glm-5.3:free": ([1, 2, 4], [3], [])}              # the shadow's fifth judge: production never asks it
         words = "zero one two three four five six seven".split()
 
@@ -3526,6 +3526,19 @@ class KPICoherence(unittest.TestCase):
                 pass
 
         def post(url, headers=None, json=None, timeout=None):
+            if "messages" not in json:                            # the decider, on the Decisions endpoint: labels, no text
+                strike, deal, _ = replies[json["model"]]
+                labelled = {f"h{i}": {"type": "choice", "choice": "neither", "probabilities": {"strike": 0.1, "deal": 0.1, "neither": 0.8}}
+                            for i in range(1, len(heads) + 1)}
+                for side, ids in (("strike", strike), ("deal", deal)):
+                    for rank, i in enumerate(ids):
+                        labelled[f"h{i}"] = {"type": "choice", "choice": side,
+                                             "probabilities": {"strike": 0.1, "deal": 0.1, "neither": 0.1, side: 0.9 - 0.1 * rank}}
+
+                class Labels(Answer):
+                    def json(self):
+                        return {"answers": labelled}
+                return Labels("")
             if json["messages"][0]["content"] == news_lens.SUM_UP:
                 return Answer(_json.dumps({"read": "The picked lines point toward a strike and toward a deal."}))
             strike, deal, gold = replies[json["model"]]
@@ -3539,8 +3552,11 @@ class KPICoherence(unittest.TestCase):
         self.assertEqual({k: _json.loads(_json.dumps(through_production[k])) for k in keys},
                          {k: _json.loads(_json.dumps(through_shadow[k])) for k in keys})
         self.assertEqual(through_production["rule"], "vote")
-        self.assertEqual(news_lens.FREE_MODELS, ("nvidia/nemotron-3-ultra-550b-a55b:free", "nvidia/nemotron-3.5-super-vl:free"))
+        self.assertEqual(news_lens.FREE_MODELS, ("nvidia/nemotron-3.5-super-vl:free",))
         self.assertEqual(news_lens.LINE_ORDER, ("openai/gpt-oss-120b", "qwen/qwen3.8-27b") + news_lens.FREE_MODELS)
+        self.assertEqual(news_lens.VOTERS, news_lens.LINE_ORDER + (news_lens.DECIDER,), "it votes, last, and writes no line")
+        self.assertEqual(through_production["models"], ["qwen/qwen3.8-27b", "openai/gpt-oss-120b", "nvidia/nemotron-3.5-super-vl:free",
+                                                        "perplexity/pplx-decider-v1.3:free"])
         self.assertNotIn("z-ai/glm-5.3:free", _json.dumps(through_shadow), "the fifth judge is in no pair and no vote")
         self.assertNotIn("glm", inspect.getsource(news_lens), "production never names it")
 
