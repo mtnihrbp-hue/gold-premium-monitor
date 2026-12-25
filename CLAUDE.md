@@ -46,7 +46,7 @@ python kpi/run_all.py
 
 It runs each suite in an isolated subprocess against an in-memory database and forces UTF-8 for child output. That last part matters on Windows: the KPI scripts print status emoji which raise `UnicodeEncodeError` under the console codepage *after* assertions pass, making a passing suite report as failed. Prefer the runner over invoking files individually.
 
-Run the unit tests (32 files in `tests/`, one folder since 2026-10-16; `src/tests/` was merged into it):
+Run the unit tests (35 files in `tests/`, one folder since 2026-10-16; `src/tests/` was merged into it):
 ```
 python tests/run_all.py
 ```
@@ -65,7 +65,7 @@ CI workflows (`.github/workflows/`):
 - `kpi-suite.yml` — full KPI suite + unit tests + `compileall`, on `main`, SP-C and SP-D pushes, PRs, and manual dispatch. Never given `DATABASE_URL`, so it cannot reach production Neon. Safe to run freely.
 - `gold-monitor.yml` — the live app (`src/main.py`). Every run of it is production. Since 2026-11-04 its secrets (`DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`) live only in the `production` environment, which admits `main` alone: a run from any other branch is refused before it starts, and no other workflow can read them (KPI E0-5, `PROJECT_OPERATIONS.md` §19). `GROQ_API_KEY` is still a repository secret: any branch can read it, and it opens no production data.
 - `forward-test.yml` — the forward test's daily line (`research/engine_today.py`), version 3 since 2026-12-12 (E-1b's calm forecast and E-5's R3 on the panel of true dates, `RD_DATA_MAP.md` 2.3; version 2's ledger closed with one line), started when the 06:00 Tehran run finishes; no secret; it commits only to the branch `forward-ledger`, which is never edited by hand (`PROJECT_OPERATIONS.md` §18).
-- `llm-shadow.yml` — since 2026-12-13, after the 21:00 Tehran run: the day's headlines judged by Groq's two models (production's pair) and two free OpenRouter models side by side, one line a night on the branch `llm-shadow`; sends nothing, no database, no production key (`PROJECT_OPERATIONS.md` §21, `SP_D_HANDOFF.md` 130.6).
+- `llm-shadow.yml` — since 2026-12-13, after the 21:00 Tehran run: the day's headlines judged by production's four (Groq's two models, and Nemotron 3.5 Super and pplx-decider, free on OpenRouter) side by side, one line a night on the branch `llm-shadow`; sends nothing, no database, no production key (`PROJECT_OPERATIONS.md` §21, `SP_D_HANDOFF.md` 130.6).
 
 Required environment variables (see `.github/workflows/gold-monitor.yml` and `src/database/connection.py`, `src/alerts/*`): `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (email was removed on 2026-11-04: Telegram is the only channel, `SP_D_HANDOFF.md` §92). `SCHEDULED_RUN=true` switches `src/main.py` from the lightweight UPDATE path into the full scheduled Analysis path.
 

@@ -12920,3 +12920,26 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
     English line.
 - **Al Jazeera's download** had stopped on 12-24 00:54 (the proxy refused the connection) at 2022-07-23; R&D restarted it
   and it now waits for the proxy (`0bba6b8`).
+
+### 130.17 The decider, the closed bourse day, Nobitex's Tether, the phone's retry (owner, 2026-12-25)
+
+- **The owner:** "yes, apply the settings and have engineering build the four fixes plus, if the glm is out, put it out",
+  then "yes, merge with v1.70safe first and update the phone's branch".
+- **v1.70safe → `21db0bf`** (main before), pushed first. Merged `918458b` to `dfa8414`, Engineering's five commits, reviewed
+  line by line. KPI 32/32, unit 35/35, compileall OK.
+- **The vote:** Qwen, gpt-oss, Nemotron 3.5 Super and pplx-decider v1.3; 3 of 4, the 11-04 rule below 3 answers.
+  - The decider votes its three most probable headlines a side and writes no line. Every headline it labels was replayed
+    too: 32 picks over the 11 stored nights against 28; top three kept, because it over-labels (130.16).
+  - 12-13, 12-14 and 12-16 had no headline and now have some. When Nemotron 3.5 Super is late three judges answer and all
+    three must agree: 12-17 loses one strike headline and 12-21 two. "2 of 3 when three answer" stays on SP-E's list.
+- **GLM-5.3 and Nemotron 3 Ultra** are out of the shadow; old lines keep their keys.
+- **A closed bourse day:** the phone reads three funds' trade counts once after 18:30 (`tsetmc_session`).
+  - `nightly.session_state`: traded, closed or unknown. Closed: no missing session, no follow-up, and a closed Wednesday ends
+    the week. Unknown: "not read yet" stays, nothing is promised. No new wording; `_funds` untouched.
+  - Checked by `research/check_session_rule.py` on 2024-02-01 to 2026-10-17: 625 sessions, 81 closed days, no miss. Neon
+    holds every Saturday to Wednesday from 10-17 to 12-21, so there was no closure to miss there.
+- **Tether:** Nobitex at both ends when tgju and the phone's tgju tick fail; 10% band; a missing end is no line.
+- **The phone's sends:** before, the first failed row held back the whole queue to the next run. Now one connection a run,
+  (20, 45) s, three attempts, 240 s a run. The unique key on the table refuses a second copy (checked in production).
+  Which step fails is not known; the delays are to be measured again after the pull.
+- **`sp-d-iran-node`** carries the same `iran_node/`; the owner pulls once.

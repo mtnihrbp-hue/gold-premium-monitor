@@ -618,7 +618,10 @@ schedule    cronie, every 15 minutes; Termux:Boot restarts it after a reboot
 reads       Daric; WallGold and Goldika as a stand-by (SP_D_HANDOFF.md 105.2); TSETMC's closed days of the 19 gold
             funds (each hour's first quarter, source tsetmc); from 2026-10-18 TSETMC's live flow of the same
             funds, 12:00-18:15 Saturday-Wednesday, about 520 rows a trading day (source tsetmc_live, research
-            only; SP_D_HANDOFF.md 48.2)
+            only; SP_D_HANDOFF.md 48.2); from 18:30 Saturday-Wednesday, once a day, whether the bourse traded
+            (three funds' trade counts, source tsetmc_session; SP_D_HANDOFF.md 130.17)
+sending     one connection a run, timeout (20, 45) s, up to 3 attempts a row, 240 s a run; a row Neon already holds
+            (uq_iran_node_readings_identity) counts as delivered ("already there" in the log)
 ticks       from 2026-12-11, its own cron line every 10 minutes (node.py --ticks, SP_D_HANDOFF.md 121): from
             23:30 Tehran, once a day, tgju's ticks of geram18, price_dollar_rl, crypto-tether-irr and ons, one row
             a symbol (source tgju_ticks, research only), a copy in ~/tgju_ticks/; the next day each is compared
@@ -780,8 +783,8 @@ alongside the production ... after one week we will have enough data to decide";
 ```text
 what        the day's headlines, read the way production reads them (news_lens.day_headlines), judged by four
             models on one listing: Groq's Qwen 3.8 and gpt-oss-120b (production's pair, production's logic), and
-            OpenRouter's free Muse Ember 1.1 and Nemotron 3.5 Super; each pair combined by news_lens.agree, with
-            its sum-up
+            OpenRouter's free Nemotron 3.5 Super and pplx-decider v1.3 (labels only, on /api/v1/decisions; since
+            2026-12-25, SP_D_HANDOFF.md 130.17; before it Muse, then Nemotron 3 Ultra, and GLM-5.3 outside the vote)
 started     when a Gold Premium Monitor run started at 17:xx UTC (21:00 Tehran) finishes; by hand for a test
 writes      one line a Tehran night to data/llm_shadow.jsonl on the branch llm-shadow (a manual run writes to
             llm_shadow_manual.jsonl); sends nothing, writes no database
@@ -803,3 +806,6 @@ about three.
 - **The phone's fallbacks:** from 20:00 to 21:59 Tehran its 15-minute run also saves `tgju_live` (tgju's latest
   Tether tick) and `etfbaz` (the landing's items). Production uses them only when its own read fails, within 60
   minutes and 10% of the last known value, and logs the source (`analysis/phone_fallback.py`).
+- **Nobitex, the last resort for NIGHT's Tether (2026-12-25, 130.17):** when neither tgju nor the phone's copy of it has a
+  tick, Nobitex now (at most 30 minutes old) against Nobitex at the reference reading (within 20 minutes); one end
+  missing means no Tether line.
