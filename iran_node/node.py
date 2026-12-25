@@ -40,6 +40,7 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
@@ -65,6 +66,18 @@ REJECTED = os.path.join(HOME, "iran_node_rejected.jsonl")
 LOCK = os.path.join(HOME, ".iran_node.lock")
 _LOCK_FILE = None                # held open for the run: the lock lives as long as the file
 ROW_ERRORS = ("22", "23")
+# Sending (SP_D_HANDOFF.md 130.17: 125 of 197 readings reached Neon 15 minutes or more late between 12-23 08:00 and 12-25, none
+# missed). Before, every row was a new connection (a TLS handshake each, over a mobile link out of Iran) with a timeout of
+# (10, 30), and the first row to fail stopped the run's queue until the next run, 15 minutes on. Now one connection serves the
+# run, a failure that may be passing is tried again (SEND_WAITS between, SEND_ATTEMPTS in all) and a run sends for no longer
+# than SEND_BUDGET seconds, so it ends well before the next. A row that did arrive whose answer was lost is sent again with
+# the same key (node, source, instrument, observed_at, detail): Neon's uq_iran_node_readings_identity answers 23505, which
+# is delivery, not a second row (the A8 migration of 2026-11-01, SP_D_HANDOFF.md 89).
+SEND_TIMEOUT = (20, 45)          # connect, read: seconds
+SEND_ATTEMPTS = 3
+SEND_WAITS = (2, 5)              # before the second and the third attempt
+SEND_BUDGET = 240                # seconds of one run's sending, all rows and attempts together
+IDENTITY = "uq_iran_node_readings_identity"
 NO_SESSION_AFTER_DAYS = 3        # a closed day still without a record 3 days on had no session (a holiday)
 
 DARIC = "https://apisc.daric.gold/loan/api/v1/User/Collateral/GetGoldlPrice"
@@ -560,6 +573,10 @@ class RowRefused(RuntimeError):
     """Neon refused this row for its content; the next rows can still go."""
 
 
+class Transient(RuntimeError):
+    """Neon or the way to it answered a failure that may pass: 429 or a 5xx."""
+
+
 def read_tsetmc(remember=True, any_minute=False):
     """Each gold fund's closed days not yet fetched, among the last TSETMC_DAYS: one row per fund and
     day, the trading day in `detail`, TSETMC's own record in `payload`. Asked once an hour."""
@@ -697,21 +714,72 @@ def describe(row):
     return f"{row['source']} bid {row['bid']:,.0f} ask {row['ask']:,.0f}"
 
 
-def send(row, neon_url):
-    """One INSERT through Neon's HTTPS endpoint (no Postgres port needed)."""
+def send(row, neon_url, http=None):
+    """One INSERT through Neon's HTTPS endpoint (no Postgres port needed), through `http` (a requests.Session) when given.
+    "sent", or "duplicate" when Neon already holds this very row (the identity key: a retry of a row that did arrive)."""
     host = urlparse(neon_url).hostname
     params = [json.dumps(row[c]) if c == "payload" and row[c] is not None else row[c] for c in COLUMNS]
-    r = requests.post(f"https://{host}/sql", timeout=(10, 30),
-                      headers={"Neon-Connection-String": neon_url, "Content-Type": "application/json"},
-                      data=json.dumps({"query": INSERT, "params": params}))
+    r = (http or requests).post(f"https://{host}/sql", timeout=SEND_TIMEOUT,
+                                headers={"Neon-Connection-String": neon_url, "Content-Type": "application/json"},
+                                data=json.dumps({"query": INSERT, "params": params}))
     if r.status_code != 200:
         try:
-            code = str(r.json().get("code") or "")
+            body = r.json()
+            code = str(body.get("code") or "")
+            message = f"{body.get('message') or ''} {body.get('constraint') or ''}"
         except ValueError:
-            code = ""
+            code, message = "", ""
+        if code == "23505" and IDENTITY in message:
+            return "duplicate"
         if code[:2] in ROW_ERRORS:
             raise RowRefused(f"Neon {r.status_code} {code}: {r.text[:200]}")
+        if r.status_code == 429 or r.status_code >= 500:
+            raise Transient(f"Neon {r.status_code}: {r.text[:200]}")
         raise RuntimeError(f"Neon {r.status_code}: {r.text[:200]}")
+    return "sent"
+
+
+def send_again(row, neon_url, http=None, sleep=time.sleep, clock=time.monotonic, deadline=None):
+    """`send`, tried again after a timeout, a broken connection or a Transient answer: up to SEND_ATTEMPTS, SEND_WAITS apart,
+    and never past `deadline` (a `clock` value). Whatever else fails, or the last attempt, raises. An attempt whose answer
+    was lost may have stored the row: the next one is answered "duplicate" by Neon's identity key, so no row is ever twice."""
+    for attempt in range(SEND_ATTEMPTS):
+        try:
+            return send(row, neon_url, http)
+        except RowRefused:
+            raise
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout, Transient) as e:
+            last = attempt == SEND_ATTEMPTS - 1
+            wait = SEND_WAITS[min(attempt, len(SEND_WAITS) - 1)]
+            if last or (deadline is not None and clock() + wait >= deadline):
+                raise type(e)(f"{e} (attempt {attempt + 1} of {SEND_ATTEMPTS})") if isinstance(e, Transient) else e
+            sleep(wait)
+
+
+def deliver(queue, neon_url, http=None, sleep=time.sleep, clock=time.monotonic):
+    """The queue's rows to Neon, in order: (sent, duplicates, unsent, refused, failure). The first row that cannot be sent,
+    after its attempts, ends the run's sending (the rows behind it stay for the next run, in order), as does the budget."""
+    started = clock()
+    deadline = started + SEND_BUDGET
+    sent = duplicates = 0
+    unsent, refused, failure = [], [], None
+    for row in queue:
+        if failure is None and clock() >= deadline:
+            failure = f"send budget of {SEND_BUDGET} s spent"
+        if failure is None:
+            try:
+                if send_again(row, neon_url, http, sleep, clock, deadline) == "duplicate":
+                    duplicates += 1
+                else:
+                    sent += 1
+                continue
+            except RowRefused as e:
+                refused.append(dict(row, refused=str(e)[:200]))
+                continue
+            except Exception as e:  # noqa: BLE001
+                failure = f"{type(e).__name__}: {e}"[:200]
+        unsent.append(row)
+    return sent, duplicates, unsent, refused, failure
 
 
 def load_spool():
@@ -802,25 +870,15 @@ def main(argv):
         log(f"no NEON_URL in {ENV_FILE}; {summary} kept in the spool")
         save_spool(load_spool() + readings)
         return 1
-    queue, unsent, refused, failure = load_spool() + readings, [], [], None
-    for row in queue:
-        if failure is None:
-            try:
-                send(row, cfg["NEON_URL"])
-                continue
-            except RowRefused as e:
-                refused.append(dict(row, refused=str(e)[:200]))
-                continue
-            except Exception as e:  # noqa: BLE001
-                failure = f"{type(e).__name__}: {e}"[:200]
-        unsent.append(row)
+    queue = load_spool() + readings
+    with requests.Session() as http:
+        sent, duplicates, unsent, refused, failure = deliver(queue, cfg["NEON_URL"], http)
     save_spool(unsent)
     if refused:
         with open(REJECTED, "a", encoding="utf-8") as f:
             for row in refused:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
-    sent = len(queue) - len(unsent) - len(refused)
-    log(f"{summary}; sent {sent}" + (f", set aside {len(refused)} refused rows in {REJECTED}" if refused else "")
+    log(f"{summary}; sent {sent}" + (f", {duplicates} already there" if duplicates else "") + (f", set aside {len(refused)} refused rows in {REJECTED}" if refused else "")
         + (f", waiting {len(unsent)} ({failure})" if unsent else ""))
     return 0 if not unsent else 2
 

@@ -1848,7 +1848,7 @@ class KPICoherence(unittest.TestCase):
         saved = {k: getattr(node, k) for k in ("SPOOL", "REJECTED", "LOG", "STATE_FILE", "LOCK", "ENV_FILE", "settings",
                                                  "read_daric", "read_wallgold", "read_goldika", "read_tsetmc", "read_tsetmc_live",
                                                  "read_tgju_live", "read_etfbaz")}
-        real_post = node.requests.post
+        real_post, real_session = node.requests.post, node.requests.Session
         try:
             for k, name in (("SPOOL", "spool"), ("REJECTED", "rejected"), ("LOG", "log"), ("STATE_FILE", "state"),
                             ("LOCK", "lock")):
@@ -1865,6 +1865,16 @@ class KPICoherence(unittest.TestCase):
             node.read_tgju_live, node.read_etfbaz = (lambda: []), (lambda: [])      # the production fallbacks (130.11): read, not under test here
             answers = {"R1": _R(400, {"code": "22P02", "message": "invalid input"})}
             node.requests.post = lambda url, **k: answers.get(_json.loads(k["data"])["params"][2], _R(200, {}))
+
+            class _Session:     # the run sends over one connection (130.17): the same answers, through a session
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *a):
+                    return False
+
+                post = staticmethod(node.requests.post)
+            node.requests.Session = _Session
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(node.main([]), 0)
             self.assertEqual(node.load_spool(), [], "the other rows went")
@@ -1876,6 +1886,7 @@ class KPICoherence(unittest.TestCase):
             self.assertEqual(len(node.load_spool()), 6, "the quota stops the queue: everything waits")
         finally:
             node.requests.post = real_post
+            node.requests.Session = real_session
             for k, v in saved.items():
                 setattr(node, k, v)
         asked = []
