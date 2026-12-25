@@ -14,13 +14,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Five models compared
+      - name: Kimi K3.1 Pro on NVIDIA, with Qwen4 as the control
+        timeout-minutes: 14
         env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-        run: python research/probe_nvidia2.py
+        run: python research/probe_nvidia3.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
