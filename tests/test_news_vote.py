@@ -277,11 +277,11 @@ class TheVote(unittest.TestCase):
             bodies[kwargs["json"]["model"]] = kwargs["json"]
             return Reply(200, text=json.dumps({"choices": [{"message": {"content": json.dumps(
                 {"strike": [], "deal": [], "gold": []})}}]}))
-        for model in ("vendor/needs-no-cap:free", NEMOTRON, "z-ai/glm-5.3:free"):
+        for model in ("vendor/needs-no-cap:free", NEMOTRON, "vendor/other:free"):
             news_lens.ask_free(post, "o", model, news_lens.SYSTEM, "1. a headline")
         self.assertEqual(set(bodies["vendor/needs-no-cap:free"]), {"model", "temperature", "max_tokens", "messages"})
         self.assertEqual((bodies["vendor/needs-no-cap:free"]["temperature"], bodies["vendor/needs-no-cap:free"]["max_tokens"]), (0, 24000))
-        for other in (NEMOTRON, "z-ai/glm-5.3:free"):
+        for other in (NEMOTRON, "vendor/other:free"):
             self.assertEqual(bodies[other]["reasoning"], {"max_tokens": 10000}, other)
             self.assertEqual((bodies[other]["temperature"], bodies[other]["max_tokens"]), (0, 24000))
 

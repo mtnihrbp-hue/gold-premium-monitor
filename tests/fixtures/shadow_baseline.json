@@ -27,38 +27,6 @@
    "raw": "{\"h1\":[\"strike\",{\"strike\":0.9,\"deal\":0.05,\"neither\":0.05}],\"h2\":[\"deal\",{\"strike\":0.05,\"deal\":0.9,\"neither\":0.05}],\"h3\":[\"neither\",{\"strike\":0.05,\"deal\":0.05,\"neither\":0.9}],\"h4\":[\"neither\",{\"strike\":0.05,\"deal\":0.05,\"neither\":0.9}],\"h5\":[\"deal\",{\"strike\":0.05,\"deal\":0.8,\"neither\":0.05}],\"h6\":[\"neither\",{\"strike\":0.05,\"deal\":0.05,\"neither\":0.9}]}",
    "seconds": null
   },
-  "glm": {
-   "answered": true,
-   "error": null,
-   "finish_reason": "stop",
-   "model": "z-ai/glm-5.3:free",
-   "picks": {
-    "deal": [
-     [
-      "عراقچی: مذاکرات با آمریکا ادامه دارد",
-      "Araghchi says talks with America go on"
-     ],
-     [
-      "آتش‌بس در لبنان تمدید شد",
-      "The ceasefire in Lebanon was extended"
-     ]
-    ],
-    "gold": [],
-    "read": null,
-    "strike": [
-     [
-      "ترامپ: حمله به ایران روی میز است",
-      "Trump says a strike on Iran is on the table"
-     ],
-     [
-      "نفتکش‌ها در تنگه هرمز هدف قرار گرفتند",
-      "Tankers were hit in the Strait of Hormuz"
-     ]
-    ]
-   },
-   "raw": "{\"strike\": [{\"id\": 1, \"en\": \"Trump says a strike on Iran is on the table\"}, {\"id\": 4, \"en\": \"Tankers were hit in the Strait of Hormuz\"}], \"deal\": [{\"id\": 2, \"en\": \"Araghchi says talks with America go on\"}, {\"id\": 5, \"en\": \"The ceasefire in Lebanon was extended\"}], \"gold\": [], \"read\": \"\"}",
-   "seconds": null
-  },
   "gptoss": {
    "answered": true,
    "error": null,
@@ -328,14 +296,6 @@
    "1. ترامپ: حمله به ایران روی میز است\n2. عراقچی: مذاکرات با آمریکا ادامه دارد\n3. قیمت طلا امروز افزایش یافت\n4. نفتکش‌ها در تنگه هرمز هدف قرار گرفتند\n5. آتش‌بس در لبنان تمدید شد\n6. سکه امامی ۳۰ میلیون تومان شد",
    "https://api.groq.com/openai/v1/chat/completions",
    2500,
-   true
-  ],
-  [
-   "z-ai/glm-5.3:free",
-   "ffcd276ee622a880b7e1cfbfbaa3394dfecac5fe1ca7c6aafdcb3df2f9788e8f",
-   "1. ترامپ: حمله به ایران روی میز است\n2. عراقچی: مذاکرات با آمریکا ادامه دارد\n3. قیمت طلا امروز افزایش یافت\n4. نفتکش‌ها در تنگه هرمز هدف قرار گرفتند\n5. آتش‌بس در لبنان تمدید شد\n6. سکه امامی ۳۰ میلیون تومان شد",
-   "https://openrouter.ai/api/v1/chat/completions",
-   24000,
    true
   ]
  ]

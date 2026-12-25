@@ -25,7 +25,7 @@ shadow.shadow_sources._get_feed = lambda: "<rss><channel></channel></rss>"
 
 NOW = datetime(2026, 12, 13, 17, 40)             # 21:10 Tehran
 QWEN, GPTOSS = news_lens.MODELS
-NEMOTRON, DECIDER, GLM = shadow.NEMOTRON, shadow.DECIDER, shadow.GLM
+NEMOTRON, DECIDER = shadow.NEMOTRON, shadow.DECIDER
 POSTS = ["ترامپ: حمله به ایران روی میز است", "عراقچی: مذاکرات با آمریکا ادامه دارد", "قیمت طلا امروز افزایش یافت"]
 
 
@@ -113,14 +113,14 @@ class TheShadow(unittest.TestCase):
         with open(path, encoding="utf-8") as f:
             return [json.loads(line) for line in f]
 
-    def test_all_five_answer_one_line_with_both_pairs(self):
+    def test_all_four_answer_one_line_with_both_pairs(self):
         http = Http()
         self.assertEqual(self.run_it(http), 0)
         line, = self.lines()
         self.assertEqual((line["date"], line["recorded_at"], line["trigger"]),
                          ("2026-12-13", "2026-12-13T17:40:00Z", "workflow_run"))
         self.assertEqual(line["headlines"], POSTS)
-        self.assertEqual(list(line["judges"]), ["qwen", "gptoss", "nemotron", "decider", "glm"])
+        self.assertEqual(list(line["judges"]), ["qwen", "gptoss", "nemotron", "decider"])
         for name, judge in line["judges"].items():
             if name == "decider":
                 self.assertEqual((judge["answered"], judge["error"], judge["finish_reason"]), (True, None, None))
@@ -139,7 +139,7 @@ class TheShadow(unittest.TestCase):
         self.assertEqual(groq["read"], READ["read"])
         vote = line["pairs"]["vote"]                      # production's rule since 2026-12-16: all four agree on each
         self.assertEqual((vote["rule"], vote["models"]), ("vote", [QWEN, GPTOSS, NEMOTRON, DECIDER]),
-                         "production's four: GLM is in no vote")
+                         "production's four")
         self.assertEqual(vote["strike"], [[POSTS[0], "Trump says a strike is on the table, gptoss"]], "gpt-oss's line first")
         self.assertEqual((vote["deal"], vote["gold"], vote["read"]),
                          ([[POSTS[1], "Araghchi says talks go on, gptoss"]], groq["gold"], READ["read"]))
@@ -147,7 +147,7 @@ class TheShadow(unittest.TestCase):
                                          ["strike", POSTS[0], [GPTOSS, QWEN, NEMOTRON, DECIDER]]])
         # the free ones run in threads beside Groq's two: the order is not fixed, the calls are
         self.assertEqual(Counter(c[2]["model"] for c in http.calls),
-                         Counter({QWEN: 1, GPTOSS: 3, NEMOTRON: 1, GLM: 1, DECIDER: 1}), "the sum-ups: Groq's pair and the vote")
+                         Counter({QWEN: 1, GPTOSS: 3, NEMOTRON: 1, DECIDER: 1}), "the sum-ups: Groq's pair and the vote")
 
     def test_the_groq_side_sends_exactly_what_production_sends(self):
         ours, theirs = Http(), Http()
@@ -223,7 +223,7 @@ class TheShadow(unittest.TestCase):
         http = Http()
         self.run_it(http)
         self.assertFalse([c for c in http.calls if c[0] in (shadow.OPENROUTER, news_lens.DECISIONS)])
-        for name in ("nemotron", "decider", "glm"):
+        for name in ("nemotron", "decider"):
             self.assertEqual(self.lines()[0]["judges"][name]["error"], "not asked: no key", name)
 
     def test_a_free_model_not_back_in_time_is_recorded_as_not_answering_and_the_run_does_not_wait(self):
@@ -246,38 +246,26 @@ class TheShadow(unittest.TestCase):
         line, = self.lines()
         late = line["judges"]["nemotron"]
         self.assertEqual((late["answered"], late["error"], late["picks"]), (False, "not back in 0.5 s", None))
-        self.assertEqual([k for k, j in line["judges"].items() if j["answered"]], ["qwen", "gptoss", "decider", "glm"])
-        self.assertEqual((line["pairs"]["vote"]["rule"], len(line["pairs"]["vote"]["models"])), ("vote", 3), "GLM is not one of them")
+        self.assertEqual([k for k, j in line["judges"].items() if j["answered"]], ["qwen", "gptoss", "decider"])
+        self.assertEqual((line["pairs"]["vote"]["rule"], len(line["pairs"]["vote"]["models"])), ("vote", 3))
 
-    def test_glm_is_recorded_with_the_same_call_and_is_in_no_vote(self):
+    def test_glm_is_out_and_old_lines_with_its_key_still_read(self):
         http = Http()
         self.run_it(http)
         line, = self.lines()
-        glm = line["judges"]["glm"]
-        self.assertEqual((glm["model"], glm["answered"], glm["error"], glm["finish_reason"]), (GLM, True, None, "stop"))
-        self.assertEqual(glm["picks"]["strike"], [[POSTS[0], "Trump says a strike is on the table, glm"]])
-        asked = [c for c in http.calls if c[2]["model"] == GLM]
-        self.assertEqual(len(asked), 1)
-        url, headers, body = asked[0]
-        reference = next(c for c in http.calls if c[2]["model"] == NEMOTRON and c[2]["messages"][0]["content"] == news_lens.SYSTEM)
-        self.assertEqual((url, headers), (reference[0], reference[1]))
-        self.assertEqual({k: v for k, v in body.items() if k != "model"}, {k: v for k, v in reference[2].items() if k != "model"},
-                         "the same call: prompt, listing, max_tokens, reasoning cap, temperature")
-        self.assertEqual((body["max_tokens"], body["reasoning"], body["temperature"]), (24000, {"max_tokens": 10000}, 0))
-        for pair in line["pairs"].values():
-            self.assertNotIn(GLM, pair["models"])
-            self.assertNotIn(GLM, str(pair["votes"]) if "votes" in pair else "")
-
-    def test_glm_down_costs_the_pairs_and_the_vote_nothing(self):
-        down = Answer(404, text='{"error": {"message": "no longer free"}}')
-        plain, withglm = Http(), Http(glm=[down])
-        self.run_it(plain, "workflow_dispatch")
-        self.run_it(withglm, "workflow_dispatch")
-        a, b = self.lines(shadow.MANUAL)
-        self.assertFalse(b["judges"]["glm"]["answered"])
-        self.assertTrue(b["judges"]["glm"]["error"].startswith("HTTP 404:"))
-        self.assertEqual((b["pairs"], list(b["judges"])), (a["pairs"], list(a["judges"])))
-        self.assertEqual(withglm.slept, [], "a 404 is not asked again")
+        self.assertNotIn("glm", line["judges"])
+        self.assertFalse([c for c in http.calls if c[2]["model"] == "z-ai/glm-5.3:free"])
+        self.assertNotIn("glm", shadow.NAMES.values())
+        # a night recorded while GLM and Nemotron 3 Ultra were judges, and one with Muse: the file is still read
+        old = {"date": "2026-12-24", "judges": {"qwen": {}, "gptoss": {}, "nemotron_ultra": {}, "nemotron": {}, "glm": {"answered": False}},
+               "pairs": {}, "extended": {"judges": {"glm": {"answered": True}}}}
+        older = {"date": "2026-12-14", "judges": {"muse": {}}, "pairs": {}}
+        with open(os.path.join(self.dir.name, shadow.NIGHTLY), "w", encoding="utf-8") as f:
+            f.write(json.dumps(older) + "\n" + json.dumps(old) + "\n")
+        again = Http()
+        self.assertEqual(shadow.run(self.dir.name, "workflow_run", now=datetime(2026, 12, 24, 17, 40), post=again, fetch=fetch), 0)
+        self.assertEqual(again.calls, [], "the night is recorded: read through the old keys, nobody is asked")
+        self.assertEqual([x["date"] for x in self.lines()], ["2026-12-14", "2026-12-24"])
 
     def test_one_line_a_night_and_a_manual_start_keeps_its_own_file(self):
         self.run_it(Http(), "workflow_dispatch")

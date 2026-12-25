@@ -1,8 +1,8 @@
 """A shadow comparison of the headline judges (the owner, 2026-12-13; SP_D_HANDOFF.md 130.5): each night, beside
-production, five models read the same headlines and their answers are recorded. Nothing is sent to anyone, and no
+production, four models read the same headlines and their answers are recorded. Nothing is sent to anyone, and no
 database is read or written.
 
-The headlines are production's fetch (news_lens.day_headlines, the last 24 hours), one listing for all five. The five
+The headlines are production's fetch (news_lens.day_headlines, the last 24 hours), one listing for all four. The four
 are asked as production asks them, by news_lens.collect (the free ones in threads, held to the same 240 seconds), and
 what they come to is news_lens.settle's, the same functions production runs:
 - groq: Groq's two alone by the rule of 2026-11-04 (both agree, or one alone), summed up by gpt-oss;
@@ -11,9 +11,9 @@ what they come to is news_lens.settle's, the same functions production runs:
 - vote: production's four by its rule since 2026-12-16 (a pick stands when at least three put it on the same side): Qwen,
   gpt-oss, Nemotron 3.5 Super and, since 2026-12-25, the decider (Perplexity's, on OpenRouter's Decisions endpoint), which
   labels every headline and writes no text. It is recorded as "decider" with the raw labels and probabilities.
-The fifth judge, GLM 5.3 (free on OpenRouter; the owner, 2026-12-22), is asked in the same threads with the same call and
-the same deadline and is recorded beside the others under "glm". It is in no pair and no vote: it is taken out of what
-the vote is given.
+GLM 5.3 was a fifth judge from 2026-12-22 to 2026-12-25 (the owner: "if the glm is out, put it out"; it answered 429 on both
+nights, SP_D_HANDOFF.md 130.16). The lines recorded in that time keep their "glm" key, and so do the "muse", "nemotron_ultra" and
+"nemotron" of the nights before: nothing reads a recorded line but its date.
 
 Beside that baseline, which is production's listing and results unchanged, each night the shadow judges an extended listing
 (SP_D_HANDOFF.md 130.13): the same headlines plus up to 15 of Al Jazeera's Arabic channel's newest posts and up to 15 Axios items
@@ -48,8 +48,7 @@ NIGHT_TRIGGER = "workflow_run"
 OPENROUTER = news_lens.OPENROUTER
 NEMOTRON, = news_lens.FREE_MODELS                # Nemotron 3.5 Super
 DECIDER = news_lens.DECIDER
-GLM = "z-ai/glm-5.3:free"                        # the fifth judge, the shadow's alone
-NAMES = {news_lens.MODELS[0]: "qwen", news_lens.MODELS[1]: "gptoss", NEMOTRON: "nemotron", DECIDER: "decider", GLM: "glm"}
+NAMES = {news_lens.MODELS[0]: "qwen", news_lens.MODELS[1]: "gptoss", NEMOTRON: "nemotron", DECIDER: "decider"}
 RAW_LIMIT = 20000
 # The extended run's prompt: production's SYSTEM with the one phrase about its channels widened to the new sources; the
 # translation rules are production's own, so an English headline is kept as it is. 300 seconds for the free models.
@@ -147,17 +146,15 @@ def _sum_up(recorder, model, pair):
 def judge(heads, groq_key, openrouter_key, post=None, sleep=time.sleep, system=None, deadline=None):
     """The judges and the three pairs for one list of headlines: production's prompt and its 240 seconds unless the
     extended run says another. A judge that is gone (Muse's free variant, 404 since 2026-12-16) is only absent: its error is
-    recorded. The decider is asked on its own endpoint, with the wording of the same prompt; GLM is asked and recorded with
-    the rest and kept out of every pair."""
+    recorded. The decider is asked on its own endpoint, with the wording of the same prompt."""
     recorder = Recorder(post or requests.post)
     qwen, gptoss = news_lens.MODELS
     system = system or news_lens.SYSTEM
     deadline = deadline or news_lens.FREE_DEADLINE
     about = None if system == news_lens.SYSTEM else EXTENDED_ABOUT
-    judged = news_lens.collect(heads, groq_key, openrouter_key, recorder, sleep, deadline, system, extra=(GLM,), about=about)
+    judged = news_lens.collect(heads, groq_key, openrouter_key, recorder, sleep, deadline, system, about=about)
     judges = {NAMES[m]: _judge(m, recorder.of(m, (about or news_lens.DECIDER_ABOUT) if m == DECIDER else system), judged.get(m), deadline)
-              for m in (qwen, gptoss, NEMOTRON, DECIDER, GLM)}
-    judged = {m: got for m, got in judged.items() if m != GLM}                    # the vote is production's four
+              for m in (qwen, gptoss, NEMOTRON, DECIDER)}
 
     groq = news_lens.settle(heads, {m: judged[m] for m in (qwen, gptoss) if m in judged}, groq_key, recorder) if groq_key else None
     vote = news_lens.settle(heads, judged, groq_key, recorder) if groq_key and judged else None

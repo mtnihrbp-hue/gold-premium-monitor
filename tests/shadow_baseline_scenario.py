@@ -2,10 +2,10 @@
 judge the same way every time, and what research/llm_shadow.judge records for them. tests/fixtures/shadow_baseline.json is
 the shadow's baseline, which must come out the same, byte for byte, with or without the extended record (written from the
 code before the extended record existed, SP_D_HANDOFF.md 130.13; written again on 2026-12-22 for the swap of Muse's free
-variant for Nemotron 3 Ultra and for the fifth judge, GLM, and on 2026-12-25 for the decider in Ultra's seat).
+variant for Nemotron 3 Ultra and for the fifth judge, GLM, and on 2026-12-25 for the decider in Ultra's seat and GLM's leaving).
 
-The picks are made so that GLM would change the vote were it counted: the fourth headline is a strike for Qwen and gpt-oss
-alone (two of the four: not kept) and the fifth a deal for gpt-oss and the decider alone; GLM puts both on the same side too."""
+The picks leave two headlines at two votes of four, which are not kept: the fourth, a strike for Qwen and gpt-oss alone, and
+the fifth, a deal for gpt-oss and the decider alone."""
 
 import hashlib
 import json
@@ -32,9 +32,9 @@ class Answer:
 def _picks(model):
     strike = [{"id": 1, "en": "Trump says a strike on Iran is on the table"}]
     deal = [{"id": 2, "en": "Araghchi says talks with America go on"}]
-    if model in ("qwen/qwen3.8-27b", "openai/gpt-oss-120b", "z-ai/glm-5.3:free"):
+    if model in ("qwen/qwen3.8-27b", "openai/gpt-oss-120b"):
         strike.append({"id": 4, "en": "Tankers were hit in the Strait of Hormuz"})
-    if model in ("openai/gpt-oss-120b", "perplexity/pplx-decider-v1.3:free", "z-ai/glm-5.3:free"):
+    if model in ("openai/gpt-oss-120b", "perplexity/pplx-decider-v1.3:free"):
         deal.append({"id": 5, "en": "The ceasefire in Lebanon was extended"})
     gold = [{"id": 3, "en": "Gold rose today"}] if model.startswith("qwen") else []
     return {"strike": strike, "deal": deal, "gold": gold, "read": ""}

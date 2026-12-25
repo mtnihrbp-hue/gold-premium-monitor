@@ -334,20 +334,18 @@ def _free_judge(post, key, model, listing, heads, until, sleep, results, system=
         print(f"LENS NEWS: {model} failed: {type(e).__name__}")
 
 
-def collect(heads, key, free_key=None, post=None, sleep=time.sleep, deadline=None, system=None, extra=(), about=None):
+def collect(heads, key, free_key=None, post=None, sleep=time.sleep, deadline=None, system=None, about=None):
     """Every judge's validated picks as {model: picks}, the models that answered only. The free model and the decider are
     asked at once, in threads, while Groq's two are asked in turn as before; the free ones are waited for until `deadline`
     seconds from the start, and one that is not back has not answered (its thread is left to finish on its own). `system` is
     production's SYSTEM unless a caller says otherwise: the LLM shadow's extended run asks with a variant of it, and `about`
-    is the decider's own wording of the same. `extra` names further free chat models asked the same way, in the same threads
-    and by the same deadline: the shadow's fifth judge. They are in what is returned and the caller takes them out before
-    `settle`, which counts what it is given. Production passes none."""
+    is the decider's own wording of the same."""
     post = post or requests.post
     deadline = FREE_DEADLINE if deadline is None else deadline
     started = time.monotonic()
     listing = "\n".join(f"{i}. {h}" for i, h in enumerate(heads, start=1))
     free, threads = {}, []
-    for model in (FREE_MODELS + tuple(extra)) if free_key else ():
+    for model in FREE_MODELS if free_key else ():
         thread = threading.Thread(target=_free_judge, daemon=True, name=model,
                                   args=(post, free_key, model, listing, heads, started + deadline, sleep, free, system))
         thread.start()
@@ -371,7 +369,7 @@ def collect(heads, key, free_key=None, post=None, sleep=time.sleep, deadline=Non
     if late:
         print(f"LENS NEWS: not back in {deadline} s: {', '.join(late)}")
     free = dict(free)                                  # as it stands now: a late thread writes into the other copy
-    for model in FREE_MODELS + (DECIDER,) + tuple(extra):
+    for model in FREE_MODELS + (DECIDER,):
         if model in free:
             judged[model] = free[model]
     return judged

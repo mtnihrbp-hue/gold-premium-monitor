@@ -267,7 +267,7 @@ class TheNight(unittest.TestCase):
 
         def spy(*args, **kwargs):
             self.collected.append({"heads": list(args[0]), "deadline": args[5] if len(args) > 5 else kwargs.get("deadline"),
-                                   "system": args[6] if len(args) > 6 else kwargs.get("system"), "extra": kwargs.get("extra", ())})
+                                   "system": args[6] if len(args) > 6 else kwargs.get("system")})
             return self.real_collect(*args, **kwargs)
         news_lens.collect = spy
         os.environ["GROQ_API_KEY"], os.environ["OPENROUTER_API_KEY"] = "g", "o"
@@ -355,18 +355,18 @@ class TheNight(unittest.TestCase):
 
     def test_a_judge_that_is_gone_costs_only_its_absence(self):
         """Muse's free variant went (404) on 2026-12-16; the same holds for any of the five."""
-        for gone, name in ((shadow.DECIDER, "decider"), (shadow.GLM, "glm"), (shadow.NEMOTRON, "nemotron")):
+        for gone, name in ((shadow.DECIDER, "decider"), (shadow.NEMOTRON, "nemotron")):
             self.dir.cleanup()
             self.dir = tempfile.TemporaryDirectory()
             line, _ = self.night(Fake(gone=(gone,)))
             for judges in (line["judges"], line["extended"]["judges"]):
                 self.assertFalse(judges[name]["answered"], name)
                 self.assertIn("HTTP 404", judges[name]["error"])
-                others = [n for n in ("qwen", "gptoss", "nemotron", "decider", "glm") if n != name]
+                others = [n for n in ("qwen", "gptoss", "nemotron", "decider") if n != name]
                 self.assertTrue(all(judges[n]["answered"] for n in others), name)
             vote = line["extended"]["pairs"]["vote"]
             self.assertNotIn(gone, vote["models"])
-            self.assertEqual(vote["rule"], "vote", "three of production's four are enough, and GLM was never one of them")
+            self.assertEqual(vote["rule"], "vote", "three of the four are enough")
 
     def test_the_decider_is_asked_in_both_runs_with_the_wording_of_each_prompt(self):
         line, fake = self.night()
@@ -380,20 +380,12 @@ class TheNight(unittest.TestCase):
         self.assertEqual(line["extended"]["judges"]["decider"]["picks"]["strike"][-1], [AJ_STRIKE, ""],
                          "it labels the new sources' headlines too, and writes no line")
 
-    def test_glm_is_asked_in_both_runs_with_the_extended_deadline_and_is_in_no_vote(self):
+    def test_the_extended_run_has_the_same_four_judges_and_the_deadline_of_300(self):
         line, fake = self.night()
         for judges in (line["judges"], line["extended"]["judges"]):
-            self.assertTrue(judges["glm"]["answered"])
-            self.assertEqual(judges["glm"]["model"], shadow.GLM)
-        for run in (line, line["extended"]):
-            self.assertNotIn(shadow.GLM, json.dumps(run["pairs"]))
-            self.assertEqual(len(run["pairs"]["vote"]["models"]), 4)
-        glm_calls = [c for c in fake.calls if c["model"] == shadow.GLM]
-        self.assertEqual([c["system"] for c in glm_calls], [news_lens.SYSTEM, shadow.EXTENDED_SYSTEM])
-        self.assertEqual(self.collected[0]["extra"], (shadow.GLM,))
-        self.assertEqual([(c["deadline"], c["extra"]) for c in self.collected], [(240, (shadow.GLM,)), (300, (shadow.GLM,))])
-        self.assertEqual([n for n, j in line["extended"]["judges"].items()],
-                         ["qwen", "gptoss", "nemotron", "decider", "glm"])
+            self.assertEqual(list(judges), ["qwen", "gptoss", "nemotron", "decider"])
+        self.assertEqual([c["deadline"] for c in self.collected], [240, 300])
+        self.assertFalse([c for c in fake.calls if "glm" in c["model"] or "ultra" in c["model"]])
 
 
 def _raise(error):
