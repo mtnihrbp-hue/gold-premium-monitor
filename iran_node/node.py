@@ -30,6 +30,9 @@ international link loses nothing.
 
 From 20:00 to 21:59 Tehran every 15-minute run also reads tgju's latest Tether tick and etfbaz's landing items,
 production's fallbacks (130.11).
+From 18:30 Tehran, Saturday to Wednesday, the run of each hour's first quarter also asks three of the gold funds' daily
+closing records for today's trade count, until it is written once (source "tsetmc_session", 130.17): how NIGHT knows a
+closed bourse day from a traded one whose flow is not published yet.
 """
 
 import gzip
@@ -37,6 +40,7 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
@@ -62,6 +66,18 @@ REJECTED = os.path.join(HOME, "iran_node_rejected.jsonl")
 LOCK = os.path.join(HOME, ".iran_node.lock")
 _LOCK_FILE = None                # held open for the run: the lock lives as long as the file
 ROW_ERRORS = ("22", "23")
+# Sending (SP_D_HANDOFF.md 130.17: 125 of 197 readings reached Neon 15 minutes or more late between 12-23 08:00 and 12-25, none
+# missed). Before, every row was a new connection (a TLS handshake each, over a mobile link out of Iran) with a timeout of
+# (10, 30), and the first row to fail stopped the run's queue until the next run, 15 minutes on. Now one connection serves the
+# run, a failure that may be passing is tried again (SEND_WAITS between, SEND_ATTEMPTS in all) and a run sends for no longer
+# than SEND_BUDGET seconds, so it ends well before the next. A row that did arrive whose answer was lost is sent again with
+# the same key (node, source, instrument, observed_at, detail): Neon's uq_iran_node_readings_identity answers 23505, which
+# is delivery, not a second row (the A8 migration of 2026-11-01, SP_D_HANDOFF.md 89).
+SEND_TIMEOUT = (20, 45)          # connect, read: seconds
+SEND_ATTEMPTS = 3
+SEND_WAITS = (2, 5)              # before the second and the third attempt
+SEND_BUDGET = 240                # seconds of one run's sending, all rows and attempts together
+IDENTITY = "uq_iran_node_readings_identity"
 NO_SESSION_AFTER_DAYS = 3        # a closed day still without a record 3 days on had no session (a holiday)
 
 DARIC = "https://apisc.daric.gold/loan/api/v1/User/Collateral/GetGoldlPrice"
@@ -83,6 +99,14 @@ GOLDIKA = "https://api.goldika.ir/api/public/price"
 # every fund has it, and what was fetched is remembered in ~/.iran_node_state.json.
 TSETMC_DAY = "https://cdn.tsetmc.com/api/ClientType/GetClientTypeHistory/{code}/{day}"
 TSETMC_DAYS = 7
+# The funds' bourse, open or shut today (SP_D_HANDOFF.md 130.17): the daily closing record of three of the funds, whose trade
+# count of the day is 0 or absent on a closed day (12-22 a row of 0, 12-23 no row) and above 0 on every session in two
+# years and a half (research/check_session_rule.py: 625 sessions and 81 closed days, no miss either way).
+TSETMC_DAILY = "https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/{code}/{days}"
+SESSION_SOURCE = "tsetmc_session"
+SESSION_DAYS = 5
+SESSION_FROM = 18 * 60 + 30            # minutes of the Tehran day: the daily record is final from 18:00
+SESSION_ANSWERED = 2                   # funds that must answer for a day of no trades to be written
 GOLD_FUNDS = (("34144395039913458", "عيار"), ("6362118829011821", "ليان"), ("46700660505281786", "طلا"),
               ("17248898258246807", "درنا"), ("68376789401977331", "گلديس"), ("30582275818828857", "ناب"),
               ("25559236668122210", "كهربا"), ("33254899395816171", "زر"), ("12390706505809150", "گوهر"),
@@ -90,6 +114,7 @@ GOLD_FUNDS = (("34144395039913458", "عيار"), ("6362118829011821", "ليان"
               ("4626686276232042", "نفيس"), ("28255729477187163", "زروان"), ("9089296888187061", "تابش"),
               ("6237807001018762", "قيراط"), ("61805666737517582", "درخشان"),
               ("33144542989832366", "زرفام"), ("58514988269776425", "گنج"))
+SESSION_FUNDS = GOLD_FUNDS[:3]         # عيار, ليان, طلا: the three the rule was checked on
 
 # TSETMC's live money flow of the same funds inside their session (owner, 2026-10-17: "are we collecting the
 # tsetmc data hourly on a business day or only after the market closes. if it is hourly the data is much more
@@ -548,6 +573,10 @@ class RowRefused(RuntimeError):
     """Neon refused this row for its content; the next rows can still go."""
 
 
+class Transient(RuntimeError):
+    """Neon or the way to it answered a failure that may pass: 429 or a 5xx."""
+
+
 def read_tsetmc(remember=True, any_minute=False):
     """Each gold fund's closed days not yet fetched, among the last TSETMC_DAYS: one row per fund and
     day, the trading day in `detail`, TSETMC's own record in `payload`. Asked once an hour."""
@@ -585,6 +614,45 @@ def read_tsetmc(remember=True, any_minute=False):
         with open(STATE_FILE, "w", encoding="utf-8") as f:
             json.dump(state, f)
     return rows
+
+
+def read_session(remember=True, any_minute=False, now=None):
+    """Whether the funds' bourse traded today, from TSETMC's own daily record (SP_D_HANDOFF.md 130.17; the owner, 2026-12-25).
+    From 18:30 Tehran, Saturday to Wednesday, once an hour (the run of each hour's first quarter) until it is written: the
+    daily closing records of SESSION_FUNDS, and in them today's trade count. One row, source "tsetmc_session": `value` the
+    greatest count of trades among the funds that answered (0: none traded), `detail` "YYYYMMDD:<funds that answered>",
+    `payload` each fund's count. A fund answers when TSETMC gives its list (a list without today's day counts 0: 12-23's
+    closure had no row at all, 12-22's a row of 0). Written when at least SESSION_ANSWERED funds answered or any trade was
+    seen; otherwise the next hour asks again. Production decides what a count means (analysis/nightly.session_state)."""
+    now = now or datetime.now(timezone.utc)
+    tehran = now + timedelta(hours=3, minutes=30)
+    if not any_minute and (tehran.weekday() in (3, 4) or tehran.hour * 60 + tehran.minute < SESSION_FROM or tehran.minute >= 15):
+        return []
+    day = tehran.strftime("%Y%m%d")
+    try:
+        with open(STATE_FILE, encoding="utf-8") as f:
+            state = json.load(f)
+    except (OSError, ValueError):
+        state = {}
+    if day in state.get("session_done", []):
+        return []
+    trades = {}
+    for code, _symbol in SESSION_FUNDS:
+        try:
+            r = requests.get(TSETMC_DAILY.format(code=code, days=SESSION_DAYS), headers=HEADERS, timeout=(5, 15))
+            rows = r.json().get("closingPriceDaily") if r.status_code == 200 else None
+        except Exception:  # noqa: BLE001 -- TSETMC slow or down: this fund did not answer
+            rows = None
+        if rows:
+            trades[code] = max([float(x.get("zTotTran") or 0) for x in rows if str(x.get("dEven")) == day] or [0.0])
+    if len(trades) < SESSION_ANSWERED and not any(trades.values()):
+        return []
+    if remember:
+        state["session_done"] = sorted(set(state.get("session_done", [])[-13:]) | {day})
+        with open(STATE_FILE, "w", encoding="utf-8") as f:
+            json.dump(state, f)
+    return [{"source": SESSION_SOURCE, "instrument": "SESSION", "bid": None, "ask": None, "value": max(trades.values()),
+             "status": "OK", "detail": f"{day}:{len(trades)}", "payload": trades}]
 
 
 def read_tsetmc_live(tehran=None, any_minute=False):
@@ -646,21 +714,72 @@ def describe(row):
     return f"{row['source']} bid {row['bid']:,.0f} ask {row['ask']:,.0f}"
 
 
-def send(row, neon_url):
-    """One INSERT through Neon's HTTPS endpoint (no Postgres port needed)."""
+def send(row, neon_url, http=None):
+    """One INSERT through Neon's HTTPS endpoint (no Postgres port needed), through `http` (a requests.Session) when given.
+    "sent", or "duplicate" when Neon already holds this very row (the identity key: a retry of a row that did arrive)."""
     host = urlparse(neon_url).hostname
     params = [json.dumps(row[c]) if c == "payload" and row[c] is not None else row[c] for c in COLUMNS]
-    r = requests.post(f"https://{host}/sql", timeout=(10, 30),
-                      headers={"Neon-Connection-String": neon_url, "Content-Type": "application/json"},
-                      data=json.dumps({"query": INSERT, "params": params}))
+    r = (http or requests).post(f"https://{host}/sql", timeout=SEND_TIMEOUT,
+                                headers={"Neon-Connection-String": neon_url, "Content-Type": "application/json"},
+                                data=json.dumps({"query": INSERT, "params": params}))
     if r.status_code != 200:
         try:
-            code = str(r.json().get("code") or "")
+            body = r.json()
+            code = str(body.get("code") or "")
+            message = f"{body.get('message') or ''} {body.get('constraint') or ''}"
         except ValueError:
-            code = ""
+            code, message = "", ""
+        if code == "23505" and IDENTITY in message:
+            return "duplicate"
         if code[:2] in ROW_ERRORS:
             raise RowRefused(f"Neon {r.status_code} {code}: {r.text[:200]}")
+        if r.status_code == 429 or r.status_code >= 500:
+            raise Transient(f"Neon {r.status_code}: {r.text[:200]}")
         raise RuntimeError(f"Neon {r.status_code}: {r.text[:200]}")
+    return "sent"
+
+
+def send_again(row, neon_url, http=None, sleep=time.sleep, clock=time.monotonic, deadline=None):
+    """`send`, tried again after a timeout, a broken connection or a Transient answer: up to SEND_ATTEMPTS, SEND_WAITS apart,
+    and never past `deadline` (a `clock` value). Whatever else fails, or the last attempt, raises. An attempt whose answer
+    was lost may have stored the row: the next one is answered "duplicate" by Neon's identity key, so no row is ever twice."""
+    for attempt in range(SEND_ATTEMPTS):
+        try:
+            return send(row, neon_url, http)
+        except RowRefused:
+            raise
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout, Transient) as e:
+            last = attempt == SEND_ATTEMPTS - 1
+            wait = SEND_WAITS[min(attempt, len(SEND_WAITS) - 1)]
+            if last or (deadline is not None and clock() + wait >= deadline):
+                raise type(e)(f"{e} (attempt {attempt + 1} of {SEND_ATTEMPTS})") if isinstance(e, Transient) else e
+            sleep(wait)
+
+
+def deliver(queue, neon_url, http=None, sleep=time.sleep, clock=time.monotonic):
+    """The queue's rows to Neon, in order: (sent, duplicates, unsent, refused, failure). The first row that cannot be sent,
+    after its attempts, ends the run's sending (the rows behind it stay for the next run, in order), as does the budget."""
+    started = clock()
+    deadline = started + SEND_BUDGET
+    sent = duplicates = 0
+    unsent, refused, failure = [], [], None
+    for row in queue:
+        if failure is None and clock() >= deadline:
+            failure = f"send budget of {SEND_BUDGET} s spent"
+        if failure is None:
+            try:
+                if send_again(row, neon_url, http, sleep, clock, deadline) == "duplicate":
+                    duplicates += 1
+                else:
+                    sent += 1
+                continue
+            except RowRefused as e:
+                refused.append(dict(row, refused=str(e)[:200]))
+                continue
+            except Exception as e:  # noqa: BLE001
+                failure = f"{type(e).__name__}: {e}"[:200]
+        unsent.append(row)
+    return sent, duplicates, unsent, refused, failure
 
 
 def load_spool():
@@ -722,6 +841,11 @@ def main(argv):
     except Exception as e:  # noqa: BLE001 -- the research read must never cost Daric's reading
         live = []
         log(f"tsetmc live failed: {type(e).__name__}")
+    try:
+        session_rows = read_session(remember=not testing, any_minute=testing)
+    except Exception as e:  # noqa: BLE001 -- the bourse's day must never cost Daric's reading
+        session_rows = []
+        log(f"tsetmc session failed: {type(e).__name__}")
     fallbacks = []
     for label, reader in (("tgju live", read_tgju_live), ("etfbaz", read_etfbaz)) if testing or fallback_due() else ():
         try:
@@ -729,12 +853,13 @@ def main(argv):
         except Exception as e:  # noqa: BLE001 -- a fallback's read must never cost Daric's reading
             log(f"{label} failed: {type(e).__name__}")
     readings = [dict(row, node=node, observed_at=now)
-                for row in [read_daric(), read_wallgold(), read_goldika()] + flows + live + fallbacks]
-    summary = "; ".join(describe(row) for row in readings if row["source"] not in ("tsetmc", "tsetmc_live", "etfbaz"))
+                for row in [read_daric(), read_wallgold(), read_goldika()] + flows + live + session_rows + fallbacks]
+    summary = "; ".join(describe(row) for row in readings if row["source"] not in ("tsetmc", "tsetmc_live", "tsetmc_session", "etfbaz"))
     summary += "".join(f"; etfbaz {row['instrument'][7:]} {row['value']:,.0f}" if row["status"] == "OK" else
                        f"; etfbaz ERROR {row['detail']}" for row in readings if row["source"] == "etfbaz")
     if flows:
         summary += f"; tsetmc {len(flows)} fund-days ({', '.join(sorted({r['detail'] for r in flows}))})"
+    summary += "".join(f"; tsetmc session {row['detail']} trades {row['value']:,.0f}" for row in session_rows)
     if live:
         summary += f"; tsetmc live {sum(r['status'] == 'OK' for r in live)} funds"
         summary += "".join(f" ({r['detail']})" for r in live if r["status"] != "OK")
@@ -745,25 +870,15 @@ def main(argv):
         log(f"no NEON_URL in {ENV_FILE}; {summary} kept in the spool")
         save_spool(load_spool() + readings)
         return 1
-    queue, unsent, refused, failure = load_spool() + readings, [], [], None
-    for row in queue:
-        if failure is None:
-            try:
-                send(row, cfg["NEON_URL"])
-                continue
-            except RowRefused as e:
-                refused.append(dict(row, refused=str(e)[:200]))
-                continue
-            except Exception as e:  # noqa: BLE001
-                failure = f"{type(e).__name__}: {e}"[:200]
-        unsent.append(row)
+    queue = load_spool() + readings
+    with requests.Session() as http:
+        sent, duplicates, unsent, refused, failure = deliver(queue, cfg["NEON_URL"], http)
     save_spool(unsent)
     if refused:
         with open(REJECTED, "a", encoding="utf-8") as f:
             for row in refused:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
-    sent = len(queue) - len(unsent) - len(refused)
-    log(f"{summary}; sent {sent}" + (f", set aside {len(refused)} refused rows in {REJECTED}" if refused else "")
+    log(f"{summary}; sent {sent}" + (f", {duplicates} already there" if duplicates else "") + (f", set aside {len(refused)} refused rows in {REJECTED}" if refused else "")
         + (f", waiting {len(unsent)} ({failure})" if unsent else ""))
     return 0 if not unsent else 2
 
