@@ -19,10 +19,10 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python research/review_message.py
+        run: python research/probe_decider.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: probe-lens-models
-          path: probe_lens_models.json
+          path: probe_decider.json
           retention-days: 2
