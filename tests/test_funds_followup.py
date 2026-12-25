@@ -40,7 +40,7 @@ def utc(day, hour, minute=0):
 def block_at(night, with_session):
     """NIGHT's funds block at 21:00 of `night`, the session of that day in or not."""
     flows = {d: v for d, v in FLOWS.items() if d <= night and (with_session or d < night)}
-    funds = nightly.funds_view(flows, night)
+    funds = nightly.funds_view(flows, night, "traded")
     return funds, tn._funds_block({"funds": funds, "funds_line": None})
 
 
@@ -123,7 +123,7 @@ class TheRenders(unittest.TestCase):
 
     def test_the_message_and_the_nightly_text_go_through_the_same_block(self):
         night = date(2026, 12, 20)
-        funds = nightly.funds_view({d: v for d, v in FLOWS.items() if d < night}, night)
+        funds = nightly.funds_view({d: v for d, v in FLOWS.items() if d < night}, night, "traded")
         sys.path.insert(0, os.path.join(HERE, "..", "kpi"))
         import kpi_nightly                      # its complete NIGHT view, for the whole message
         text = tn.build_nightly_message(kpi_nightly.view(funds, at=utc(night, 21)))
@@ -133,7 +133,7 @@ class TheRenders(unittest.TestCase):
 
 class TheState(unittest.TestCase):
     def pending(self, day=date(2026, 12, 20)):
-        funds = nightly.funds_view({d: v for d, v in FLOWS.items() if d < day}, day)
+        funds = nightly.funds_view({d: v for d, v in FLOWS.items() if d < day}, day, "traded")
         state = {}
         self.assertIsNotNone(ff.note(state, funds, utc(day, 21)))
         return state
@@ -177,7 +177,7 @@ class TheState(unittest.TestCase):
     def test_a_new_night_replaces_an_old_follow_up(self):
         state = self.pending(date(2026, 12, 19))
         later = date(2026, 12, 20)
-        ff.note(state, nightly.funds_view({d: v for d, v in FLOWS.items() if d < later}, later), utc(later, 21))
+        ff.note(state, nightly.funds_view({d: v for d, v in FLOWS.items() if d < later}, later, "traded"), utc(later, 21))
         self.assertEqual(state[ff.KEY]["day"], "2026-12-20")
 
 
@@ -201,7 +201,7 @@ class TheRun(unittest.TestCase):
         main.get_session = lambda: get_session()
         self.state = {}
         night = date(2026, 12, 20)
-        ff.note(self.state, nightly.funds_view({d: v for d, v in FLOWS.items() if d < night}, night), utc(night, 21))
+        ff.note(self.state, nightly.funds_view({d: v for d, v in FLOWS.items() if d < night}, night, "traded"), utc(night, 21))
 
     def tearDown(self):
         tn.send_nightly, main._nightly_on, main._fund_days, main.get_session = self.saved
@@ -270,14 +270,14 @@ class TheRun(unittest.TestCase):
         self.run_at(utc(morning, 13))
         self.assertEqual(self.sent, [], "given up: not asked again")
 
-    def test_a_holiday_says_pending_at_night_then_gives_up_quietly_in_the_morning(self):
-        holiday = date(2026, 12, 23)                      # a Wednesday with no session: the funds' rows never come
+    def test_a_wednesday_the_phone_says_was_a_traded_day_without_its_flow_says_pending_then_gives_up_quietly(self):
+        wednesday = date(2026, 12, 23)                    # as if it had traded and TSETMC had not published its flow
         self.state.clear()
-        funds = nightly.funds_view({d: v for d, v in FLOWS.items() if d <= date(2026, 12, 20)}, holiday)
+        funds = nightly.funds_view({d: v for d, v in FLOWS.items() if d <= date(2026, 12, 20)}, wednesday, "traded")
         self.assertTrue(funds["today_missing"])
         self.assertIn("Wednesday's session is not published yet", "\n".join(tn._funds_block({"funds": funds, "funds_line": None})))
-        ff.note(self.state, funds, utc(holiday, 21))
-        morning = holiday + timedelta(days=1)
+        ff.note(self.state, funds, utc(wednesday, 21))
+        morning = wednesday + timedelta(days=1)
         for hour in (7, 10, 11):
             self.run_at(utc(morning, hour))
         self.assertIn("given up", self.run_at(utc(morning, 12)))

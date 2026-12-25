@@ -91,9 +91,26 @@ def _buyers_word(rank):
     return None if rank is None else "more than usual" if rank >= USUAL_HIGH else "fewer than usual" if rank <= USUAL_LOW else "as usual"
 
 
-def funds_view(flows, today):
+SESSION_ANSWERED = 2          # funds that must have answered the phone for a day of no trades to be a closed day
+
+
+def session_state(trades, answered, live):
+    """Whether the funds' bourse traded today, from the phone's evidence (database.repository.get_session_evidence): "traded"
+    when any fund's trade count is above 0 or a fund was seen trading in its session; "closed" when at least SESSION_ANSWERED
+    funds answered the phone and none had a trade; "unknown" otherwise (the phone did not read it, or too few funds answered).
+    SP_D_HANDOFF.md 130.17: 625 sessions and 81 closed days over 2024-2026 are told apart without a miss."""
+    if (live or 0) > 0 or (trades or 0) > 0:
+        return "traded"
+    if trades is not None and (answered or 0) >= SESSION_ANSWERED:
+        return "closed"
+    return "unknown"
+
+
+def funds_view(flows, today, session=None):
     """The funds' block. `flows`: {day: [buy value, buy count, sell value, sell count]} of the individuals. None
-    when no week can be read."""
+    when no week can be read. `session`: session_state's answer for `today` ("traded", "closed", "unknown"; None is unknown). A
+    closed day is not a missing one: `today_missing` is false and, on a Wednesday, the week is over. Only on a traded day is
+    the missing session one NIGHT promises for tomorrow (alerts/telegram_nightly, analysis/funds_followup)."""
     weeks = {}
     for day in sorted(d for d in flows or () if d <= today):
         weeks.setdefault(week_of(day), []).append(day)
@@ -119,10 +136,12 @@ def funds_view(flows, today):
     last = past[-1]
     last_zone = _zone(power_rank(weeks[last], past[:-1]))
     history = past[-TRAIL:]
+    absent = today.weekday() in FUND_DAYS and today not in weeks.get(this_key, ())
+    shut = absent and session == "closed"
     view = {"last_week": (weeks[last][0], weeks[last][-1]), "last_zone": last_zone, "chance_zone": last_zone,
-            "today_missing": today.weekday() in FUND_DAYS and today not in weeks.get(this_key, ()),
+            "today_missing": absent and not shut, "session": session or "unknown", "shut": shut,
             "today": today, "finished": today.weekday() not in FUND_DAYS, "sessions": [], "n": 0, "zone": None}
-    view["closed"] = view["finished"] or (today.weekday() == WEDNESDAY and today in weeks.get(this_key, ()))
+    view["closed"] = view["finished"] or (today.weekday() == WEDNESDAY and (today in weeks.get(this_key, ()) or shut))
     if last_zone:
         view["last_ratio"], view["last_typical"] = per_head(weeks[last], past[:-1])
     sessions = weeks.get(this_key, [])

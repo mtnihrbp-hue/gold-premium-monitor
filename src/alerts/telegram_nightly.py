@@ -162,9 +162,11 @@ def _funds(v):
 
 def _funds_block(v):
     """The funds' block as NIGHT prints it: `_funds`, with the session still missing said once, as its last line, in place
-    of the header's "; <Day>'s not read yet". (`_funds` itself is frozen under the claim funds_week_rates.)"""
+    of the header's "; <Day>'s not read yet", and only when the bourse traded that day. On a closed day `funds_view` has no
+    missing session and `_funds` says nothing of it; when the phone could not say, the header keeps "not read yet" and
+    promises nothing (SP_D_HANDOFF.md 130.17). (`_funds` itself is frozen under the claim funds_week_rates.)"""
     lines, f = _funds(v), v.get("funds")
-    if f and f.get("today_missing"):
+    if f and f.get("today_missing") and f.get("session") == "traded":
         lines[0] = lines[0].replace(f"; {f['today']:%A}'s not read yet", "")
         lines.append(PENDING.format(f"{f['today']:%A}"))
     return lines

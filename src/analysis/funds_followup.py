@@ -19,10 +19,11 @@ GIVE_UP_HOUR = 12             # Tehran: the runs of the next day before this hou
 
 def note(state, funds, at):
     """After NIGHT was accepted by Telegram: remember the session it lacked. `funds` is analysis/nightly.funds_view's view,
-    `at` the run's UTC time. A trading day whose session is in leaves what there is untouched; a missing one replaces an
+    `at` the run's UTC time. A trading day whose session is in leaves what there is untouched, and so does a day the bourse was
+    closed or one that the phone could not say it traded; a missing one replaces an
     older follow-up (the new night's block holds both sessions). Returns the pending record or None."""
-    if state is None or not funds or not funds.get("today_missing"):
-        return None
+    if state is None or not funds or not funds.get("today_missing") or funds.get("session") != "traded":
+        return None          # a closed day, or one the phone could not tell, promises nothing (SP_D_HANDOFF.md 130.17)
     state[KEY] = {"day": funds["today"].isoformat(), "since": at.isoformat(timespec="seconds"), "sent": False}
     return state[KEY]
 

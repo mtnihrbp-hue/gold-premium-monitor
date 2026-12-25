@@ -311,6 +311,35 @@ def count_node_fund_days(session, day, since):
     ) or 0
 
 
+def get_session_evidence(session, day, since):
+    """The phone's evidence that the funds' bourse traded on `day` (a date; SP_D_HANDOFF.md 130.17), as (trades, answered, live):
+    `trades` and `answered` from its "tsetmc_session" row of that day (the greatest trade count among the funds that answered,
+    and how many answered; None, 0 when the row is not there), `live` the count of its "tsetmc_live" rows whose own date is `day`
+    (a fund that has traded that day, read in its session). Observed at or after `since` (naive UTC). Two counts and one
+    two-column row, never a payload."""
+    ymd = day.strftime("%Y%m%d")
+    row = (
+        session.query(IranNodeReading.value, IranNodeReading.detail)
+        .filter(IranNodeReading.source == "tsetmc_session", IranNodeReading.status == "OK", IranNodeReading.value.isnot(None),
+                IranNodeReading.detail.like(f"{ymd}:%"), IranNodeReading.observed_at >= since)
+        .order_by(IranNodeReading.observed_at.desc())
+        .first()
+    )
+    live = (
+        session.query(func.count(IranNodeReading.instrument))
+        .filter(IranNodeReading.source == "tsetmc_live", IranNodeReading.status == "OK", IranNodeReading.detail.like(f"{ymd}-%"),
+                IranNodeReading.observed_at >= since)
+        .scalar()
+    ) or 0
+    if row is None:
+        return None, 0, live
+    try:
+        answered = int(str(row.detail).split(":", 1)[1])
+    except (IndexError, ValueError):
+        answered = 0
+    return float(row.value), answered, live
+
+
 def get_latest_node_time(session):
     """When the phone in Iran last read anything (naive UTC), or None: its heartbeat (SP_D_HANDOFF.md section 104).
     Every run of the node writes a Daric row, a failed read included."""
