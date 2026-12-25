@@ -679,7 +679,7 @@
       }
     ]
   },
-  "latest_safe_tag": "v1.70safe (21db0bf, main before the decider, the closed bourse day, Nobitex's Tether and the phone's retry, SP-D 130.17, 2026-12-25); next v1.71safe",
+  "latest_safe_tag": "v1.71safe (cbb0063, main before the decider's longer retry, SP-D 130.19, 2026-12-25); next v1.72safe",
   "open_items_sp_d_115": [
     "After 2026-12-12's four merges (129.5, 129.7, 129.11, 129.15; v1.55-58safe), still open: Engineering's dollar timestamp (sp-de-eng-usdtime: finding and storage proposal first) and NIGHT's chart preview (sp-de-eng-chart: swings stay, Fibonacci out, Direction's support/resistance in; to the owner before wiring); the phone's git pull for Nobitex's apiv2 host (sp-d-iran-node ee9ced3), then confirm the unit (rial) on the first rows; R&D's news wing design after the Telegram fill. At each merge: a safe tag first (next v1.59safe).",
     "Next sprint (owner, 2026-12-12, SP-D 129.17): data-source cleanup and accuracy by the project's needs. For each need (price, volume, intraday, the dollar, Tether, the funds' flow) choose the best source and rewire. Inputs: the three 18K figures of one message (128.2), bonbast's backup (tgju/Nobitex; measure the ~1% offset first, degraded provenance, out of the pools and signals), the room's venue (Daric now; WallGold or tgju possible), the phone/runner cross-check (129.16), tgju's ticks, TSETMC/fipiran flows.",

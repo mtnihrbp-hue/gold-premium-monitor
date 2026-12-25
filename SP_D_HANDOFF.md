@@ -12968,3 +12968,24 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
   Kimi K2.6 is not free on OpenRouter.
 - **The phone after its update,** 14:45 to 21:00: 26 readings, none missed, 14 of them 15 minutes or more late, the worst 45
   (before: 125 of 197, the worst 195).
+
+### 130.19 The decider's longer retry; NVIDIA stays a test (owner, 2026-12-25)
+
+- **The owner:** "yes, merge the decider retry with v1.71safe first".
+- **v1.71safe → `cbb0063`** (main before), pushed first. Merged Engineering's `0ad3061`, reviewed line by line. KPI 32/32,
+  unit 35/35, compileall OK.
+- **The retry** (`news_lens.ask_decider`): a 429 or 503 is asked again, four requests at most, 30 s apart, inside the 240 s
+  NIGHT already waits. A longer Retry-After is honoured when it fits; a spent day's quota ends it at once. Prompt, picks,
+  vote rule and message are unchanged.
+  - Each refusal is logged with a short piece of OpenRouter's reply: the log of 12-25 had only the status, so which limit it
+    was is not known, nor whether a refused call counts against the 50 a day.
+  - At most 12 requests a night if every call is refused: NIGHT 4, the shadow's two runs 4 each.
+  - To check: NIGHT of 12-26, whether the decider voted and what any refusal said.
+- **NVIDIA's terms, read in full:** they do not define "production" and do not mention selling; they allow "internal testing
+  and evaluation purposes" for "a limited time" and bar the service and its generated content from production (1.2, 1.4).
+  The owner reads our use as experimental and proposes a "test" tag if a model of theirs enters NIGHT. As it stands NVIDIA
+  is used in tests only and nothing is wired. The shadow would fit the terms; a vote in NIGHT would not, tagged or not.
+- **Kimi K3.1 Pro on NVIDIA:** the prompt is not the cause. R&D, run 51827152646 (`probe-lens` `1f86fd2`): a one-word
+  question alone on the key, in NVIDIA's sample form and in ours, no reply in 150 and 120 s; Qwen4 35B answered both in under
+  15 s. No free capacity is an inference; one more try follows at 00:00 Tehran. R&D found no free Kimi on OpenRouter,
+  Hugging Face or Groq.

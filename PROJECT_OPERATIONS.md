@@ -790,6 +790,8 @@ writes      one line a Tehran night to data/llm_shadow.jsonl on the branch llm-s
             llm_shadow_manual.jsonl); sends nothing, writes no database
 secrets     GROQ_API_KEY and OPENROUTER_API_KEY, repository secrets; no environment, so production's keys stay
             readable by the production run alone (section 19)
+quota       OpenRouter's free 50 a day is shared with NIGHT and the probes; a refused decider is asked up to four
+            times a call, so at most 12 requests a night (SP_D_HANDOFF.md 130.19)
 judged      after about a week, on criteria fixed before the first night (SP_D_HANDOFF.md 130.6); any switch of
             production's judges goes to the owner, with Groq kept as the fallback
 ```
