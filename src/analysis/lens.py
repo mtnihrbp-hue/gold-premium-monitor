@@ -53,7 +53,8 @@ def _last_tether_close(candles):
     return max(rows, key=lambda c: c["date"])["close"] if rows else None
 
 
-def market_now(price, world, usd, candles, today, reference=None, tether_live=None, tether_via=None, tether_close_of=None):
+def market_now(price, world, usd, candles, today, reference=None, tether_live=None, tether_via=None, tether_close_of=None,
+               nobitex=None):
     """Now against the reference: `reference` (reference_from: our own last reading of the day before), or, when it
     could not be read, tgju's last close before `today` (ISO), the header naming it. `candles` maps tgju's keys to
     their daily rows. Tether is tgju's at both ends either way: `tether_live`, its latest tick of this evening (rial),
@@ -64,7 +65,11 @@ def market_now(price, world, usd, candles, today, reference=None, tether_live=No
     phone's tick, and `tether_close_of(day)` gives the close of the reference day from the phone's ticks, asked only when
     tgju's candle for that day is not in hand. A phone end more than 10% from the last known Tether is refused. `tether_from`
     says what each end came from, for the log. "The highest on record" needs tgju's history; without it the clause is
-    dropped, never judged on part of it."""
+    dropped, never judged on part of it.
+    `nobitex` ({"now", "ref"}, each {"price", "at"} or None; SP_D_HANDOFF.md 130.17) is the last resort when there is no tgju
+    tick at all: Nobitex's Tether now against Nobitex's at the reference reading's own time, one source at both ends and never
+    against a tgju close. Either end missing, or the two more than 10% apart, is no Tether line, said in the log; it is not
+    "the highest on record" either (that is tgju's history)."""
     ref = _on_or_before([c for c in candles.get("geram18") or () if c.get("date", "") < today], "9999")
     if reference is None and ref is None:
         return None
@@ -92,14 +97,28 @@ def market_now(price, world, usd, candles, today, reference=None, tether_live=No
             tether, refused = None, f"the tick {tether_live:,.0f} is more than 10% from the close {t0['close']:,.0f}"
         elif close_via == "phone" and not within_band(t0["close"], last):
             tether, refused = None, f"the phone's close {t0['close']:,.0f} is more than 10% from tgju's last {last:,.0f}"
+    tether_pct = pct(tether, t0 and t0["close"])
+    nobitex_used = False
+    if not tether_live and nobitex is not None:
+        now_end, ref_end = nobitex.get("now"), nobitex.get("ref")
+        if not (now_end and ref_end):
+            refused = ("Nobitex has no reading of the last hour" if not now_end
+                       else "Nobitex has no reading near the reference reading's time")
+        elif not within_band(now_end["price"], ref_end["price"]):
+            refused = (f"Nobitex {now_end['price']:,.0f} is more than 10% from its own {ref_end['price']:,.0f} "
+                       f"at the reference reading")
+        else:
+            tether, tether_pct, nobitex_used = now_end["price"], pct(now_end["price"], ref_end["price"]), True
+            tether_from = (f"Nobitex {now_end['price']:,.0f} of {now_end['at']:%H:%M}Z against Nobitex {ref_end['price']:,.0f} "
+                           f"of {ref_end['at']:%H:%M}Z, the reference reading's own time")
     history = [c["close"] for c in candles.get("tether_history") or () if c.get("close") and c.get("date", "") < today]
     fair_now = calculate_fair_price(world, usd) if world and usd else None
     return {"ref_date": day, "ref_source": "reading" if reference else "tgju", "ref_at": reference["at"] if reference else None,
             "price": price, "world": world, "usd": usd,
             "tether": tether, "tether_from": tether_from if tether else None, "tether_refused": refused,
             "price_pct": pct(price, then["price"]), "world_pct": pct(world, then["world"]),
-            "usd_pct": pct(usd, then["usd"]), "tether_pct": pct(tether, t0 and t0["close"]),
-            "tether_record": bool(tether and history and tether > max(history)),
+            "usd_pct": pct(usd, then["usd"]), "tether_pct": tether_pct,
+            "tether_record": bool(tether and history and not nobitex_used and tether > max(history)),
             "gap_now": pct(price, fair_now), "gap_then": pct(then["price"], fair_then)}
 
 
@@ -186,8 +205,11 @@ def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None,
             print(f"LENS: the phone's Tether tick {tick['price']:,.0f} at {tick['at']:%H:%M}Z")
         elif phone:
             print("LENS: the phone has no Tether tick of the last hour")
+    nobitex = None
+    if not tether_live and phone and reference:          # no tgju tick, the phone's copy of it neither: Nobitex, both ends
+        nobitex = {"now": phone.nobitex_now(now), "ref": phone.nobitex_at(reference["at"])}
     market = market_now(live_gold_price(markets), world, usd, candles, today.isoformat(), reference, tether_live,
-                        tether_via, phone.tether_close if phone else None)
+                        tether_via, phone.tether_close if phone else None, nobitex)
     if market and (market.get("tether_from") or market.get("tether_refused")):
         print("LENS: Tether: " + (market["tether_from"] or f"refused, {market['tether_refused']}"))
     odds_shown, odds_state = odds_view(fetch_odds(now), previous_odds, today)

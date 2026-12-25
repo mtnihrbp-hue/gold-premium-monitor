@@ -257,17 +257,19 @@ def get_latest_node_reading(session, source, instrument, since):
     )
 
 
-def get_node_values_since(session, source, instruments, since):
-    """The phone's OK readings of `instruments` from `source` observed at or after `since` (naive UTC), oldest first, as
-    (instrument, value, detail, observed_at). Four columns, never the payload: the phone's rows are the fallback for a
-    source the runner cannot read, and a fallback must not spend Neon's transfer cap (SP_D_HANDOFF.md 130.11)."""
-    return (
+def get_node_values_since(session, source, instruments, since, until=None):
+    """The phone's OK readings of `instruments` from `source` observed at or after `since` (naive UTC) and, when given, at or
+    before `until`, oldest first, as (instrument, value, detail, observed_at). Four columns, never the payload: the phone's rows
+    are the fallback for a source the runner cannot read, and a fallback must not spend Neon's transfer cap (SP_D_HANDOFF.md
+    130.11)."""
+    query = (
         session.query(IranNodeReading.instrument, IranNodeReading.value, IranNodeReading.detail, IranNodeReading.observed_at)
         .filter(IranNodeReading.source == source, IranNodeReading.instrument.in_(list(instruments)),
                 IranNodeReading.status == "OK", IranNodeReading.value.isnot(None), IranNodeReading.observed_at >= since)
-        .order_by(IranNodeReading.observed_at.asc())
-        .all()
     )
+    if until is not None:
+        query = query.filter(IranNodeReading.observed_at <= until)
+    return query.order_by(IranNodeReading.observed_at.asc()).all()
 
 
 def get_node_ticks_close(session, instrument, day, since):
