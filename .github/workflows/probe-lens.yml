@@ -20,7 +20,7 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-        run: python research/probe_nvidia.py
+        run: python research/probe_nvidia2.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
