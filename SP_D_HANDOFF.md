@@ -12943,3 +12943,28 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
   (20, 45) s, three attempts, 240 s a run. The unique key on the table refuses a second copy (checked in production).
   Which step fails is not known; the delays are to be measured again after the pull.
 - **`sp-d-iran-node`** carries the same `iran_node/`; the owner pulls once.
+
+### 130.18 The first night with the decider; NVIDIA's free key (2026-12-25)
+
+- **NIGHT of 12-25** (sent 21:04): Tether was back from tgju and nothing was promised about the funds.
+- **The decider did not vote:** HTTP 429 from OpenRouter, twice, 10 s apart. Three judges answered, so all three had to
+  agree: one strike headline stood and the deal side was empty (three deal headlines had 2 votes). Minutes later the shadow
+  asked again and the decider answered in 2.2 s; that vote keeps the same strike headline and one deal headline.
+  - Proposed, not built: more tries inside the 240 s NIGHT already waits for Nemotron 3.5 Super.
+- **NVIDIA (`NVIDIA_API_KEY`, set by the owner) is for tests only.** Its API Trial Terms, 1.2 and 1.4: "you may only use
+  the API Service for internal testing and evaluation purposes, not in production". The site shows up to 40 requests a
+  minute and 10,000 a day. Nothing is wired. `probe-lens` `10db0f6` (run 51823240132) and `4acd0d0` (run 51824383484):
+
+| Model on NVIDIA | Answered | Seconds | Headlines the judges strongly backed that it also picked |
+|---|---|---|---|
+| Nemotron 3.5 Super | 2 of 2 nights | 153-160 | 8 of 9 |
+| Qwen4 35B | 3 of 3 | 100-106 | 7 of 10 |
+| Kimi K3.1 Pro | 0 of 2, nor a one-word question asked alone | over 240 | |
+| GLM-5.3 Flash, MiniMax M3.1 Flash, Step 5 Preview, Inkling 2 Small | 0 of 2 | over 240 | |
+| Nemotron 3 Ultra | 0 of 1, HTTP 404 | | |
+| pplx-decider v1.3 | 0 of 13, HTTP 422 "input rejected by content safety screening" | 1 | |
+
+- **Declined by the owner:** any new provider ("we have the workers, around with groq and or, no need a new setup and wire").
+  Kimi K2.6 is not free on OpenRouter.
+- **The phone after its update,** 14:45 to 21:00: 26 readings, none missed, 14 of them 15 minutes or more late, the worst 45
+  (before: 125 of 197, the worst 195).
