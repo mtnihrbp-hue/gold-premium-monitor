@@ -39,6 +39,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 
 RETRY_WAITS = (10, 30, 60, 120, 300)            # seconds before each retry of a failed page (added 2026-12-13)
+PROXY_WAIT = 60
 MAX_429 = 20
 
 
@@ -54,7 +55,8 @@ def wait(seconds):
 
 def fetch(s, channel, before=None):
     """One page, or None when the STOP flag appears during a retry's wait. A connection error or an error status is
-    retried 5 times after 10, 30, 60, 120 and 300 s; then it raises. A 429 waits its Retry-After (at most 20 times)."""
+    retried 5 times after 10, 30, 60, 120 and 300 s; then it raises. A refused proxy is waited out every PROXY_WAIT s,
+    without limit, until it answers or the STOP flag appears. A 429 waits its Retry-After (at most 20 times)."""
     err, tries, n429 = None, 0, 0
     while True:
         try:
@@ -67,6 +69,11 @@ def fetch(s, channel, before=None):
                 continue
             r.raise_for_status()
             return page_messages(r.text, channel)
+        except requests.exceptions.ProxyError as e:        # Psiphon's port refused or dropped: wait for it, never end
+            print(f"{channel} before {before}: ProxyError; the proxy is down, retry in {PROXY_WAIT}s", flush=True)
+            if wait(PROXY_WAIT):
+                return None
+            continue
         except requests.RequestException as e:
             err = e
         if tries == len(RETRY_WAITS):
