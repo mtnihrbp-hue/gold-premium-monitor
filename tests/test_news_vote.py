@@ -4,6 +4,8 @@ a pick stands when at least three put the headline on the same side. The HTTP la
     python tests/test_news_vote.py
 """
 
+import contextlib
+import io
 import json
 import os
 import sys
@@ -373,22 +375,143 @@ class TheVote(unittest.TestCase):
         self.assertEqual(timeout[0], 10)
         self.assertTrue(90 < timeout[1] <= 100, "what is left of the deadline")
 
-    def test_a_429_is_asked_once_more_10_seconds_on_and_then_it_has_not_answered(self):
-        slept, n = [], []
+    # -- the decider's retry: a 429 or 503 is asked again inside the deadline (SP_D_HANDOFF.md 130.18) -----------------------
+    class Clock:
+        """A clock the injected sleep moves, so a test runs a whole night's waits at once."""
+        def __init__(self):
+            self.t, self.slept = 1000.0, []
 
-        def tired(url, **kwargs):
-            n.append(1)
-            return Reply(429, text="token limit")
-        self.assertIsNone(news_lens.ask_decider(tired, "k", ["a"], sleep=slept.append))
-        self.assertEqual((len(n), slept), (2, [10]), "once more, short, then not answered")
-        ok = iter([Reply(429, text="token limit"), Reply(body={"answers": self.answers({1: ("deal", 0.7)}, 1)})])
-        got = news_lens.ask_decider(lambda url, **kw: next(ok), "k", ["a"], sleep=slept.append)
-        self.assertEqual((got["deal"], slept), ([("a", "")], [10, 10]))
+        def __call__(self):
+            return self.t
+
+        def sleep(self, s):
+            self.slept.append(s)
+            self.t += s
+
+    def refused_then(self, replies, clock):
+        """A post that answers from `replies` in turn (the last one for ever) and counts its calls."""
+        seen, queue = [], list(replies)
+
+        def post(url, **kwargs):
+            seen.append(kwargs["timeout"])
+            clock.t += 1.0                                   # a refusal takes a second
+            return queue.pop(0) if len(queue) > 1 else queue[0]
+        post.seen = seen
+        return post
+
+    def test_refused_several_times_it_is_asked_30_seconds_apart_and_then_answered(self):
+        clock = self.Clock()
+        good = Reply(body={"answers": self.answers({1: ("deal", 0.7)}, 1)})
+        post = self.refused_then([Reply(429, text="token limit"), Reply(503, text="busy"), Reply(429, text="again"), good], clock)
+        with io.StringIO() as out, contextlib.redirect_stdout(out):
+            got = news_lens.ask_decider(post, "k", ["a"], until=clock.t + 240, sleep=clock.sleep, clock=clock)
+            log = out.getvalue()
+        self.assertEqual(got["deal"], [("a", "")])
+        self.assertEqual((len(post.seen), clock.slept), (4, [30, 30, 30]))
+        self.assertIn("HTTP 429, try 1 of 4: 'token limit'", log)
+        self.assertIn("HTTP 503, try 2 of 4: 'busy'", log)
+        self.assertTrue(all(timeout[1] > 0 for timeout in post.seen))
+
+    def test_the_tries_are_capped_at_four_requests_a_night_a_call(self):
+        clock = self.Clock()
+        post = self.refused_then([Reply(429, text="token limit")], clock)
+        self.assertIsNone(news_lens.ask_decider(post, "k", ["a"], until=clock.t + 240, sleep=clock.sleep, clock=clock))
+        self.assertEqual((len(post.seen), clock.slept), (news_lens.DECIDER_TRIES, [30, 30, 30]), "no wait after the last try")
+        self.assertEqual(news_lens.DECIDER_TRIES, 4)
+
+    def test_refused_until_the_deadline_no_wait_is_begun_that_would_end_after_it(self):
+        clock = self.Clock()
+        post = self.refused_then([Reply(429, text="token limit")], clock)
+        start = clock.t
+        got = news_lens.ask_decider(post, "k", ["a"], until=start + 50, sleep=clock.sleep, clock=clock)
+        self.assertIsNone(got)
+        self.assertEqual(clock.slept, [30], "the second wait would end past the deadline less 10 s")
+        self.assertLessEqual(clock.t, start + 50, "and the whole of it ended inside the time given")
+        self.assertEqual(len(post.seen), 2)
+
+    def test_a_retry_after_that_fits_is_honoured_and_one_longer_than_the_time_left_ends_it(self):
+        clock = self.Clock()
+        slow = Reply(429, text="rate limit")
+        slow.headers = {"Retry-After": "75"}
+        good = Reply(body={"answers": self.answers({1: ("deal", 0.7)}, 1)})
+        post = self.refused_then([slow, good], clock)
+        got = news_lens.ask_decider(post, "k", ["a"], until=clock.t + 240, sleep=clock.sleep, clock=clock)
+        self.assertEqual((got["deal"], clock.slept), ([("a", "")], [75]), "longer than the 30 s: the server's word")
+        short = Reply(429, text="rate limit")
+        short.headers = {"Retry-After": "5"}
+        clock = self.Clock()
+        post = self.refused_then([short, good], clock)
+        news_lens.ask_decider(post, "k", ["a"], until=clock.t + 240, sleep=clock.sleep, clock=clock)
+        self.assertEqual(clock.slept, [30], "a shorter one does not shorten the spacing")
+        long_ = Reply(429, text="rate limit")
+        long_.headers = {"Retry-After": "600"}
+        clock = self.Clock()
+        post = self.refused_then([long_, good], clock)
+        self.assertIsNone(news_lens.ask_decider(post, "k", ["a"], until=clock.t + 240, sleep=clock.sleep, clock=clock))
+        self.assertEqual((clock.slept, len(post.seen)), ([], 1), "600 s does not fit in 240: not asked again, nothing waited")
+        odd = Reply(429, text="rate limit")
+        odd.headers = {"Retry-After": "Thu, 25 Dec 2026 21:05:00 GMT"}
+        clock = self.Clock()
+        post = self.refused_then([odd, good], clock)
+        self.assertIsNotNone(news_lens.ask_decider(post, "k", ["a"], until=clock.t + 240, sleep=clock.sleep, clock=clock))
+        self.assertEqual(clock.slept, [30], "an HTTP date is not read: the usual spacing")
+
+    def test_a_day_quota_spent_ends_it_at_once(self):
+        for text in ("Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day",
+                     "You have exhausted your daily quota"):
+            clock = self.Clock()
+            post = self.refused_then([Reply(429, text=text)], clock)
+            with io.StringIO() as out, contextlib.redirect_stdout(out):
+                self.assertIsNone(news_lens.ask_decider(post, "k", ["a"], until=clock.t + 240, sleep=clock.sleep, clock=clock))
+                log = out.getvalue()
+            self.assertEqual((len(post.seen), clock.slept), (1, []), "one request, no wait")
+            self.assertIn("quota for the day is spent", log)
+
+    def test_the_log_has_the_status_and_a_short_piece_of_the_body_and_never_the_key_or_a_header(self):
+        clock = self.Clock()
+        r = Reply(429, text="token limit " + "x" * 400 + " secret-key-123")
+        r.headers = {"Authorization": "Bearer secret-key-123", "Set-Cookie": "sid=abc"}
+        post = self.refused_then([r], clock)
+        with io.StringIO() as out, contextlib.redirect_stdout(out):
+            news_lens.ask_decider(post, "secret-key-123", ["a"], until=clock.t + 240, sleep=clock.sleep, clock=clock)
+            log = out.getvalue()
+        self.assertIn("HTTP 429, try 1 of 4: 'token limit xxx", log)
+        self.assertNotIn("secret-key-123", log)
+        self.assertNotIn("sid=abc", log)
+        self.assertTrue(all(len(line) < 300 for line in log.splitlines()))
+        key_inside = Reply(429, text="bad key secret-key-123 here")
+        clock = self.Clock()
+        with io.StringIO() as out, contextlib.redirect_stdout(out):
+            news_lens.ask_decider(self.refused_then([key_inside], clock), "secret-key-123", ["a"], until=clock.t + 240,
+                                  sleep=clock.sleep, clock=clock)
+            self.assertNotIn("secret-key-123", out.getvalue())
+
+    def test_any_other_error_still_ends_it_and_it_never_raises(self):
+        slept = []
         self.assertIsNone(news_lens.ask_decider(lambda url, **kw: Reply(404, text="gone"), "k", ["a"], sleep=slept.append))
-        self.assertEqual(slept, [10, 10], "a 404 is not asked again")
+        self.assertEqual(slept, [], "a 404 is not asked again")
+        self.assertIsNone(news_lens.ask_decider(lambda url, **kw: Reply(422, text="content safety"), "k", ["a"], sleep=slept.append))
         self.assertIsNone(news_lens.ask_decider(lambda url, **kw: 1 / 0, "k", ["a"]), "never raises")
         self.assertIsNone(news_lens.ask_decider(lambda url, **kw: Reply(body={"answers": {}}), "k", ["a"]), "no answers: no votes")
+        self.assertEqual(slept, [])
+        tired = lambda url, **kw: Reply(429, text="token limit")  # noqa: E731
         self.assertIsNone(news_lens.ask_decider(tired, "k", ["a"], until=time.monotonic() - 1), "no time left: not asked")
+
+    def test_the_vote_waits_for_a_decider_that_is_answered_late_inside_the_deadline(self):
+        """Through collect: refused, refused, answered: the decider votes (the 12-25 case, three judges and a late fourth)."""
+        clock = self.Clock()
+        world = World({"qwen": reply([1], [3]), "gptoss": reply([1], [3]), "decider": reply([1], [3]),
+                       "nemotron": reply([1], [3])})
+        real = world
+        refusals = [Reply(429, text="token limit"), Reply(429, text="token limit")]
+
+        def post(url, **kwargs):
+            if url == news_lens.DECISIONS and refusals:
+                return refusals.pop(0)
+            return real(url, **kwargs)
+        out = news_lens.collect(SHORT, "groq", "or", post, clock.sleep)
+        self.assertIn(DECIDER, out)
+        self.assertEqual(clock.slept[:2], [30, 30])
 
     def test_it_votes_but_never_writes_a_line_a_gold_pick_or_the_sum_up(self):
         # three votes on headline 1 and 3, the decider on both: the lines are Groq's and Nemotron's

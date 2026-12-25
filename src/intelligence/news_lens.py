@@ -67,7 +67,15 @@ LINE_ORDER = (MODELS[1], MODELS[0]) + FREE_MODELS
 DECIDER = "perplexity/pplx-decider-v1.3:free"
 DECISIONS = "https://openrouter.ai/api/v1/decisions"
 DECIDER_TOP = 3                          # PER_SIDE, which is defined below
-DECIDER_RETRIES, DECIDER_WAIT = 1, 10   # a 429 (its token limit, after several calls in a row) or 503: asked once more, 10 s on
+# A 429 or 503 (on 12-25 at 21:00 OpenRouter refused twice, 10 s apart, and the shadow's call minutes later was answered in
+# 2.2 s: SP_D_HANDOFF.md 130.18) is asked again inside the deadline NIGHT already waits for Nemotron 3.5 Super. At most
+# DECIDER_TRIES requests in all (the free account allows 20 a minute and 50 a day, shared by NIGHT, the shadow's two runs and
+# the probes; whether a refused call counts against the 50 is not verified), DECIDER_WAIT seconds apart: 30, so that a
+# per-minute window is likely to have moved on between two tries and the four tries span about 90 s of the 240. A Retry-After
+# longer than that is honoured. A wait that would leave less than DECIDER_MIN_LEFT seconds before the deadline is not begun.
+# A reply that says the day's quota is spent ends it at once (DECIDER_DAY_WORDS, lower case).
+DECIDER_TRIES, DECIDER_WAIT, DECIDER_MIN_LEFT = 4, 30, 10
+DECIDER_DAY_WORDS = ("per-day", "per day", "daily", "a day", "per_day", "day's")
 DECIDER_ABOUT = "Numbered headlines from Iranian news channels (Persian), from the last day."
 DECIDER_CRITERIA = {
     "strike": "The headline reports a step that makes a US or Israeli strike on Iran, or the war's return, MORE likely: military "
@@ -290,20 +298,51 @@ def decider_picks(answers, heads, top=None):
             "deal": [(h, "") for _, _, h in sorted(rows["deal"])[:top]], "gold": []}
 
 
-def ask_decider(post, key, heads, until=None, sleep=time.sleep, about=None):
-    """The decider's votes (decider_picks), or None. One call for all the headlines. A 429 or 503 (a token limit after
-    several calls in a row) is asked once more, DECIDER_WAIT seconds on and never past `until` (a time.monotonic() value);
-    then it has not answered. Never raises."""
+def _refusal(r, key):
+    """A refused call's reply as one short line for the log: its body, whitespace joined, 160 characters, the key never in
+    it. No header is ever logged."""
+    text = " ".join(str(getattr(r, "text", "") or "").split())
+    return text.replace(key, "***")[:160] if key and len(key) >= 8 else text[:160]
+
+
+def _retry_after(r):
+    """The Retry-After header in seconds, or None when it is absent or not a number (an HTTP date is not read)."""
+    try:
+        seconds = float((getattr(r, "headers", None) or {}).get("Retry-After"))
+    except (TypeError, ValueError):
+        return None
+    return seconds if seconds >= 0 else None
+
+
+def ask_decider(post, key, heads, until=None, sleep=time.sleep, about=None, clock=time.monotonic):
+    """The decider's votes (decider_picks), or None. One call for all the headlines. A 429 or 503 is asked again,
+    DECIDER_WAIT seconds on (the Retry-After header when it asks for longer), at most DECIDER_TRIES requests in all, and never
+    past `until` (a time.monotonic() value; a wait that would leave under DECIDER_MIN_LEFT seconds before it is not begun,
+    nor one that Retry-After makes longer than the time left). A reply that says the day's quota is spent ends it at once.
+    Each refusal is logged with its status, its try and a short piece of the reply's body. Any other error ends it as before.
+    Never raises."""
     body = decider_body(heads, about)
-    for attempt in range(1 + DECIDER_RETRIES):
+    until = clock() + FREE_DEADLINE if until is None else until
+    for attempt in range(1, DECIDER_TRIES + 1):
         try:
-            left = FREE_DEADLINE if until is None else until - time.monotonic()
+            left = until - clock()
             if left <= 0:
                 print(f"LENS NEWS: {DECIDER} had no time left")
                 return None
             r = post(DECISIONS, headers={"Authorization": f"Bearer {key}"}, json=body, timeout=(10, left))
-            if r.status_code in (429, 503) and attempt < DECIDER_RETRIES:
-                sleep(DECIDER_WAIT)
+            if r.status_code in (429, 503):
+                piece = _refusal(r, key)
+                print(f"LENS NEWS: {DECIDER} refused: HTTP {r.status_code}, try {attempt} of {DECIDER_TRIES}: {piece!r}")
+                if r.status_code == 429 and any(w in piece.lower() for w in DECIDER_DAY_WORDS):
+                    print(f"LENS NEWS: {DECIDER}'s quota for the day is spent; not asked again")
+                    return None
+                if attempt == DECIDER_TRIES:
+                    return None
+                wait = max(DECIDER_WAIT, _retry_after(r) or 0.0)
+                if clock() + wait + DECIDER_MIN_LEFT > until:
+                    print(f"LENS NEWS: {DECIDER}: a wait of {wait:.0f} s does not fit in the {until - clock():.0f} s left; not asked again")
+                    return None
+                sleep(wait)
                 continue
             r.raise_for_status()
             return decider_picks(r.json().get("answers"), heads)

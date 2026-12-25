@@ -180,12 +180,12 @@ class TheShadow(unittest.TestCase):
         self.assertEqual((line["pairs"]["vote"]["rule"], line["pairs"]["vote"]["models"]), ("vote", [QWEN, GPTOSS, DECIDER]),
                          "three answered: the vote stands")
 
-    def test_the_decider_that_is_tired_is_asked_once_more_10_seconds_on_and_is_recorded_as_not_answering(self):
+    def test_the_decider_that_is_tired_is_asked_four_times_30_seconds_apart_and_is_recorded_as_not_answering(self):
         tired = Answer(429, text='{"error": {"message": "token limit"}}')
         http = Http(decider=[tired])
         self.run_it(http)
-        self.assertEqual(http.slept, [10])
-        self.assertEqual(sum(c[2]["model"] == DECIDER for c in http.calls), 2)
+        self.assertEqual(http.slept, [30, 30, 30])
+        self.assertEqual(sum(c[2]["model"] == DECIDER for c in http.calls), 4, "news_lens.DECIDER_TRIES, inside the deadline")
         line, = self.lines()
         decider = line["judges"]["decider"]
         self.assertEqual((decider["answered"], decider["picks"]), (False, None))
