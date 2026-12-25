@@ -12888,3 +12888,35 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
   - The tick save of 12-22 (23:36) is missing, so that evening's dollar ticks are not in the 13:00 study.
 - **Seen, not examined:** Daric answered the phone with 403 on most reads from 12-21 17:45 to 12-22 21:38; it reads again
   since. Direction logged "20-day range held 100% of its last 40 outcomes". Both to SP-E.
+
+### 130.16 The check of 2026-12-25; NIGHT's false promise on a holiday; the decider tested
+
+- **Runs:** every scheduled run from 12-23 to 12-25 12:00 Tehran succeeded, 13 a day. NIGHT went out on 12-23 and 12-24
+  with its chart. Neon 110 MB.
+- **A wrong line in NIGHT (open, not fixed).** The bourse was closed on Tuesday 12-22 (government closure) and Wednesday
+  12-23 (public holiday); TSETMC shows no trades and the index stood still. NIGHT treats every Saturday to Wednesday
+  without a session as "not published yet" (`nightly.funds_view`, `today_missing`):
+  - 12-22 said "Tuesday's not read yet";
+  - 12-23 promised Wednesday's figures "in a short message tomorrow morning". The runs asked until 12:00 and gave up in
+    the log; the reader was told nothing.
+  - The week's own figures (3 sessions) are right.
+- **No Tether line on 12-23 and 12-24:** tgju's API answers HTTP 500 to the runner, the phone and this PC alike, so the
+  phone's copy of the same source is no fallback. The phone did read Nobitex's live Tether at 20:52 on both evenings.
+- **The phone takes every reading** (no gap over 25 minutes since 12-23 08:00), but 125 of 197 reached Neon 15 minutes or
+  more late, the worst 195. Production accepts a reading of the last 30 minutes only, so Daric is missing from 7 of 18
+  runs since 12-23 21:30.
+- **The judges.** Nemotron 3 Ultra has not voted on a real night: no answer in 240 s on 12-23, HTTP 404 from Nvidia on
+  12-24, and OpenRouter shows its uptime at 0. Nemotron 3.5 Super takes 195-233 s and missed production's 240 s on 12-23, so
+  that night had two judges; 12-24 had three, where the rule asks all three to agree. GLM-5.3: HTTP 429 on both nights.
+- **Al Jazeera and Axios, two nights:** no headline of theirs passed the vote. One Al Jazeera pick was on the wrong side
+  (Eisenkot on winning the war, as "deal"). Adding them also removed baseline headlines from the vote on both nights.
+- **pplx-decider v1.3, correcting 130.5 and 130.14:** it exists and is free. The model list leaves it out because it
+  answers on another endpoint (`/api/v1/decisions`), with a label and probabilities and no text.
+  - Test: `probe-lens` `bf279a1`, run 51762616916, `research/probe_decider.py`; 11 of the 12 shadow nights (12-22
+    refused, HTTP 429 token limit).
+  - Of 35 headlines that all, or all but one, of a night's answering judges picked, it chose the same side for 31, the
+    opposite for 2; 25 were in its own top three a side. 1 label in 610 changed in a second round. 1-10 s a night.
+  - Weak: it marks up to 19 headlines a side, and ranks tanker attacks near Iraq high. A voter only; it cannot write the
+    English line.
+- **Al Jazeera's download** had stopped on 12-24 00:54 (the proxy refused the connection) at 2022-07-23; R&D restarted it
+  and it now waits for the proxy (`0bba6b8`).
