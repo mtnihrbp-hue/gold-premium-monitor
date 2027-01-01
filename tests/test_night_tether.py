@@ -1,5 +1,7 @@
 """NIGHT's Tether line (SP_D_HANDOFF.md 130.6, the owner, 2026-12-16): tonight's Tether is tgju's latest tick of the
-evening, against tgju's own daily close of the reference day, and no line when either is missing. Until then it was tgju's
+evening, against tgju's own daily close of the reference day, and no line when either is missing. Since 2027-01-01 (130.21) that
+holds when NIGHT has no reading of ours to read against ("tgju's close of ..."); under "our reading of ..." the tick is set
+against the Tether last night's message read (tests/test_tether_change.py), passed here as `before`. Until then it was tgju's
 latest daily candle against itself: the candle of tonight is not out at 21:00, so yesterday's close was set against
 yesterday's close ("0.0%" every night, 2026-12-12 to 12-15). No network.
 
@@ -31,8 +33,12 @@ REFERENCE = {"day": "2026-12-14", "at": datetime(2026, 12, 14, 17, 30), "price":
 LIVE = 2_959_000.0
 
 
-def now_view(live=LIVE, reference=REFERENCE, candles=TGJU, today="2026-12-15"):
-    return lens.market_now(258_500_000.0, 3700.0, 2_905_000.0, candles, today, reference, live)
+BEFORE = 2_948_000.0          # last night's Tether: what the message of 12-14 read
+
+
+def now_view(live=LIVE, reference=REFERENCE, candles=TGJU, today="2026-12-15", before=BEFORE):
+    return lens.market_now(258_500_000.0, 3700.0, 2_905_000.0, candles, today, reference, live,
+                           tether_before={"price": before, "how": "the Tether last night's message read"} if before else None)
 
 
 class TheTetherLine(unittest.TestCase):
@@ -51,9 +57,16 @@ class TheTetherLine(unittest.TestCase):
 
     def test_no_close_for_the_reference_day_is_no_tether_not_an_older_close(self):
         no_day = dict(TGJU, **{"crypto-tether-irr": [c for c in TGJU["crypto-tether-irr"] if c["date"] != "2026-12-14"]})
-        m = now_view(candles=no_day)
+        m = now_view(candles=no_day, reference=None)                    # tgju's close is the basis only without our reading
         self.assertEqual((m["tether"], m["tether_pct"]), (None, None), "12-13's close is not the reference's")
-        self.assertIsNone(now_view(candles=dict(TGJU, **{"crypto-tether-irr": []}))["tether"])
+        self.assertIsNone(now_view(candles=dict(TGJU, **{"crypto-tether-irr": []}), reference=None)["tether"])
+
+    def test_under_our_reading_the_close_is_not_needed_and_last_nights_tether_is(self):
+        m = now_view(candles=dict(TGJU, **{"crypto-tether-irr": []}))
+        self.assertEqual(m["tether"], LIVE)
+        self.assertAlmostEqual(m["tether_pct"], (LIVE / BEFORE - 1) * 100)
+        m = now_view(before=None)
+        self.assertEqual((m["tether"], m["tether_pct"]), (None, None), "nothing kept: no line, not a change against a close")
 
     def test_the_record_is_judged_against_the_closes_before_today_only(self):
         history = TGJU["tether_history"] + [{"date": "2026-12-15", "close": 9_000_000.0}]   # today's own, if it ever came
@@ -75,7 +88,8 @@ class TheTetherLine(unittest.TestCase):
         for today, ref, live in nights:
             rows = [{"date": d, "close": c} for d, c in sorted(closes.items(), reverse=True) if d < today]
             candles = dict(TGJU, **{"crypto-tether-irr": rows, "tether_history": rows})
-            m = lens.market_now(258_500_000.0, 3700.0, 2_905_000.0, candles, today, dict(REFERENCE, day=ref), live)
+            m = lens.market_now(258_500_000.0, 3700.0, 2_905_000.0, candles, today, dict(REFERENCE, day=ref), live,
+                                tether_before={"price": closes[ref]})
             printed = rows[0]["close"]                       # the old line: the latest close, against the close of `ref`
             self.assertEqual(rows[0]["date"], ref, today)
             self.assertNotEqual(live, printed, today)
@@ -144,7 +158,8 @@ class TheLiveTick(unittest.TestCase):
     def test_the_view_says_no_tether_when_the_tick_cannot_be_read(self):
         seed_view = lens.build_view({}, 3700.0, 2_905_000.0, datetime(2026, 12, 15, 17, 31),
                                     fetch_candles=lambda: TGJU, fetch_odds=lambda now: [], news=lambda: (None, 0),
-                                    reference=REFERENCE, fetch_tether=lambda: LIVE)
+                                    reference=REFERENCE, fetch_tether=lambda: LIVE,
+                                    previous_tether={"day": "2026-12-14", "price": BEFORE, "src": "tgju"})
         self.assertEqual(seed_view["market"]["tether"], LIVE)
         real = tgju.requests.get
         try:
