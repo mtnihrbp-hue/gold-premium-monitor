@@ -13026,7 +13026,7 @@ in a temporary secret and the replies came back encrypted, since the repository 
 
 **Nothing is changed yet:** the corrections wait for the owner.
 
-### 130.21 NIGHT's corrections of 2027-01-01 (branch sp-e-night-fixes; the merge is not approved)
+### 130.21 NIGHT's corrections of 2027-01-01 (merged with v1.72safe, 130.22)
 
 Approved by the owner on 2027-01-01 after 130.20; the preview, the replays and what could not be verified are in the report
 to the main session, not in this file.
@@ -13053,3 +13053,20 @@ to the main session, not in this file.
   kind, says nothing of the day (`get_session_evidence`). **The phone must be updated** (`iran_node/node.py`); production reads
   both kinds, in either order. A closure like 12-23's, a day absent from every list, now reads "not read yet" that night and
   promises nothing; only a row of 0 from two funds is a closed day.
+
+### 130.22 The corrections merged; the polish that follows (owner, 2027-01-01)
+
+- **The owner,** after the preview: "if you can decide these all, based on the knowledge and experience and my taste before, go
+  ahead ... go ahead and implement and merge safe".
+- **v1.72safe → `e3af31f`** (main before), pushed first. Merged Engineering's `ceb8ed1` to `8a12750` (130.21), reviewed line by
+  line. `tests/test_pre_sp_c4.py` makes a real web call: it failed once on a dropped connection and passed when run again.
+- **Odds when read again on 2027-01-01 at 23:02:** no US air or missile strike on Iranian soil by January 3, 46 in 100; by January
+  15, 28 (about 13:25: 83 and 46).
+- **The headlines' new scope** is measured on one sample a judge over 7 nights: 16 lines kept before, 14 now, 10 the same. Lebanon
+  and the repeated story are gone; on 12-28 a Witkoff meeting lost its third vote and "not currently at war" gained one.
+- **Next, asked by the owner the same evening:** up to five headlines a side; "In short" in a more human tone; a 3-day block that
+  tells the reader something ("its not conclusive, doesnt give a clue to the reader").
+- **R&D on the 3-day block** (rd-orderflow `b60218b`, `7e7ef80`, RD_PREDICTION 9.1; marks registered before the run): the range
+  between the floor and the high held 83.3% since 2018, 81.6% on 2024-2026 and 39 of our 49 nights. A range scaled to recent
+  speed failed out of sample. The dollar's last three days and world gold's unfollowed move both failed: nothing known at 21:00
+  was found to move the chance of a higher close.

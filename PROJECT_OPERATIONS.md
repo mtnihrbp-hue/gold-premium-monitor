@@ -619,7 +619,8 @@ reads       Daric; WallGold and Goldika as a stand-by (SP_D_HANDOFF.md 105.2); T
             funds (each hour's first quarter, source tsetmc); from 2026-10-18 TSETMC's live flow of the same
             funds, 12:00-18:15 Saturday-Wednesday, about 520 rows a trading day (source tsetmc_live, research
             only; SP_D_HANDOFF.md 48.2); from 18:30 Saturday-Wednesday, once a day, whether the bourse traded
-            (three funds' trade counts, source tsetmc_session; SP_D_HANDOFF.md 130.17)
+            (three funds' trade counts, source tsetmc_session; SP_D_HANDOFF.md 130.17); a day absent from
+            TSETMC's lists is a row MISSING, asked again each hour (130.21)
 sending     one connection a run, timeout (20, 45) s, up to 3 attempts a row, 240 s a run; a row Neon already holds
             (uq_iran_node_readings_identity) counts as delivered ("already there" in the log)
 ticks       from 2026-12-11, its own cron line every 10 minutes (node.py --ticks, SP_D_HANDOFF.md 121): from
