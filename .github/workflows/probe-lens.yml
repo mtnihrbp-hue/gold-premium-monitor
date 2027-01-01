@@ -14,14 +14,17 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Kimi K3.1 Pro on NVIDIA, with Qwen4 as the control
-        timeout-minutes: 14
+      - name: Two models review a week of saved messages
+        timeout-minutes: 16
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-        run: python research/probe_nvidia3.py
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          TMP_REVIEW_TEXT: ${{ secrets.TMP_REVIEW_TEXT }}
+          TMP_REVIEW_KEY: ${{ secrets.TMP_REVIEW_KEY }}
+        run: python research/probe_review.py nvidia/nemotron-3.5-super-vl:free
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: probe-lens-models
-          path: probe_nvidia.json
-          retention-days: 2
+          name: probe-review
+          path: review.enc
+          retention-days: 1
