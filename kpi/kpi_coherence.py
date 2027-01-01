@@ -3516,7 +3516,7 @@ class KPICoherence(unittest.TestCase):
         production = inspect.getsource(news_lens.read)
         self.assertIn("collect(heads, key, free_key, post, sleep)", production)
         self.assertIn("settle(heads, judged, key, post)", production)
-        self.assertIn("vote(heads, judged)", inspect.getsource(news_lens._voted))
+        self.assertIn("vote(heads, judged, merged)", inspect.getsource(news_lens._voted))
 
         heads = [f"story {n} without digits" for n in "abcdefg"]
         replies = {"qwen/qwen3.8-27b": ([1, 2, 4], [3], [5]), "openai/gpt-oss-120b": ([1, 2], [3], [5, 6]),
@@ -3625,6 +3625,24 @@ class KPICoherence(unittest.TestCase):
         self.assertIn('previous_tether=kept.get("tether")', main_src)
         self.assertIn('previous_tether=(state.get("lens") or {}).get("tether")', main_src)
         self.assertEqual(main_src.count('state["lens"]["tether"] = view["tether_state"]'), 1, "only the night's own run keeps it")
+
+
+    def test_110_the_four_judges_share_one_scope_and_the_shadow_says_which_prompt_it_ran(self):
+        """130.21: Syria-Israel talks stood under "Toward a deal" (12-30) and a strike in Lebanon under strike (12-27). Groq's
+        two and Nemotron read SYSTEM, the decider reads its criteria: both are built from the same three sentences, the shadow's
+        extended prompt is SYSTEM with one phrase replaced, and every recorded night says which prompt judged it."""
+        sys.path.insert(0, str(REPO / "research"))
+        import llm_shadow
+        from intelligence import news_lens
+        for scope in (news_lens.SCOPE_STRIKE, news_lens.SCOPE_DEAL, news_lens.SCOPE_NEITHER):
+            self.assertIn(scope, news_lens.SYSTEM + json.dumps(news_lens.DECIDER_CRITERIA))
+            self.assertIn(scope, llm_shadow.EXTENDED_SYSTEM)
+        self.assertIn(news_lens.SCOPE_STRIKE, news_lens.DECIDER_CRITERIA["strike"])
+        self.assertIn(news_lens.SCOPE_DEAL, news_lens.DECIDER_CRITERIA["deal"])
+        self.assertIn(news_lens.SCOPE_NEITHER, news_lens.DECIDER_CRITERIA["neither"])
+        self.assertIn('"prompt_version": news_lens.PROMPT_VERSION', _read(REPO / "research" / "llm_shadow.py"))
+        out = news_lens.settle(["a headline of one kind", "another of a second"], {}, None)
+        self.assertIsNone(out, "nobody answered: nothing, and no version to state")
 
 
 if __name__ == "__main__":

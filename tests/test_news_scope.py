@@ -1,0 +1,187 @@
+"""The lens's headlines (intelligence/news_lens.py; SP_D_HANDOFF.md 130.21): only a US or Israeli strike on Iran, or a deal
+between the US or Israel and Iran, for all four judges; one story prints once; "In short" says only what the printed lines say
+and calls no line a strong move. The real cases: 12-30 (Syria-Israel talks under "Toward a deal"), 12-27 (a strike in Lebanon
+under strike, the same Ulianov statement twice). No network.
+
+    python tests/test_news_scope.py
+"""
+
+import json
+import os
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "src"))
+sys.path.insert(0, os.path.join(HERE, "..", "research"))
+from intelligence import news_lens  # noqa: E402
+
+# 12-27's two reports of one statement (the shadow ledger's headlines): Ulianov on the nuclear talks' deadlock
+ULIANOV_1 = "اولیانوف: مذاکرات ایران و آمریکا درباره برنامه هسته‌ای به بن‌بست رسیده است"
+ULIANOV_2 = "مقام روس:‌ مذاکرات هسته ای ایران و آمریکا به بن‌بست رسیده است"
+# 12-26's three reports of one warning by a militia about the US embassy in Baghdad
+KATAIB_1 = "کتائب حزب‌الله عراق: ساکنان اطراف سفارت آمریکا در بغداد باید از ساعت ۱۸، دست‌کم ۲۵۰ متر از سفارت فاصله بگیرند!"
+KATAIB_2 = "کتائب حزب‌الله عراق: ساکنان مناطق اطراف سفارت آمریکا در بغداد باید از ساعت ۱۸، دست‌کم ۲۵۰ متر از سفارت فاصله بگیرند تمام"
+# different events of the same days, which must stay two
+TRUMP_VETO = "ترامپ تهدید کرد هر بودجه دفاعی که جنگ با ایران را محدود کند وتو می‌کند"
+TRUMP_CHINA = "ترامپ: رئیس‌جمهور چین خواهان پایان جنگ با ایران است"
+QATAR_OMAN = "قطر و عمان مذاکرات تازه‌ای برای کاهش تنش‌های منطقه‌ای آغاز کرده‌اند"
+ISRAEL_ALERT = "ارتش اسرائیل درباره حمله احتمالی به ایران به دستور ترامپ در حالت آماده‌باش است"
+
+
+class TheScope(unittest.TestCase):
+    def test_all_four_judges_get_the_same_scope(self):
+        for text in (news_lens.SYSTEM, *news_lens.DECIDER_CRITERIA.values()):
+            self.assertNotIn("@", text, "no placeholder left in a prompt")
+        for scope in (news_lens.SCOPE_STRIKE, news_lens.SCOPE_DEAL):
+            self.assertIn(scope, news_lens.SYSTEM)
+        self.assertIn(news_lens.SCOPE_STRIKE, news_lens.DECIDER_CRITERIA["strike"])
+        self.assertIn(news_lens.SCOPE_DEAL, news_lens.DECIDER_CRITERIA["deal"])
+        self.assertIn(news_lens.SCOPE_NEITHER, news_lens.SYSTEM)
+        self.assertIn(news_lens.SCOPE_NEITHER, news_lens.DECIDER_CRITERIA["neither"])
+        self.assertIn("Syria", news_lens.SCOPE_NEITHER)
+        self.assertIn("Lebanon", news_lens.SCOPE_NEITHER)
+
+    def test_the_sum_up_is_asked_for_only_what_the_lines_say(self):
+        for prompt in (news_lens.SYSTEM, news_lens.SUM_UP):
+            self.assertIn("no line called a strong" if prompt is news_lens.SUM_UP else "no headline called a strong", prompt)
+        self.assertNotIn("how strongly", news_lens.SUM_UP)
+        self.assertNotIn("how strongly", news_lens.SYSTEM)
+
+    def test_the_decider_body_carries_the_scope(self):
+        body = news_lens.decider_body(["a", "b"])
+        self.assertIn(news_lens.SCOPE_NEITHER, json.dumps(body))
+
+    def test_the_prompt_version_is_two_and_the_old_lines_have_none(self):
+        self.assertEqual(news_lens.PROMPT_VERSION, 2)
+        self.assertEqual({}.get("prompt_version", 1), 1, "a recorded line without the key is version 1")
+
+
+class TheSameStory(unittest.TestCase):
+    def test_the_same_statement_in_two_channels_is_one_story(self):
+        self.assertTrue(news_lens.same_story(ULIANOV_1, ULIANOV_2))
+        self.assertTrue(news_lens.same_story(KATAIB_1, KATAIB_2))
+
+    def test_two_different_events_stay_two(self):
+        for a, b in ((TRUMP_VETO, TRUMP_CHINA), (TRUMP_CHINA, ISRAEL_ALERT), (QATAR_OMAN, ISRAEL_ALERT), (ULIANOV_1, QATAR_OMAN),
+                     (TRUMP_VETO, ISRAEL_ALERT), (KATAIB_1, ULIANOV_1)):
+            self.assertFalse(news_lens.same_story(a, b), (a, b))
+
+    def test_a_headline_is_its_own_story_and_two_empty_ones_are_not_one(self):
+        self.assertTrue(news_lens.same_story(ULIANOV_1, ULIANOV_1))
+        self.assertFalse(news_lens.same_story("", ""))
+
+
+def judged_for(heads, picks):
+    """{model: {"strike": [(headline, line)], "deal": [...], "gold": []}} from picks {model: {side: [index]}} (1-based)."""
+    out = {}
+    for model, sides in picks.items():
+        out[model] = {side: [(heads[i - 1], f"line {i}") for i in ids] for side, ids in sides.items()}
+        out[model].setdefault("gold", [])
+        out[model].setdefault("strike", [])
+        out[model].setdefault("deal", [])
+    return out
+
+
+class TheOnceRule(unittest.TestCase):
+    HEADS = [ULIANOV_1, TRUMP_VETO, ULIANOV_2, QATAR_OMAN, ISRAEL_ALERT, TRUMP_CHINA]
+    MODELS = (news_lens.MODELS[0], news_lens.MODELS[1], news_lens.FREE_MODELS[0], news_lens.DECIDER)
+
+    def test_the_twin_is_left_out_the_better_voted_prints_and_the_next_fills_the_slot(self):
+        q, g, n, d = self.MODELS
+        judged = judged_for(self.HEADS, {q: {"strike": [1, 3, 2, 5]}, g: {"strike": [3, 1, 2, 5]}, n: {"strike": [3, 2, 5]},
+                                         d: {"strike": [1, 2]}})
+        merged = []
+        out, votes = news_lens.vote(self.HEADS, judged, merged)
+        printed = [h for h, _ in out["strike"]]
+        self.assertEqual(printed, [TRUMP_VETO, ULIANOV_1, ISRAEL_ALERT], "four votes, then the three-vote story once, then the next")
+        self.assertEqual(merged, [[ULIANOV_1, ULIANOV_2]])
+        self.assertEqual(len(votes[("strike", ULIANOV_2)]), 3, "the record keeps every vote, merged or not")
+
+    def test_the_higher_voted_twin_is_the_one_printed(self):
+        q, g, n, d = self.MODELS
+        judged = judged_for(self.HEADS, {q: {"strike": [3]}, g: {"strike": [3]}, n: {"strike": [3, 1]}, d: {"strike": [3, 1]}})
+        out, _ = news_lens.vote(self.HEADS, judged, [])
+        self.assertEqual([h for h, _ in out["strike"]], [ULIANOV_2], "four votes against two")
+
+    def test_a_pair_on_two_sides_is_one_story_too(self):
+        q, g, n, d = self.MODELS
+        judged = judged_for(self.HEADS, {q: {"strike": [1], "deal": [3]}, g: {"strike": [1], "deal": [3]}, n: {"strike": [1]},
+                                         d: {"strike": [1], "deal": [3]}})
+        out, _ = news_lens.vote(self.HEADS, judged, [])
+        self.assertEqual((len(out["strike"]), len(out["deal"])), (1, 0), "the three-vote strike stands; its twin on the deal side has two")
+
+    def test_the_vote_threshold_is_unchanged(self):
+        q, g, n, d = self.MODELS
+        judged = judged_for(self.HEADS, {q: {"strike": [2]}, g: {"strike": [2]}})
+        self.assertEqual(news_lens.vote(self.HEADS, judged, [])[0], {"strike": [], "deal": []}, "two of two is not three")
+        self.assertEqual(news_lens.VOTE_MIN, 3)
+
+    def test_the_two_judge_rule_prints_a_story_once_too(self):
+        heads = self.HEADS
+        a = {"strike": [(heads[0], "line 1"), (heads[2], "line 3"), (heads[1], "line 2")], "deal": [], "gold": []}
+        out = news_lens.agree(a, a)
+        self.assertEqual([h for h, _ in out["strike"]], [heads[0], heads[1]])
+
+    def test_a_settled_night_says_how_it_was_judged_and_what_it_merged(self):
+        q, g, n, d = self.MODELS
+        judged = judged_for(self.HEADS, {q: {"strike": [1, 3]}, g: {"strike": [1, 3]}, n: {"strike": [1, 3]}, d: {"strike": [1]}})
+        out = news_lens.settle(self.HEADS, judged, None, lambda *a, **k: None)
+        self.assertEqual(out["prompt_version"], 2)
+        self.assertEqual(out["merged"], [[ULIANOV_1, ULIANOV_2]])
+        self.assertEqual(out["rule"], "vote")
+
+
+class TheSumUp(unittest.TestCase):
+    LINES = ["Russia says Iran-US nuclear talks at deadlock", "Trump threatens to veto the defense budget"]
+
+    def read(self, text):
+        return news_lens._read(text, ["x"], self.LINES)
+
+    def test_what_the_lines_say_passes(self):
+        self.assertIsNotNone(self.read("Both lines point toward a strike: talks at a deadlock and a veto threat from Trump."))
+
+    def test_a_line_called_a_strong_move_is_dropped(self):
+        for text in ("One line is a strong sign toward a strike, and the other adds to it.",
+                     "A significant move toward a strike, with a veto threat from Trump.",
+                     "Mixed, with a major step toward a deal in one of the lines."):
+            self.assertIsNone(self.read(text), text)
+
+    def test_a_name_the_printed_lines_do_not_carry_is_dropped(self):
+        self.assertIsNone(self.read("Both lines point toward a strike: Lavrov sees a deadlock and Trump threatens a veto."))
+        self.assertIsNone(self.read("Toward a strike, with Syria and Israel in talks and a veto threat."))
+
+    def test_iran_and_the_scope_words_need_no_line(self):
+        self.assertIsNotNone(self.read("Toward a strike on Iran: the US side sees a deadlock and threatens a veto."))
+
+    def test_a_sentence_first_word_is_not_a_name(self):
+        self.assertIsNotNone(self.read("Mixed tonight. Talks at a deadlock beside a veto threat from Trump."))
+
+    def test_the_read_of_a_single_judge_is_held_to_its_own_lines(self):
+        reply = {"strike": [{"id": 1, "en": "Russia says Iran-US nuclear talks at deadlock"}],
+                 "read": "One line toward a strike: Lavrov says talks are at a deadlock."}
+        self.assertIsNone(news_lens.validate(reply, [ULIANOV_1])["read"])
+        reply["read"] = "One line toward a strike: Russia says talks are at a deadlock."
+        self.assertIsNotNone(news_lens.validate(reply, [ULIANOV_1])["read"])
+
+
+class TheShadowKeepsBothKinds(unittest.TestCase):
+    def test_a_recorded_night_of_either_version_is_read_and_tells_its_version(self):
+        import llm_shadow
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "llm_shadow.jsonl")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(json.dumps({"date": "2026-12-30", "judges": {}}) + "\n")               # version 1: no key
+                f.write(json.dumps({"date": "2026-12-31", "prompt_version": 2, "judges": {}}) + "\n")
+            self.assertTrue(llm_shadow._recorded(path, "2026-12-30"))
+            self.assertTrue(llm_shadow._recorded(path, "2026-12-31"))
+            with open(path, encoding="utf-8") as f:
+                rows = [json.loads(line) for line in f]
+            self.assertEqual([r.get("prompt_version", 1) for r in rows], [1, 2])
+        with open(llm_shadow.__file__, encoding="utf-8") as f:
+            self.assertIn('"prompt_version": news_lens.PROMPT_VERSION', f.read())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

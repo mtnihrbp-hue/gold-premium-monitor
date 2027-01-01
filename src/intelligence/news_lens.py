@@ -77,28 +77,37 @@ DECIDER_TOP = 3                          # PER_SIDE, which is defined below
 DECIDER_TRIES, DECIDER_WAIT, DECIDER_MIN_LEFT = 4, 30, 10
 DECIDER_DAY_WORDS = ("per-day", "per day", "daily", "a day", "per_day", "day's")
 DECIDER_ABOUT = "Numbered headlines from Iranian news channels (Persian), from the last day."
+# The scope (the owner, 2026-12-31 and 2027-01-01; SP_D_HANDOFF.md 130.20-21): only a US or Israeli strike on Iran, or a deal
+# between the US or Israel and Iran. On 12-30 "Aizenkot: Ready to talk to Syria" and "Damascus and Tel Aviv ready to resume
+# talks" stood under "Toward a deal" and on 12-27 a strike in Lebanon stood under strike. One text for all four judges:
+# SYSTEM (Groq's two and Nemotron) and the decider's criteria are built from these three.
+SCOPE_STRIKE = "a US or Israeli strike on Iran, or the war with Iran resuming"
+SCOPE_DEAL = "talks, a deal or de-escalation between the US or Israel and Iran"
+SCOPE_NEITHER = ("Another country's war or talks (Lebanon, Syria, Gaza, Iraq, Yemen, Ukraine and the rest) is neither, whoever it "
+                 "involves, unless the headline itself is about a strike on Iran or a deal with Iran.")
+PROMPT_VERSION = 2       # 1: the prompts of 2026-12-25 and before; 2: the scope above and the sum-up's limits (2027-01-01)
 DECIDER_CRITERIA = {
-    "strike": "The headline reports a step that makes a US or Israeli strike on Iran, or the war's return, MORE likely: military "
+    "strike": f"The headline reports a step that makes {SCOPE_STRIKE} MORE likely: military "
               "moves and deployments, threats and ultimatums, talks failing or broken off, attacks, sanctions snapping back.",
-    "deal": "The headline reports a step that makes talks, a deal or de-escalation more likely, or a strike LESS likely: talks "
+    "deal": f"The headline reports a step that makes {SCOPE_DEAL} more likely, or a strike on Iran LESS likely: talks "
             "under way, mediation, offers, a ceasefire kept, a vote, court, public opposition or ally that limits a war.",
-    "neither": "Commentary with no step either way, prices and markets alone, domestic news, or unsure."}
+    "neither": f"Commentary with no step either way, prices and markets alone, domestic news, or unsure. {SCOPE_NEITHER}"}
 VOTERS = LINE_ORDER + (DECIDER,)
 PER_SIDE = 3
 GOLD_PICKS = 2           # headlines about gold itself (the owner, 2026-11-04; SP_D_HANDOFF.md section 100)
 # The translation rules as tested on 9 Aban, three rounds against the first prompt on one headline list
 # (SP_D_HANDOFF.md section 87): the first dropped "Axios" in 3 of 3 and a threat's "if" in 2 of 3.
 SYSTEM = """You read numbered headlines from Iranian news channels (Persian), from the last day. You never see
-prices. Pick the headlines that point toward a US or Israeli strike on Iran, or the war resuming ("strike"),
-and those that point toward a deal, talks or a de-escalation ("deal"): at most 3 a side, the most significant,
+prices. Pick the headlines that point toward @STRIKE@ ("strike"),
+and those that point toward @DEAL@ ("deal"): at most 3 a side, the most significant,
 none on both sides; a side may be empty.
 Each side, exactly:
-- "strike": a step that makes a US or Israeli strike on Iran, or the war's return, MORE likely: military moves and
+- "strike": a step that makes @STRIKE@ MORE likely: military moves and
   deployments, threats and ultimatums, talks failing or broken off, attacks, sanctions snapping back.
-- "deal": a step that makes talks, a deal or de-escalation more likely, or a strike LESS likely: talks under way,
+- "deal": a step that makes @DEAL@ more likely, or a strike on Iran LESS likely: talks under way,
   mediation, offers, a ceasefire kept, and limits on a war: a vote, a court, public opposition, an election that
   weakens a hawk, an ally refusing to join.
-- Neither: commentary with no step either way, prices and markets alone, domestic news.
+- Neither: commentary with no step either way, prices and markets alone, domestic news. @NEITHER@
 A headline that carries both steps goes to the side of its main step. When unsure, leave it out.
 Translate each pick as a news editor would, into one plain English line of at most 90 characters:
 - the meaning, not word for word: an idiom becomes the English term ("پل هوایی" is an airlift, "مذاکرات فشرده"
@@ -109,12 +118,14 @@ Translate each pick as a news editor would, into one plain English line of at mo
 - nothing that is not in the headline: no number, name or claim of your own.
 Pick also, in "gold", at most 2 headlines about gold itself, in Iran (18K, the coin, the gold funds) or in the world, that
 report a move or a fact, never a forecast; none of them on another side. Translated by the same rules; may be empty.
-Then sum up the strike and deal picks in "read": one or two plain English sentences, at most 220 characters, on where tonight's picked
-headlines point together (toward a strike, toward a deal, or mixed) and how strongly. Only from the picks: no
-number, name or claim that is not in them, no advice, nothing about prices or markets. Empty when nothing was picked.
+Then sum up the strike and deal picks in "read": one or two plain English sentences, at most 220 characters, on which way tonight's picked
+headlines point (toward a strike, toward a deal, or mixed). Only what the picks say: no
+number, name or claim that is not in them, no advice, nothing about prices or markets, and no headline called a strong,
+major or significant move. Empty when nothing was picked.
 Answer with JSON only: {"strike": [{"id": <number>, "en": "<line>", "why": "<at most 12 words>"}],
 "deal": [{"id": <number>, "en": "<line>", "why": "<at most 12 words>"}], "gold": [{"id": <number>, "en": "<line>"}],
 "read": "<sentences>"}"""
+SYSTEM = SYSTEM.replace("@STRIKE@", SCOPE_STRIKE).replace("@DEAL@", SCOPE_DEAL).replace("@NEITHER@", SCOPE_NEITHER)
 # The sides' definitions as tested on 13 Aban (SP_D_HANDOFF.md section 98), three rounds each on 70 headlines: without
 # them the model put opinion pieces against a war toward a strike in 5 of 6 rounds; with them it left them out, and
 # picked the same four in all three rounds. "why" is asked for the pick's discipline and is not shown.
@@ -186,24 +197,46 @@ def validate(reply, heads):
             used.add(k)
             kept.append((heads[k - 1], html.escape(en, quote=False)))
         out[side] = kept
-    out["read"] = _read(reply.get("read"), [h for side in ("strike", "deal") for h, _ in out[side]])
+    out["read"] = _read(reply.get("read"), [h for side in ("strike", "deal") for h, _ in out[side]],
+                        [en for side in ("strike", "deal") for _, en in out[side]])
     return out
 
 
-def _read(text, picked):
-    """The model's sum-up of its picks, or None: none picked, too long, a number the picks do not carry, advice."""
+STRONG = re.compile(r"\b(strong|strongly|stronger|strongest|significant|significantly|major|sharp|sharply|dramatic|dramatically|"
+                    r"decisive|decisively|massive|huge|serious|seriously)\b", re.I)
+NAME = re.compile(r"\b[A-Z][A-Za-z\-]*")
+SCOPE_NAMES = {"iran", "iranian", "us", "american", "israel", "israeli"}      # what the sum-up's own scope names
+
+
+def _names(text, skip_first=False):
+    """The capitalised words of `text` (lower case, without a possessive), the first word of each sentence apart when
+    `skip_first`: a sentence's first word is capitalised whatever it is."""
+    out = set()
+    for sentence in re.split(r"(?<=[.!?])\s+", " ".join(str(text or "").split())):
+        for i, m in enumerate(NAME.finditer(sentence)):
+            if not (skip_first and m.start() == 0):
+                out.add(m.group(0).lower().rstrip("-"))
+    return out
+
+
+def _read(text, picked, lines=None):
+    """The model's sum-up of its picks, or None: none picked, too long, a number the picks do not carry, advice, a line called a
+    strong or major move, and (when the printed `lines` are given) a name the printed lines do not carry: "In short" says
+    only what the printed headlines say (SP_D_HANDOFF.md 130.21)."""
     text = " ".join(str(text or "").split())
-    if not picked or not 20 <= len(text) <= READ_LIMIT or ADVICE.search(text):
+    if not picked or not 20 <= len(text) <= READ_LIMIT or ADVICE.search(text) or STRONG.search(text):
         return None
     if not _numbers(text) <= set().union(*(_numbers(h) for h in picked)):
+        return None
+    if lines is not None and not _names(text, skip_first=True) <= (_names(" ".join(lines)) | {w.lower() for l in lines for w in re.findall(r"[A-Za-z]+", l)} | SCOPE_NAMES):
         return None
     return html.escape(text, quote=False)
 
 
-SUM_UP = """You read a few English news lines about Iran, sorted toward a strike or toward a deal. Sum them up in "read": one or
-two plain sentences, at most 220 characters, on where they point together (toward a strike, toward a deal, or mixed)
-and how strongly. Only from these lines: no number, name or claim that is not in them, no advice, nothing about prices
-or markets. Answer with JSON only: {"read": "<sentences>"}"""
+SUM_UP = """You read a few English news lines, sorted toward a US or Israeli strike on Iran or toward a deal with Iran. Sum them up in
+"read": one or two plain sentences, at most 220 characters, on which way they point (toward a strike, toward a deal, or
+mixed). Say only what the lines say: no number, name or claim that is not in them, no advice, nothing about prices or
+markets, and no line called a strong, major or significant move. Answer with JSON only: {"read": "<sentences>"}"""
 
 
 def _ask(post, key, model, system, content, max_tokens=2500):
@@ -231,7 +264,7 @@ def agree(qwen, gptoss):
     both took first, then Qwen's, in Qwen's line, which picked better. Where they disagree it is left out."""
     side_of = lambda got: {h: (side, en) for side in ("strike", "deal") for h, en in got[side]}
     a, b = side_of(qwen), side_of(gptoss)
-    out = {side: [(h, en) for h, en in gptoss[side] if a.get(h, (None,))[0] == side][:PER_SIDE] for side in ("strike", "deal")}
+    out = _once({side: [(h, en) for h, en in gptoss[side] if a.get(h, (None,))[0] == side] for side in ("strike", "deal")})
     both = {h for h, _ in gptoss["gold"]}
     gold = [(h, en) for h, en in qwen["gold"] if h in both] + [(h, en) for h, en in qwen["gold"] if h not in both]
     out["gold"] = gold[:GOLD_PICKS]
@@ -414,7 +447,44 @@ def collect(heads, key, free_key=None, post=None, sleep=time.sleep, deadline=Non
     return judged
 
 
-def vote(heads, judged):
+# One story prints once (130.21: the same Ulianov statement stood twice on 12-27, in two channels' words). Two headlines are
+# one story when at least SAME_SHARED of their words (three letters or more, numbers apart, Arabic letter forms unified) are
+# common and the common words are at least SAME_SHARE of all the words of the two. On the 19 stored nights of the shadow
+# that merges the three pairs of the same event (0.58, 0.44 and 0.44) and nothing else among the headlines any judge picked;
+# two more pairs of one story (0.33, 0.32) are below it, because a lower bar would merge two different events.
+SAME_SHARE, SAME_SHARED = 0.4, 3
+UNIFY = str.maketrans({"ي": "ی", "ك": "ک", "ة": "ه", "ؤ": "و", "أ": "ا", "إ": "ا"})
+
+
+def _words(text):
+    return {w for w in re.sub(r"[^\w\s]", " ", (text or "").translate(UNIFY).translate(DIGITS)).split() if len(w) >= 3 and not w.isdigit()}
+
+
+def same_story(a, b):
+    """Whether two headlines are one story: at least SAME_SHARED words in common, and SAME_SHARE of their words together."""
+    wa, wb = _words(a), _words(b)
+    common = wa & wb
+    return len(common) >= SAME_SHARED and len(common) / len(wa | wb) >= SAME_SHARE
+
+
+def _once(sides, merged=None):
+    """The picks of a rule without votes (two judges agreeing, one alone) with one story printed once, the first kept, and at
+    most PER_SIDE a side."""
+    chosen, out = [], {}
+    for side in ("strike", "deal"):
+        out[side] = []
+        for h, en in sides[side]:
+            twin = next((c for c in chosen if same_story(h, c)), None)
+            if twin is not None:
+                if merged is not None:
+                    merged.append([twin, h])
+            elif len(out[side]) < PER_SIDE:
+                chosen.append(h)
+                out[side].append((h, en))
+    return out
+
+
+def vote(heads, judged, merged=None):
     """The picks that stand when at least VOTE_MIN judges put a headline on the same side, as
     ({"strike": [(headline, english)], "deal": [...]}, votes), votes being {(side, headline): the models that picked it}
     for every headline picked, kept or not. Kept picks go by votes, then the listing's order, PER_SIDE a side; the
@@ -429,10 +499,21 @@ def vote(heads, judged):
     for i, h in enumerate(heads):
         place.setdefault(h, i)
     out = {}
+    candidates = {side: sorted(((h, who) for (s, h), who in votes.items() if s == side and len(who) >= VOTE_MIN),
+                               key=lambda item: (-len(item[1]), place.get(item[0], len(heads)))) for side in ("strike", "deal")}
+    chosen = []                                       # (headline, side) printed so far: one story prints once, on either side
     for side in ("strike", "deal"):
-        stands = [(h, who) for (s, h), who in votes.items() if s == side and len(who) >= VOTE_MIN]
-        stands.sort(key=lambda item: (-len(item[1]), place.get(item[0], len(heads))))
-        out[side] = [(h, who[0][1]) for h, who in stands[:PER_SIDE]]
+        out[side] = []
+        for h, who in candidates[side]:
+            if len(out[side]) == PER_SIDE:
+                break
+            twin = next((c for c, _ in chosen if same_story(h, c)), None)
+            if twin is not None:                      # the better-voted, or the earlier in the listing, was printed first
+                if merged is not None:
+                    merged.append([twin, h])
+                continue
+            chosen.append((h, side))
+            out[side].append((h, who[0][1]))
     return out, {k: [m for m, _ in who] for k, who in votes.items()}
 
 
@@ -455,24 +536,28 @@ def _groq_rule(judged, key, post):
         out = agree(groq[MODELS[0]], groq[MODELS[1]])
         lines = [en for side in ("strike", "deal") for _, en in out[side]]
         summed = _ask(post, key, MODELS[1], SUM_UP, "\n".join(f"- {en}" for en in lines), 600) if lines else None
-        out["read"] = _read((summed or {}).get("read"), [h for side in ("strike", "deal") for h, _ in out[side]])
+        out["read"] = _read((summed or {}).get("read"), [h for side in ("strike", "deal") for h, _ in out[side]], lines)
         out["models"], out["rule"] = list(MODELS), "agree"
         return out
     model, got = next(iter(groq.items()))
-    return dict(got, models=[model], rule="single")
+    return dict(got, **_once(got), models=[model], rule="single")
 
 
 def _voted(heads, judged, key, post):
-    stands, votes = vote(heads, judged)
+    merged = []
+    stands, votes = vote(heads, judged, merged)
     groq = {m: judged[m] for m in MODELS if m in judged}       # gold is the two on Groq's, as ever
     gold = (agree(groq[MODELS[0]], groq[MODELS[1]]) if len(groq) == 2 else next(iter(groq.values())))["gold"]
     lines = [en for side in ("strike", "deal") for _, en in stands[side]]
     summed = _ask(post, key, MODELS[1], SUM_UP, "\n".join(f"- {en}" for en in lines), 600) if lines else None
     out = dict(stands, gold=gold)
-    out["read"] = _read((summed or {}).get("read"), [h for side in ("strike", "deal") for h, _ in stands[side]])
+    out["read"] = _read((summed or {}).get("read"), [h for side in ("strike", "deal") for h, _ in stands[side]], lines)
     out["models"] = [m for m in MODELS + FREE_MODELS + (DECIDER,) if m in judged]
     out["rule"] = "vote"
     out["votes"] = sorted([side, h, who] for (side, h), who in votes.items())      # plain lists: a record can hold it
+    out["merged"] = merged                              # [printed headline, the headline of the same story left out]
+    if merged:
+        print(f"LENS NEWS: {len(merged)} headline{'s' if len(merged) != 1 else ''} left out as the same story as one printed")
     print(f"LENS NEWS: rule vote, {len(judged)} judges answered; {_count(heads, votes)}")
     return out
 
@@ -484,7 +569,7 @@ def settle(heads, judged, key, post=None):
     post = post or requests.post
     try:
         if len(judged) >= VOTE_MIN:
-            return _voted(heads, judged, key, post)
+            return dict(_voted(heads, judged, key, post), prompt_version=PROMPT_VERSION)
     except Exception as e:  # noqa: BLE001 -- the old rule stands in
         print(f"LENS NEWS: the vote failed ({type(e).__name__}); the two judges' rule instead")
     try:
@@ -493,6 +578,7 @@ def settle(heads, judged, key, post=None):
         print(f"LENS NEWS: the judges' rule failed ({type(e).__name__})")
         return None
     if out is not None:
+        out["prompt_version"] = PROMPT_VERSION
         print(f"LENS NEWS: rule {out['rule']}, {len(judged)} judge{'s' if len(judged) != 1 else ''} answered")
     return out
 

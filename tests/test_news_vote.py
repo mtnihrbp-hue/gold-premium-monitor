@@ -22,7 +22,7 @@ NEMOTRON, = news_lens.FREE_MODELS
 DECIDER = news_lens.DECIDER
 MODEL = {"qwen": QWEN, "gptoss": GPTOSS, "decider": DECIDER, "nemotron": NEMOTRON}
 HEADS = [f"headline {i}" for i in range(1, 71)]              # a headline is its number: the recorded picks are by number
-READ = "The picked lines point toward a strike and toward a deal, the strike side stronger."
+READ = "The picked lines point toward a strike and toward a deal, the strike side first."
 
 # The shadow's first three nights (branch llm-shadow, 70 headlines each): each judge's validated picks by headline number.
 NIGHTS = {
@@ -134,7 +134,8 @@ def decisions(content, request):
     return Reply(body={"answers": answers, "model": news_lens.DECIDER})
 
 
-SHORT = [f"story {n} without digits" for n in "abcdefg"]        # headlines with no number: a line may carry none either
+SHORT = ["north border tension builds", "southern port talks resume", "eastern radar site struck", "western envoy visits capital",
+         "central bank statement ignored", "island base exercise begins", "river crossing closed again"]   # no number: a line may carry none either; no two of one story
 
 
 class TheVote(unittest.TestCase):

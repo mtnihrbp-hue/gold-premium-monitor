@@ -137,7 +137,7 @@ class LensKPI(unittest.TestCase):
                          "a headline on another side is not taken again; two at most")
         self.assertIn("<b>On gold itself:</b>\n· Brent above $118", telegram_lens.build_lens_message(view(news=gold)))
         # the sum-up of the picks (SP_D_HANDOFF.md section 97): from the picks only, no advice, no price
-        for rule in ("Only from the picks", "no advice, nothing about prices or markets", "Empty when nothing was picked"):
+        for rule in ("Only what the picks say", "no advice, nothing about prices or markets", "Empty when nothing was picked"):
             self.assertIn(rule, news_lens.SYSTEM)
         picks = {"strike": [{"id": 1, "en": "80 US tankers in Israel"}], "deal": [{"id": 3, "en": "Trump: talks are going on"}]}
         read = lambda text: news_lens.validate(dict(picks, read=text), HEADS)["read"]

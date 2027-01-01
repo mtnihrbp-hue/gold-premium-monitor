@@ -225,6 +225,7 @@ def run(folder, trigger, now=None, post=None, fetch=None, sleep=time.sleep, axio
     groq_key, openrouter_key = os.environ.get("GROQ_API_KEY"), os.environ.get("OPENROUTER_API_KEY")
     judges, pairs = judge(heads, groq_key, openrouter_key, post, sleep)
     line = {"date": date, "recorded_at": now.isoformat(timespec="seconds") + "Z", "trigger": trigger,
+            "prompt_version": news_lens.PROMPT_VERSION,          # 2 from 2027-01-01 (the scope); a line without it is version 1
             "headlines": heads, "judges": judges, "pairs": pairs}
     try:
         line["extended"] = extended(heads, pairs, now, groq_key, openrouter_key, post, fetch, axios_get, sleep)
