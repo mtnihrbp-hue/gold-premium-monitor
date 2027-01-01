@@ -476,3 +476,56 @@ advance. It does not buy a message line.
 
 **If nothing passes.** The direction work stops on 2027-01-15. The effort moves to the size of the 3-hour move (the
 bands, which are scored in any case) and to the fall risk (R3, forward test v3).
+
+## 9. NIGHT's NEXT 3 DAYS block: registration (frozen 2027-01-01, before any run)
+
+**The question** (main session, 2027-01-01). After "60% to close higher" was dropped (RD_DATA_MAP 9.9), the owner judged the
+floor alone of no value to the reader. Is there a block, at most two lines, that changes each night for a real reason and
+carries no direction call the evidence does not support?
+
+**Common ground.**
+- 18K is production's tgju fetch on true dates (`tgju_prod_corrected.json`).
+- The outcome is the close on or before the due date, 3 nights later with Friday out (`nightly.trading_nights_after`).
+- σ is the calm model's daily volatility (`calm_forecasts_b.json`, X, keyed by the base row's tgju label).
+- z = ln(P_due / P_0) / (σ √3).
+- Bases run from 2018. **Train:** 2018-2023. **Test:** 2024-01-01 to 2026-10-29, the last calm σ. The record's 49 nights
+  (from 2026-11-10) are reported, never used to choose.
+- Overlap: rates carry a block bootstrap (blocks of 10 bases, seed 1) and the count of separate episodes where relevant.
+
+**N1. The current range, measured (no choice made).** Edges −1.11 and +1.89 in z (`nightly.Q_LOW`, `Q_HIGH`). Reported:
+- the share below the floor, above the high and inside;
+- by year, and walk-forward (each year's 10% and 90% z-quantiles learned on the earlier years);
+- on the 49 nights, with the stored `floor` and `high`.
+
+**N2. A range scaled to the market's recent speed.**
+- rv5 is the root mean square of the last 5 daily log returns of 18K, the last being the base day's own (close_t over
+  close_{t−1}; at 21:00 production uses tonight's NOW figure over yesterday's close).
+- rv = max(rv5, 0.2 σ), so flat filler-like weeks do not collapse the range.
+- σ_w = σ^(1−w) · rv^w, with w in {0, 0.25, 0.5, 0.75, 1}. The edges are the train 10% and 90% quantiles of
+  ln(P_due / P_0) / (σ_w √3).
+- The speed is rv / σ, put into fifths by the train's quintile thresholds.
+- **The choice, fixed now:** on train alone, the w whose largest gap between a fifth's coverage and 80% is smallest. A tie
+  goes to the smaller w.
+- **Pass marks, on test**, all three:
+  1. inside 77-83% overall;
+  2. inside 75-85% in the calmest fifth and in the fastest fifth;
+  3. the fastest fifth closer to 80% than N1's range with its train-learned edges (w = 0).
+- If w = 0 is chosen, N2 is N1 and "faster than usual" carries no range change.
+
+**N3. The dollar, same three days (described only, no test).** 18K higher when the dollar rose over the same 3 nights,
+against when it did not. It is not known at 21:00 and may only be printed as what to watch.
+
+**N4. Inputs known at 21:00 that may move the chance of a higher close.** Two are new. The third named in the brief, the
+distance of 18K from world price in the dollar of the day, is the panel's `gap`: it failed as b5 in Track B (6.3,
+-6.8% / +0.4% / -0.1%) and inside D1 (E-12), so it is not re-tested.
+- **N4a, the dollar's last 3 days:** ln(usd_t / usd_{t−3 rows}), tgju's dollar on true dates. Registered direction: a
+  rise makes a higher 18K close more likely (positive coefficient).
+- **N4b, world gold's move that 18K has not yet followed:** ln(world18_t / world18_{t−3}) − ln(g18_t / g18_{t−3}), where
+  world18 is the panel's (the previous day's ounce x the dollar, 750/1000 per gram). Registered direction: positive (18K
+  catches up).
+- **Model:** a logistic regression on the one standardised input, fit on train. M0 is the train's base rate.
+- **Pass marks**, all three:
+  1. the train coefficient has the registered sign;
+  2. the Brier skill against M0 on test is +2% or more;
+  3. the block bootstrap's 5th percentile of the test skill is above 0.
+- **Rules counted:** N2 one choice and one verdict; N4 two verdicts. N1 and N3 are descriptive.
