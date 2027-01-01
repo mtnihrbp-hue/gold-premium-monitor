@@ -66,7 +66,7 @@ LINE_ORDER = (MODELS[1], MODELS[0]) + FREE_MODELS
 # stored nights also gave every headline it labels: SP_D_HANDOFF.md 130.17).
 DECIDER = "perplexity/pplx-decider-v1.3:free"
 DECISIONS = "https://openrouter.ai/api/v1/decisions"
-DECIDER_TOP = 3                          # PER_SIDE, which is defined below
+DECIDER_TOP = 5                          # PER_SIDE, which is defined below
 # A 429 or 503 (on 12-25 at 21:00 OpenRouter refused twice, 10 s apart, and the shadow's call minutes later was answered in
 # 2.2 s: SP_D_HANDOFF.md 130.18) is asked again inside the deadline NIGHT already waits for Nemotron 3.5 Super. At most
 # DECIDER_TRIES requests in all (the free account allows 20 a minute and 50 a day, shared by NIGHT, the shadow's two runs and
@@ -85,7 +85,8 @@ SCOPE_STRIKE = "a US or Israeli strike on Iran, or the war with Iran resuming"
 SCOPE_DEAL = "talks, a deal or de-escalation between the US or Israel and Iran"
 SCOPE_NEITHER = ("Another country's war or talks (Lebanon, Syria, Gaza, Iraq, Yemen, Ukraine and the rest) is neither, whoever it "
                  "involves, unless the headline itself is about a strike on Iran or a deal with Iran.")
-PROMPT_VERSION = 2       # 1: the prompts of 2026-12-25 and before; 2: the scope above and the sum-up's limits (2027-01-01)
+PROMPT_VERSION = 3       # 1: the prompts of 2026-12-25 and before; 2: the scope above and the sum-up's limits (2027-01-01);
+                         # 3: up to five a side and the sum-up told as a friend would (the owner, 2027-01-02)
 DECIDER_CRITERIA = {
     "strike": f"The headline reports a step that makes {SCOPE_STRIKE} MORE likely: military "
               "moves and deployments, threats and ultimatums, talks failing or broken off, attacks, sanctions snapping back.",
@@ -93,14 +94,28 @@ DECIDER_CRITERIA = {
             "under way, mediation, offers, a ceasefire kept, a vote, court, public opposition or ally that limits a war.",
     "neither": f"Commentary with no step either way, prices and markets alone, domestic news, or unsure. {SCOPE_NEITHER}"}
 VOTERS = LINE_ORDER + (DECIDER,)
-PER_SIDE = 3
+PER_SIDE = 5             # a ceiling, never a target (the owner, 2027-01-02: "you can add up to 5 from each side"): a pick still
+                         # needs 3 votes of 4, and the prompt asks for fewer rather than a weaker line
+READ_CHARS = 280         # the sum-up's length in the prompts; READ_LIMIT below is the bound that drops it
+# How the sum-up is told (the owner, 2027-01-02: "be more human toned"), one text for SYSTEM and SUM_UP. @LINE@ is "headline" in
+# SYSTEM and "line" in SUM_UP. The rules are the same as before: only what the printed lines say.
+READ_HOW = """Tell it as a well-informed friend would tell you the evening's news: two to four short, plain sentences, at most
+@CHARS@ characters in all. Say who did what, in the order of the @LINE@s, and then which way it leans (toward a strike, toward a deal,
+or both). Only what the @LINE@s say: no number, name or claim that is not in them, no advice, nothing about prices or markets, and no
+@LINE@ called a strong, major or significant move. Start with the news itself. Never write "the @LINE@s show", "the reports signal",
+"mixed signals", "indicating", "diplomatic outreach", "suggests" or "hints"."""
+READ_HOW = READ_HOW.replace("@CHARS@", str(READ_CHARS))
+READ_EXAMPLE = """An invented example, for the tone only; its names and facts belong to no real night and are never to be used:
+- Freedonia's navy says it will escort tankers through the strait
+- Ruritania's envoy says the talks restart next week
+{"read": "Freedonia says its navy will escort tankers through the strait. Ruritania's envoy says the talks restart next week. One step toward a strike, one toward a deal."}"""
 GOLD_PICKS = 2           # headlines about gold itself (the owner, 2026-11-04; SP_D_HANDOFF.md section 100)
 # The translation rules as tested on 9 Aban, three rounds against the first prompt on one headline list
 # (SP_D_HANDOFF.md section 87): the first dropped "Axios" in 3 of 3 and a threat's "if" in 2 of 3.
 SYSTEM = """You read numbered headlines from Iranian news channels (Persian), from the last day. You never see
 prices. Pick the headlines that point toward @STRIKE@ ("strike"),
-and those that point toward @DEAL@ ("deal"): at most 3 a side, the most significant,
-none on both sides; a side may be empty.
+and those that point toward @DEAL@ ("deal"): up to 5 a side, and only those that clearly qualify: fewer is better than a weak
+line, and five is never a target; none on both sides; a side may be empty.
 Each side, exactly:
 - "strike": a step that makes @STRIKE@ MORE likely: military moves and
   deployments, threats and ultimatums, talks failing or broken off, attacks, sanctions snapping back.
@@ -118,20 +133,18 @@ Translate each pick as a news editor would, into one plain English line of at mo
 - nothing that is not in the headline: no number, name or claim of your own.
 Pick also, in "gold", at most 2 headlines about gold itself, in Iran (18K, the coin, the gold funds) or in the world, that
 report a move or a fact, never a forecast; none of them on another side. Translated by the same rules; may be empty.
-Then sum up the strike and deal picks in "read": one or two plain English sentences, at most 220 characters, on which way tonight's picked
-headlines point (toward a strike, toward a deal, or mixed). Only what the picks say: no
-number, name or claim that is not in them, no advice, nothing about prices or markets, and no headline called a strong,
-major or significant move. Empty when nothing was picked.
+Then sum up the strike and deal picks in "read". @READ@ Empty when nothing was picked.
 Answer with JSON only: {"strike": [{"id": <number>, "en": "<line>", "why": "<at most 12 words>"}],
 "deal": [{"id": <number>, "en": "<line>", "why": "<at most 12 words>"}], "gold": [{"id": <number>, "en": "<line>"}],
 "read": "<sentences>"}"""
-SYSTEM = SYSTEM.replace("@STRIKE@", SCOPE_STRIKE).replace("@DEAL@", SCOPE_DEAL).replace("@NEITHER@", SCOPE_NEITHER)
+SYSTEM = (SYSTEM.replace("@STRIKE@", SCOPE_STRIKE).replace("@DEAL@", SCOPE_DEAL).replace("@NEITHER@", SCOPE_NEITHER)
+          .replace("@READ@", READ_HOW.replace("@LINE@", "headline")))
 # The sides' definitions as tested on 13 Aban (SP_D_HANDOFF.md section 98), three rounds each on 70 headlines: without
 # them the model put opinion pieces against a war toward a strike in 5 of 6 rounds; with them it left them out, and
 # picked the same four in all three rounds. "why" is asked for the pick's discipline and is not shown.
 # The read's limits (SP_D_HANDOFF.md section 97): the owner asked for the AI's conclusion on the event block; it
 # may sum up the picks and nothing else, so a number they do not carry or a word of advice drops it.
-READ_LIMIT = 260
+READ_LIMIT = 300
 ADVICE = re.compile(r"\b(buy|sell|invest|price|prices|market|markets|should|recommend|forecast)\w*", re.I)
 DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
@@ -221,6 +234,25 @@ def _names(text, skip_first=False):
     return out
 
 
+# The first word of a sentence is capitalised whatever it is, so _names leaves it out; in a sum-up told as a friend would, the first word is
+# often the name (2027-01-02), and the invented example's "Freedonia" would have passed there. A first word is allowed when it is a
+# word of the printed lines, a name of the scope or one of these.
+FUNCTION_WORDS = frozenset("""the a an one two three four five both all some many most it its this that these those there here so and but or
+while as when after before now then also meanwhile still yet not no each either neither another other more less overall together
+on in at to of for from with by if what who which how why where tonight today yesterday tomorrow
+mixed toward towards talks strike strikes deal deals war tension tensions pressure news quiet nothing ceasefire sanctions threat threats
+attack attacks warning warnings""".split())
+FIRST_WORD = re.compile(r"(?:^|(?<=[.!?])\s+)([A-Za-z][A-Za-z'’\-]*)")
+
+
+def _first_words_unknown(text, lines):
+    """The first words of the sentences of `text` that are neither a word of the printed lines, a name of the scope nor a function word."""
+    known = {w.lower() for l in lines for w in re.findall(r"[A-Za-z]+", ABBREVIATIONS.sub(lambda m: "".join(g for g in m.groups() if g), l))}
+    known |= SCOPE_NAMES | FUNCTION_WORDS
+    return {w.lower() for w in FIRST_WORD.findall(ABBREVIATIONS.sub(lambda m: "".join(g for g in m.groups() if g), text))
+            if re.sub(r"['’]s$", "", w.lower()).rstrip("-") not in known}
+
+
 def _read(text, picked, lines=None):
     """The model's sum-up of its picks, or None: none picked, too long, a number the picks do not carry, advice, a line called a
     strong or major move, and (when the printed `lines` are given) a name the printed lines do not carry: "In short" says
@@ -233,13 +265,13 @@ def _read(text, picked, lines=None):
     if lines is not None and not _names(text, skip_first=True) <= (_names(" ".join(lines)) | SCOPE_NAMES
                                                                   | {w.lower() for l in lines for w in re.findall(r"[A-Za-z]+", ABBREVIATIONS.sub(lambda m: "".join(g for g in m.groups() if g), l))}):
         return None
+    if lines is not None and _first_words_unknown(text, lines):
+        return None
     return html.escape(text, quote=False)
 
 
-SUM_UP = """You read a few English news lines, sorted toward a US or Israeli strike on Iran or toward a deal with Iran. Sum them up in
-"read": one or two plain sentences, at most 220 characters, on which way they point (toward a strike, toward a deal, or
-mixed). Say only what the lines say: no number, name or claim that is not in them, no advice, nothing about prices or
-markets, and no line called a strong, major or significant move. Answer with JSON only: {"read": "<sentences>"}"""
+SUM_UP = ("You read a few English news lines, sorted toward a US or Israeli strike on Iran or toward a deal with Iran. Sum them up in "
+          '"read". ' + READ_HOW.replace("@LINE@", "line") + "\n" + READ_EXAMPLE + '\nAnswer with JSON only: {"read": "<sentences>"}')
 
 
 def _ask(post, key, model, system, content, max_tokens=2500):

@@ -155,7 +155,7 @@
     "qwen/qwen3.8-27b",
     "openai/gpt-oss-120b"
    ],
-   "prompt_version": 2,
+   "prompt_version": 3,
    "read": "The lines point toward talks and toward a strike together.",
    "rule": "agree",
    "strike": [
@@ -196,7 +196,7 @@
     "nvidia/nemotron-3.5-super-vl:free",
     "perplexity/pplx-decider-v1.3:free"
    ],
-   "prompt_version": 2,
+   "prompt_version": 3,
    "read": "The lines point toward talks and toward a strike together.",
    "rule": "vote",
    "strike": [
@@ -255,7 +255,7 @@
  "requests": [
   [
    "nvidia/nemotron-3.5-super-vl:free",
-   "34c22901db860ff211eaa3aa87125f7cbbb4dc09b9cf88b0aaacdd521f6490cd",
+   "cee9b962af0c5aea7a140df61a182f6ba55b9f64670095fcdaf89f80c1b3d724",
    "1. ترامپ: حمله به ایران روی میز است\n2. عراقچی: مذاکرات با آمریکا ادامه دارد\n3. قیمت طلا امروز افزایش یافت\n4. نفتکش‌ها در تنگه هرمز هدف قرار گرفتند\n5. آتش‌بس در لبنان تمدید شد\n6. سکه امامی ۳۰ میلیون تومان شد",
    "https://openrouter.ai/api/v1/chat/completions",
    24000,
@@ -263,15 +263,7 @@
   ],
   [
    "openai/gpt-oss-120b",
-   "34c22901db860ff211eaa3aa87125f7cbbb4dc09b9cf88b0aaacdd521f6490cd",
-   "1. ترامپ: حمله به ایران روی میز است\n2. عراقچی: مذاکرات با آمریکا ادامه دارد\n3. قیمت طلا امروز افزایش یافت\n4. نفتکش‌ها در تنگه هرمز هدف قرار گرفتند\n5. آتش‌بس در لبنان تمدید شد\n6. سکه امامی ۳۰ میلیون تومان شد",
-   "https://api.groq.com/openai/v1/chat/completions",
-   2500,
-   true
-  ],
-  [
-   "openai/gpt-oss-120b",
-   "42ff31bfe46c0522371d465947288c07ba7877f141ffdc4a1cbcce1834f5e941",
+   "62e5ee1172ee8993e26380ffe900f1af5ea8a0b22d9d319fc44c497dd4490ad2",
    "- Trump says a strike on Iran is on the table\n- Araghchi says talks with America go on",
    "https://api.groq.com/openai/v1/chat/completions",
    600,
@@ -279,10 +271,18 @@
   ],
   [
    "openai/gpt-oss-120b",
-   "42ff31bfe46c0522371d465947288c07ba7877f141ffdc4a1cbcce1834f5e941",
+   "62e5ee1172ee8993e26380ffe900f1af5ea8a0b22d9d319fc44c497dd4490ad2",
    "- Trump says a strike on Iran is on the table\n- Tankers were hit in the Strait of Hormuz\n- Araghchi says talks with America go on",
    "https://api.groq.com/openai/v1/chat/completions",
    600,
+   true
+  ],
+  [
+   "openai/gpt-oss-120b",
+   "cee9b962af0c5aea7a140df61a182f6ba55b9f64670095fcdaf89f80c1b3d724",
+   "1. ترامپ: حمله به ایران روی میز است\n2. عراقچی: مذاکرات با آمریکا ادامه دارد\n3. قیمت طلا امروز افزایش یافت\n4. نفتکش‌ها در تنگه هرمز هدف قرار گرفتند\n5. آتش‌بس در لبنان تمدید شد\n6. سکه امامی ۳۰ میلیون تومان شد",
+   "https://api.groq.com/openai/v1/chat/completions",
+   2500,
    true
   ],
   [
@@ -295,7 +295,7 @@
   ],
   [
    "qwen/qwen3.8-27b",
-   "34c22901db860ff211eaa3aa87125f7cbbb4dc09b9cf88b0aaacdd521f6490cd",
+   "cee9b962af0c5aea7a140df61a182f6ba55b9f64670095fcdaf89f80c1b3d724",
    "1. ترامپ: حمله به ایران روی میز است\n2. عراقچی: مذاکرات با آمریکا ادامه دارد\n3. قیمت طلا امروز افزایش یافت\n4. نفتکش‌ها در تنگه هرمز هدف قرار گرفتند\n5. آتش‌بس در لبنان تمدید شد\n6. سکه امامی ۳۰ میلیون تومان شد",
    "https://api.groq.com/openai/v1/chat/completions",
    2500,

@@ -44,7 +44,8 @@ class TheScope(unittest.TestCase):
 
     def test_the_sum_up_is_asked_for_only_what_the_lines_say(self):
         for prompt in (news_lens.SYSTEM, news_lens.SUM_UP):
-            self.assertIn("no line called a strong" if prompt is news_lens.SUM_UP else "no headline called a strong", prompt)
+            flat = " ".join(prompt.split())
+            self.assertIn("no line called a strong" if prompt is news_lens.SUM_UP else "no headline called a strong", flat)
         self.assertNotIn("how strongly", news_lens.SUM_UP)
         self.assertNotIn("how strongly", news_lens.SYSTEM)
 
@@ -52,8 +53,8 @@ class TheScope(unittest.TestCase):
         body = news_lens.decider_body(["a", "b"])
         self.assertIn(news_lens.SCOPE_NEITHER, json.dumps(body))
 
-    def test_the_prompt_version_is_two_and_the_old_lines_have_none(self):
-        self.assertEqual(news_lens.PROMPT_VERSION, 2)
+    def test_the_prompt_version_is_three_and_the_old_lines_have_none(self):
+        self.assertEqual(news_lens.PROMPT_VERSION, 3)
         self.assertEqual({}.get("prompt_version", 1), 1, "a recorded line without the key is version 1")
 
 
@@ -127,7 +128,7 @@ class TheOnceRule(unittest.TestCase):
         q, g, n, d = self.MODELS
         judged = judged_for(self.HEADS, {q: {"strike": [1, 3]}, g: {"strike": [1, 3]}, n: {"strike": [1, 3]}, d: {"strike": [1]}})
         out = news_lens.settle(self.HEADS, judged, None, lambda *a, **k: None)
-        self.assertEqual(out["prompt_version"], 2)
+        self.assertEqual(out["prompt_version"], 3)
         self.assertEqual(out["merged"], [[ULIANOV_1, ULIANOV_2]])
         self.assertEqual(out["rule"], "vote")
 
@@ -222,6 +223,68 @@ class TheReview(unittest.TestCase):
         judged = judged_for(heads, {q: {"strike": [1, 2, 3, 4]}, g: {"strike": [2, 3, 4, 1]}, n: {"strike": [4, 3, 2, 5]}, d: {"strike": [4, 5]}})
         out, _ = news_lens.vote(heads, judged, [])
         self.assertEqual([h for h, _ in out["strike"]], [heads[3], heads[1], heads[2]], "4 votes, then 3 and 3 by the listing, 3 a side")
+
+
+class TheTone(unittest.TestCase):
+    """The sum-up told as a friend would (the owner, 2027-01-02) and up to five headlines a side; the rules are the old ones."""
+
+    def test_both_prompts_ask_for_the_same_tone_and_name_the_phrases_to_avoid(self):
+        for prompt in (news_lens.SYSTEM, news_lens.SUM_UP):
+            flat = " ".join(prompt.split())
+            self.assertIn("well-informed friend", flat)
+            self.assertIn("at most 280 characters", flat)
+            for phrase in ("mixed signals", "indicating", "diplomatic outreach", "suggests", "hints"):
+                self.assertIn(phrase, flat)
+        self.assertIn("up to 5 a side", " ".join(news_lens.SYSTEM.split()))
+        self.assertNotIn("at most 3 a side", news_lens.SYSTEM)
+        self.assertEqual((news_lens.PER_SIDE, news_lens.DECIDER_TOP, news_lens.VOTE_MIN), (5, 5, 3))
+
+    def test_the_example_is_invented_and_its_facts_cannot_reach_a_night(self):
+        self.assertIn("invented", news_lens.SUM_UP)
+        self.assertNotIn("invented example", news_lens.SYSTEM, "the example is the sum-up call's alone")
+        printed = ["US army says it struck a base in Iran", "Iran's foreign minister says talks go on"]
+        copied = "Freedonia says its navy will escort tankers through the strait. One step toward a strike, one toward a deal."
+        self.assertIsNone(news_lens._read(copied, ["h1", "h2"], printed), "the example's names are not in the printed lines")
+        self.assertIsNone(news_lens._read("Ruritania's envoy says the talks restart next week.", ["h1"], printed))
+
+    def test_a_friendly_sum_up_passes_and_the_old_rules_still_drop(self):
+        printed = ["US army says it struck a base in Iran", "Iran's foreign minister says talks go on"]
+        ok = ("The US army says it struck a base in Iran. Iran's foreign minister says talks go on. So one step toward a strike, "
+              "and one toward a deal.")
+        self.assertEqual(news_lens._read(ok, ["h1", "h2"], printed), ok)
+        self.assertEqual(news_lens.READ_CHARS, 280)
+        filler = ", and talks go on"
+        self.assertIsNotNone(news_lens._read("The US says it struck a base in Iran" + filler * 14 + ".", ["h"], printed), "under the bound")
+        self.assertIsNone(news_lens._read("The US says it struck a base in Iran" + filler * 20 + ".", ["h"], printed), "over it")
+        self.assertIsNone(news_lens._read("The US struck a base in Iran, a major step toward a strike on Iran.", ["h"], printed))
+        self.assertIsNone(news_lens._read("Trump says the US struck a base in Iran.", ["h"], printed), "a first word that is a name of no line")
+        self.assertIsNotNone(news_lens._read("Iran's foreign minister says talks go on.", ["h"], printed), "a first word the lines carry")
+        self.assertIsNone(news_lens._read("The US struck a base in Iran and 5 ships are out, so buy now.", ["h"], printed))
+
+
+class TheLongestNight(unittest.TestCase):
+    """Five a side (2027-01-02): the longest message NIGHT can now make still goes in one piece, inside Telegram's limit."""
+
+    def test_five_a_side_of_90_characters_with_a_280_character_sum_up_fits(self):
+        import re
+        from datetime import date
+        sys.path.insert(0, os.path.join(HERE, "..", "kpi"))
+        import kpi_nightly
+        from alerts import telegram_nightly as tn
+        from analysis import nightly
+        funds = nightly.funds_view(kpi_nightly.flows_for(date(2026, 11, 11)), date(2026, 11, 11))
+        v = kpi_nightly.view(funds)
+        line = lambda i: "X" * 88 + str(i % 10)
+        v["news"] = {"strike": [("h", line(i)) for i in range(5)], "deal": [("h", line(i)) for i in range(5)],
+                     "gold": [("h", line(i)) for i in range(2)], "read": "R" * news_lens.READ_LIMIT}
+        v["headlines"] = 70
+        v["odds"] = [(date(2027, 1, 3), 0.82, 0.88), (date(2027, 1, 15), 0.46, 0.5)]
+        text = tn.build_nightly_message(v)
+        self.assertLess(len(re.sub(r"</?[bi]>", "", text)), tn.MESSAGE_LIMIT - 600, "with room to spare")
+        self.assertEqual(len(tn.parts(text)), 1)
+        from alerts import telegram_lens
+        lens = telegram_lens.build_lens_message(dict(v, strikes=None, deals=None, base=None, flags={}, first_case=None))
+        self.assertLess(len(re.sub(r"</?[bi]>", "", lens)), 4096)
 
 
 class TheOddsWords(unittest.TestCase):

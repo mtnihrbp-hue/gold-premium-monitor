@@ -118,8 +118,9 @@ class LensKPI(unittest.TestCase):
         self.assertEqual([en for _, en in got["deal"]], ["Qatari talks &lt;12 hours&gt;", "Trump: talks are going on",
                                                          "Brent above $118"])
         self.assertIsNone(news_lens.validate("text", HEADS))
-        many = {"deal": [{"id": i, "en": f"line number {i}"} for i in range(1, 5)]}
-        self.assertEqual(len(news_lens.validate(many, [f"سرخط {i}" for i in range(1, 5)])["deal"]), 3)
+        many = {"deal": [{"id": i, "en": f"line number {i}"} for i in range(1, 8)]}
+        self.assertEqual(len(news_lens.validate(many, [f"سرخط {i}" for i in range(1, 8)])["deal"]), news_lens.PER_SIDE)
+        self.assertEqual(news_lens.PER_SIDE, 5)
         # the prompt as tested (SP-D 87): the first dropped "Axios" in 3 of 3 rounds and a threat's "if" in 2 of 3
         for rule in ("who says it stays", "a condition stays a condition", "never replaced by another",
                      "the meaning, not word for word"):
@@ -137,7 +138,7 @@ class LensKPI(unittest.TestCase):
                          "a headline on another side is not taken again; two at most")
         self.assertIn("<b>On gold itself:</b>\n· Brent above $118", telegram_lens.build_lens_message(view(news=gold)))
         # the sum-up of the picks (SP_D_HANDOFF.md section 97): from the picks only, no advice, no price
-        for rule in ("Only what the picks say", "no advice, nothing about prices or markets", "Empty when nothing was picked"):
+        for rule in ("Only what the headlines say", "no advice, nothing about prices or markets", "Empty when nothing was picked"):
             self.assertIn(rule, news_lens.SYSTEM)
         picks = {"strike": [{"id": 1, "en": "80 US tankers in Israel"}], "deal": [{"id": 3, "en": "Trump: talks are going on"}]}
         read = lambda text: news_lens.validate(dict(picks, read=text), HEADS)["read"]

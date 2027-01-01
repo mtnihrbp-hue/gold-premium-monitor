@@ -171,16 +171,30 @@ class TheVote(unittest.TestCase):
         self.assertEqual(counts[("strike", 3)], 2, "two of four: not enough")
         self.assertEqual(votes[("strike", HEADS[0])], [GPTOSS, NEMOTRON, DECIDER], "who, in the order of the lines, the decider last")
 
-    def test_by_votes_then_the_listing_and_three_a_side_and_gpt_oss_line_first(self):
+    def test_by_votes_then_the_listing_and_gpt_oss_line_first(self):
         h = [f"h{i}" for i in range(1, 9)]
         judged = {QWEN: {"strike": [(h[4], "q on 5"), (h[3], "q on 4"), (h[1], "q on 2"), (h[0], "q on 1")], "deal": [], "gold": []},
                   GPTOSS: {"strike": [(h[1], "g on 2"), (h[0], "g on 1"), (h[4], "g on 5")], "deal": [], "gold": []},
                   DECIDER: {"strike": [(h[3], "m on 4"), (h[0], "m on 1"), (h[1], "m on 2")], "deal": [], "gold": []},
                   NEMOTRON: {"strike": [(h[4], "n on 5"), (h[0], "n on 1"), (h[3], "n on 4")], "deal": [], "gold": []}}
         out, _ = news_lens.vote(h, judged)
-        # 1: four votes; 2: q, g, m = 3; 4: q, m, n = 3; 5: q, g, n = 3 -> 1, then 2, 4, 5 by the listing, three a side
-        self.assertEqual(out["strike"], [(h[0], "g on 1"), (h[1], "g on 2"), (h[3], "q on 4")])
+        # 1: four votes; 2: q, g, m = 3; 4: q, m, n = 3; 5: q, g, n = 3 -> 1, then 2, 4, 5 by the listing
+        self.assertEqual(out["strike"], [(h[0], "g on 1"), (h[1], "g on 2"), (h[3], "q on 4"), (h[4], "g on 5")])
         self.assertEqual(out["deal"], [])
+
+    def test_five_a_side_is_a_ceiling_and_three_votes_of_four_still_decide(self):
+        """The owner, 2027-01-02: up to five a side. Seven headlines with all four votes: five stand, by the listing. A sixth with
+        two votes never does, and a side with two lines that qualify prints two."""
+        h = [f"h{i}" for i in range(1, 9)]
+        every = lambda ids, w="x": {"strike": [(h[i], f"{w} on {i + 1}") for i in ids], "deal": [], "gold": []}
+        judged = {m: every(range(7), w) for m, w in ((QWEN, "q"), (GPTOSS, "g"), (DECIDER, "m"), (NEMOTRON, "n"))}
+        out, _ = news_lens.vote(h, judged)
+        self.assertEqual(news_lens.PER_SIDE, 5)
+        self.assertEqual([x for x, _ in out["strike"]], h[:5])
+        judged[QWEN], judged[GPTOSS] = every([0, 1]), every([0, 1])
+        judged[DECIDER], judged[NEMOTRON] = every([0, 1, 7]), every([0, 1, 7])
+        out, _ = news_lens.vote(h, judged)
+        self.assertEqual([x for x, _ in out["strike"]], h[:2], "h8 has two votes: not a line, and the room is not filled")
 
     def test_a_headline_on_the_other_side_for_two_judges_does_not_stand_for_three(self):
         h = ["h1", "h2"]
@@ -346,14 +360,17 @@ class TheVote(unittest.TestCase):
             out[f"h{i}"] = {"type": "choice", "choice": label, "probabilities": {"strike": 0.1, "deal": 0.1, "neither": 0.1, label: p}}
         return out
 
-    def test_its_votes_are_the_top_three_a_side_by_probability_or_every_headline_it_labels(self):
+    def test_its_votes_are_the_top_five_a_side_by_probability_or_every_headline_it_labels(self):
         heads = [f"h{i}" for i in range(1, 9)]
         a = self.answers({1: ("strike", 0.5), 2: ("strike", 0.9), 3: ("strike", 0.7), 4: ("strike", 0.6), 5: ("deal", 0.4),
                           6: ("deal", 0.8), 8: ("strike", 0.9)})
         got = news_lens.decider_picks(a, heads)
         self.assertEqual(news_lens.DECIDER_TOP, news_lens.PER_SIDE, "the cap the other judges have")
-        self.assertEqual(got, {"strike": [("h2", ""), ("h8", ""), ("h3", "")], "deal": [("h6", ""), ("h5", "")], "gold": []},
-                         "most probable first, a tie in the listing's order, no English line")
+        self.assertEqual(got, {"strike": [("h2", ""), ("h8", ""), ("h3", ""), ("h4", ""), ("h1", "")], "deal": [("h6", ""), ("h5", "")],
+                               "gold": []}, "most probable first, a tie in the listing's order, no English line")
+        six = self.answers({i: ("strike", 1 - i / 100) for i in range(1, 8)})
+        self.assertEqual([h for h, _ in news_lens.decider_picks(six, [f"h{i}" for i in range(1, 9)])["strike"]],
+                         ["h1", "h2", "h3", "h4", "h5"], "five a side, the most probable")
         every = news_lens.decider_picks(a, heads, top=len(heads))
         self.assertEqual([h for h, _ in every["strike"]], ["h2", "h8", "h3", "h4", "h1"])
         self.assertEqual([h for h, _ in every["deal"]], ["h6", "h5"])
