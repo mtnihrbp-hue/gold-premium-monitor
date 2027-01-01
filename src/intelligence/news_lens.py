@@ -241,7 +241,8 @@ FUNCTION_WORDS = frozenset("""the a an one two three four five both all some man
 while as when after before now then also meanwhile still yet not no each either neither another other more less overall together
 on in at to of for from with by if what who which how why where tonight today yesterday tomorrow
 mixed toward towards talks strike strikes deal deals war tension tensions pressure news quiet nothing ceasefire sanctions threat threats
-attack attacks warning warnings""".split())
+attack attacks warning warnings
+he she they we you i his her their our him them us""".split())     # pronouns carry no fact: "He adds ..." opened a measured sum-up (2027-01-02)
 FIRST_WORD = re.compile(r"(?:^|(?<=[.!?])\s+)([A-Za-z][A-Za-z'’\-]*)")
 
 

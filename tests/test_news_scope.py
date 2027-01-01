@@ -259,6 +259,8 @@ class TheTone(unittest.TestCase):
         self.assertIsNone(news_lens._read("The US struck a base in Iran, a major step toward a strike on Iran.", ["h"], printed))
         self.assertIsNone(news_lens._read("Trump says the US struck a base in Iran.", ["h"], printed), "a first word that is a name of no line")
         self.assertIsNotNone(news_lens._read("Iran's foreign minister says talks go on.", ["h"], printed), "a first word the lines carry")
+        self.assertIsNotNone(news_lens._read("The US says it struck a base in Iran. He adds that talks go on.", ["h"], printed),
+                             "a pronoun opens a sentence: it names no one (measured: 'He adds ...' was dropped, 2027-01-02)")
         self.assertIsNone(news_lens._read("The US struck a base in Iran and 5 ships are out, so buy now.", ["h"], printed))
 
 
