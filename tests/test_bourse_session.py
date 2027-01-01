@@ -48,7 +48,7 @@ class TheState(unittest.TestCase):
         self.assertEqual(s(91013.0, 3, 0), "traded")
         self.assertEqual(s(None, 0, 40), "traded", "a fund seen trading in its session says so too")
         self.assertEqual(s(0.0, 3, 0), "closed")
-        self.assertEqual(s(0.0, 2, 0), "closed")
+        self.assertEqual(s(0.0, 2, 0), "closed", "two funds' lists with a row of the day, 0 trades")
         self.assertEqual(s(0.0, 1, 0), "unknown", "one fund answering is not enough to say the bourse was shut")
         self.assertEqual(s(None, 0, 0), "unknown", "the phone wrote nothing")
         self.assertEqual(s(0.0, 3, 5), "traded", "a live reading of the day outweighs the count")
@@ -88,8 +88,9 @@ class TheView(unittest.TestCase):
 
     def test_a_closed_wednesday_ends_the_week_on_its_three_sessions(self):
         flows = {d: v for d, v in FLOWS.items() if d <= date(2026, 12, 21)}
-        funds = nightly.funds_view(flows, WEDNESDAY, "closed")
+        funds = nightly.funds_view(flows, WEDNESDAY, "closed", {TUESDAY: "closed", WEDNESDAY: "closed"})
         self.assertFalse(funds["today_missing"])
+        self.assertEqual(funds["missing"], [])
         self.assertTrue(funds["closed"] and funds["zone"], "a week of three sessions that has ended is read as a week")
         text = block(funds)
         for words in ("not read yet", "not published", "tomorrow", "follow", "closes Wednesday"):
@@ -119,6 +120,76 @@ class TheView(unittest.TestCase):
         for words in ("not read yet", "tomorrow morning", "not published yet"):
             self.assertNotIn(words, text)
         self.assertIn("GOLD FUNDS", text)
+
+
+class TheWeek(unittest.TestCase):
+    """NIGHT of Tuesday 12-29 said "Tuesday's not read yet" while Monday's was missing too (130.21). The same shape in the
+    fixture's week: Saturday 12-19 and Sunday 12-20 in, Monday 12-21 and Tuesday 12-22 not."""
+    FLOWS = {d: v for d, v in FLOWS.items() if d <= date(2026, 12, 20)}
+    MONDAY = date(2026, 12, 21)
+
+    def view(self, session, earlier=None):
+        return nightly.funds_view(self.FLOWS, TUESDAY, session, earlier)
+
+    def header(self, funds):
+        return block(funds).split("\n")[0]
+
+    def test_every_missing_session_is_named_in_order(self):
+        funds = self.view(None)
+        self.assertEqual(funds["missing"], [self.MONDAY, TUESDAY])
+        self.assertIn("(2 sessions; Monday's and Tuesday's not read yet)", self.header(funds))
+        self.assertNotIn("follow", block(funds), "nothing is promised when the phone could not say")
+
+    def test_a_traded_tuesday_is_promised_once_and_monday_is_still_named(self):
+        funds = self.view("traded", {self.MONDAY: "traded", TUESDAY: "traded"})
+        self.assertIn("(2 sessions; Monday's not read yet)", self.header(funds))
+        self.assertIn(tn.PENDING.format("Tuesday"), block(funds))
+        self.assertNotIn("Tuesday's not read yet", block(funds))
+
+    def test_a_day_known_closed_is_not_a_missing_one_and_an_unread_day_is_never_closed(self):
+        self.assertEqual(self.view("traded", {self.MONDAY: "closed"})["missing"], [TUESDAY])
+        self.assertEqual(self.view("closed", {self.MONDAY: "closed"})["missing"], [])
+        self.assertNotIn("not read yet", block(self.view("closed", {self.MONDAY: "closed"})))
+        unread = self.view("closed", {self.MONDAY: "unknown"})
+        self.assertEqual(unread["missing"], [self.MONDAY])
+        self.assertIn("(2 sessions; Monday's not read yet)", self.header(unread))
+
+    def test_the_morning_follow_up_names_the_sessions_still_missing_before_its_day(self):
+        flows = {**self.FLOWS, TUESDAY: FLOWS[date(2026, 12, 20)]}
+        funds = nightly.funds_view(flows, TUESDAY)
+        self.assertEqual(funds["missing"], [self.MONDAY])
+        text = tn.build_funds_followup(funds, TUESDAY)
+        self.assertIn("(3 sessions; Monday's not read yet)", text)
+        self.assertNotIn("Tuesday's not read yet", text)
+
+    def test_a_week_without_a_session_keeps_its_own_words(self):
+        funds = nightly.funds_view(FLOWS, date(2026, 12, 26), "traded")
+        self.assertEqual(funds["n"], 0)
+        self.assertEqual(self.header(funds).split(" · ")[1].startswith("no session of this week read yet"), True)
+
+
+class TheMainsStates(unittest.TestCase):
+    """main._bourse_sessions: one answer for today and each fund day of the window, from the phone's rows of that day."""
+
+    def test_the_days_of_the_window_are_read_one_by_one(self):
+        from database.connection import get_session, init_db
+        from database import models
+        import main
+        init_db()
+        session = get_session()
+        try:
+            session.query(models.IranNodeReading).delete()
+            rows = (("tsetmc_session", "20261221:3:p", 91013.0, utc(date(2026, 12, 21), 19)),
+                    ("tsetmc_session", "20261222:3", 0.0, utc(TUESDAY, 19)),               # a zero of the phone's first kind
+                    ("tsetmc_session", "20261223:3:p", 0.0, utc(WEDNESDAY, 19)))
+            for source, detail, value, at in rows:
+                session.add(models.IranNodeReading(node="s10", source=source, instrument="SESSION", observed_at=at, value=value,
+                                                   status="OK", detail=detail))
+            session.commit()
+            states = main._bourse_sessions(session, WEDNESDAY)
+        finally:
+            session.close()
+        self.assertEqual(states, {WEDNESDAY: "closed", TUESDAY: "unknown", date(2026, 12, 21): "traded"})
 
 
 class TheEvidence(unittest.TestCase):
@@ -158,9 +229,23 @@ class TheEvidence(unittest.TestCase):
         self.assertEqual(self.read(), (None, 0, 0))
 
     def test_a_closed_day_row(self):
-        self.add("tsetmc_session", "20261222:3", 0.0)
+        self.add("tsetmc_session", "20261222:3:p", 0.0)
         self.assertEqual(self.read(), (0.0, 3, 0))
         self.assertEqual(nightly.session_state(*self.read()), "closed")
+
+    def test_a_zero_of_the_first_kind_is_not_a_closed_day(self):
+        """Before 2027-01-01 a day absent from TSETMC's list was written as 0 with three funds answering: the rows of 12-27, 12-28
+        and 12-30, trading days (130.21). Its detail lacks the ':p'; it says nothing of the day."""
+        self.add("tsetmc_session", "20261222:3", 0.0)
+        self.assertEqual(self.read(), (None, 0, 0))
+        self.assertEqual(nightly.session_state(*self.read()), "unknown")
+        self.add("tsetmc_session", "20261222:3", 27813.0, at=utc(TUESDAY, 20))
+        self.assertEqual(nightly.session_state(*self.read()), "traded", "a count above 0 of the first kind is still a count")
+
+    def test_a_missing_row_of_the_phone_is_no_evidence(self):
+        self.add("tsetmc_session", "20261222:0:p", None, status="MISSING")
+        self.assertEqual(self.read(), (None, 0, 0))
+        self.assertEqual(nightly.session_state(*self.read()), "unknown")
 
     def test_a_traded_day_by_its_count_or_by_a_live_reading_of_the_day(self):
         self.add("tsetmc_session", "20261222:3", 91013.0)
@@ -179,8 +264,8 @@ class TheEvidence(unittest.TestCase):
         self.assertEqual(nightly.session_state(*self.read()), "unknown")
 
     def test_the_latest_row_of_the_day_counts_and_no_payload_is_read(self):
-        self.add("tsetmc_session", "20261222:1", 0.0, at=utc(TUESDAY, 19))
-        self.add("tsetmc_session", "20261222:3", 0.0, at=utc(TUESDAY, 20))
+        self.add("tsetmc_session", "20261222:1:p", 0.0, at=utc(TUESDAY, 19))
+        self.add("tsetmc_session", "20261222:3:p", 0.0, at=utc(TUESDAY, 20))
         self.statements.clear()
         self.assertEqual(self.read(), (0.0, 3, 0))
         reads = [s for s in self.statements if "iran_node_readings" in s]
@@ -231,18 +316,41 @@ class ThePhone(unittest.TestCase):
         rows, fake = self.run_at(LISTS, TUESDAY, 19)
         row, = rows
         self.assertEqual((row["source"], row["instrument"], row["status"], row["value"], row["detail"]),
-                         ("tsetmc_session", "SESSION", "OK", 0.0, "20261222:3"))
+                         ("tsetmc_session", "SESSION", "OK", 0.0, "20261222:3:p"))
         self.assertEqual(row["payload"], {c: 0.0 for c, _ in node.SESSION_FUNDS})
         self.assertEqual(len(fake.asked), 3)
         self.assertEqual(nightly.session_state(row["value"], int(row["detail"].split(":")[1]), 0), "closed")
 
-    def test_12_23_has_no_row_in_any_list_and_is_closed_too(self):
-        rows, _ = self.run_at(LISTS, WEDNESDAY, 19)
-        self.assertEqual((rows[0]["value"], rows[0]["detail"]), (0.0, "20261223:3"))
+    def test_a_day_absent_from_every_list_is_missing_not_a_count_of_0_and_is_asked_again(self):
+        """12-23, as the phone would read it at 19:00 (LISTS ends at 12-22; the lists of 12-27, 12-28 and 12-30 lacked the day
+        at 19:00 on trading days, 130.21): no count, a MISSING row, and the next hour asks again."""
+        rows, fake = self.run_at(LISTS, WEDNESDAY, 19)
+        row, = rows
+        self.assertEqual((row["status"], row["value"], row["detail"]), ("MISSING", None, "20261223:0:p"))
+        self.assertEqual(row["payload"], {c: None for c, _ in node.SESSION_FUNDS})
+        self.assertEqual(len(fake.asked), 3)
+        self.assertFalse(os.path.exists(node.STATE_FILE) and "20261223" in open(node.STATE_FILE, encoding="utf-8").read(),
+                         "the day is not done")
+        again, fake = self.run_at(LISTS, WEDNESDAY, 20)
+        self.assertEqual(again[0]["status"], "MISSING")
+        self.assertEqual(len(fake.asked), 3, "asked again")
+        appears = {c: [dict(x, dEven=20261223, zTotTran=1234.0) for x in LISTS[c][:1]] + LISTS[c] for c in LISTS}
+        late, _ = self.run_at(appears, WEDNESDAY, 21)
+        self.assertEqual((late[0]["status"], late[0]["value"], late[0]["detail"]), ("OK", 1234.0, "20261223:3:p"))
+        self.assertEqual(self.run_at(appears, WEDNESDAY, 22)[0], [], "now it is done")
+
+    def test_a_real_zero_row_of_two_funds_is_a_closed_day_and_one_is_not(self):
+        zero = lambda day: [{"dEven": int(day), "zTotTran": 0.0}]
+        two = {c: zero("20261223") for c, _ in node.SESSION_FUNDS[:2]}
+        rows, _ = self.run_at(two, WEDNESDAY, 19)
+        self.assertEqual((rows[0]["status"], rows[0]["value"], rows[0]["detail"]), ("OK", 0.0, "20261223:2:p"))
+        self.assertEqual(rows[0]["payload"], {c: 0.0 for c, _ in node.SESSION_FUNDS[:2]})
+        one, _ = self.run_at({node.SESSION_FUNDS[0][0]: zero("20261224")}, date(2026, 12, 24), 19, any_minute=True, remember=False)
+        self.assertEqual((one[0]["status"], one[0]["value"]), ("MISSING", None), "one fund's 0 is not enough")
 
     def test_a_traded_day_carries_the_greatest_count(self):
         rows, _ = self.run_at(LISTS, date(2026, 12, 21), 20)
-        self.assertEqual((rows[0]["value"], rows[0]["detail"]), (91013.0, "20261221:3"))
+        self.assertEqual((rows[0]["value"], rows[0]["detail"]), (91013.0, "20261221:3:p"))
         self.assertEqual(rows[0]["payload"]["34144395039913458"], 91013.0)
 
     def test_it_is_asked_once_a_day_from_18_30_in_the_first_quarter_of_an_hour_saturday_to_wednesday(self):
@@ -255,17 +363,17 @@ class ThePhone(unittest.TestCase):
         self.assertEqual((again, fake.asked), ([], []), "written once: not asked again")
         self.assertTrue(self.run_at(LISTS, WEDNESDAY, 19)[0], "the next day is a new question")
         with open(node.STATE_FILE, encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["session_done"], ["20261222", "20261223"])
+            self.assertEqual(json.load(f)["session_done"], ["20261222"], "12-23 is missing in the lists: asked again, not done")
 
     def test_testing_reads_any_minute_and_remembers_nothing(self):
         rows, _ = self.run_at(LISTS, TUESDAY, 10, 7, remember=False, any_minute=True)
         self.assertTrue(rows)
         self.assertFalse(os.path.exists(node.STATE_FILE))
 
-    def test_fewer_than_two_funds_answering_with_no_trade_writes_nothing_and_asks_again_next_hour(self):
+    def test_fewer_than_two_funds_with_a_row_and_no_trade_is_missing_and_asks_again_next_hour(self):
         one = {"34144395039913458": LISTS["34144395039913458"]}
         rows, _ = self.run_at(one, TUESDAY, 19)
-        self.assertEqual(rows, [])
+        self.assertEqual([(r["status"], r["value"]) for r in rows], [("MISSING", None)])
         if os.path.exists(node.STATE_FILE):
             with open(node.STATE_FILE, encoding="utf-8") as f:
                 self.assertNotIn("20261222", f.read())
@@ -274,7 +382,7 @@ class ThePhone(unittest.TestCase):
 
     def test_one_fund_that_has_traded_is_enough_for_a_traded_day(self):
         rows, _ = self.run_at({"34144395039913458": LISTS["34144395039913458"]}, date(2026, 12, 21), 19)
-        self.assertEqual((rows[0]["value"], rows[0]["detail"]), (91013.0, "20261221:1"))
+        self.assertEqual((rows[0]["value"], rows[0]["detail"]), (91013.0, "20261221:1:p"))
 
     def test_an_empty_list_is_not_an_answer(self):
         rows, _ = self.run_at({c: [] for c, _ in node.SESSION_FUNDS}, TUESDAY, 19)

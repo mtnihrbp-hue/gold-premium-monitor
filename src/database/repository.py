@@ -315,8 +315,9 @@ def count_node_fund_days(session, day, since):
 
 def get_session_evidence(session, day, since):
     """The phone's evidence that the funds' bourse traded on `day` (a date; SP_D_HANDOFF.md 130.17), as (trades, answered, live):
-    `trades` and `answered` from its "tsetmc_session" row of that day (the greatest trade count among the funds that answered,
-    and how many answered; None, 0 when the row is not there), `live` the count of its "tsetmc_live" rows whose own date is `day`
+    `trades` and `answered` from its "tsetmc_session" row of that day (the greatest trade count among the funds with a row of
+    the day, and how many; None, 0 when the row is not there, and for a 0 written before 2027-01-01, which did not tell a
+    count of 0 from a day missing in the list: its detail lacks the ":p" the phone now adds, SP_D_HANDOFF.md 130.21), `live` the count of its "tsetmc_live" rows whose own date is `day`
     (a fund that has traded that day, read in its session). Observed at or after `since` (naive UTC). Two counts and one
     two-column row, never a payload."""
     ymd = day.strftime("%Y%m%d")
@@ -335,10 +336,13 @@ def get_session_evidence(session, day, since):
     ) or 0
     if row is None:
         return None, 0, live
+    parts = str(row.detail).split(":")
     try:
-        answered = int(str(row.detail).split(":", 1)[1])
+        answered = int(parts[1])
     except (IndexError, ValueError):
         answered = 0
+    if float(row.value) == 0 and not (len(parts) > 2 and parts[2] == "p"):
+        return None, 0, live       # a 0 of the phone's first kind: a day absent from TSETMC's list was counted 0 (130.21)
     return float(row.value), answered, live
 
 

@@ -3644,6 +3644,79 @@ class KPICoherence(unittest.TestCase):
         out = news_lens.settle(["a headline of one kind", "another of a second"], {}, None)
         self.assertIsNone(out, "nobody answered: nothing, and no version to state")
 
+    def test_111_the_phone_and_the_funds_view_agree_on_a_session_the_phone_did_not_read(self):
+        """The phone (iran_node/node) writes a day absent from TSETMC's lists as MISSING, not as a count of 0; production reads
+        its ':p' rows only and never calls an unread day closed; a session is named as not read only while the phone still asks
+        for it; and the block names every session of the week that is missing (12-29 named Tuesday's and not Monday's)."""
+        from datetime import date, timezone
+        sys.path.insert(0, str(REPO / "iran_node"))
+        import node
+        from analysis import nightly
+        self.assertEqual(node.NO_SESSION_AFTER_DAYS, nightly.MISSING_DAYS)
+        self.assertEqual(node.SESSION_ANSWERED, nightly.SESSION_ANSWERED)
+        source = _read(REPO / "iran_node" / "node.py")
+        self.assertIn('"status": "MISSING"', source)
+        repo = _read(REPO / "src" / "database" / "repository.py")
+        self.assertIn('parts[2] == "p"', repo, "a 0 without the phone's ':p' is not a count of the day")
+        # the row the phone writes is the row production reads, whichever way the day went
+        from database.connection import init_db, get_session
+        from database.models import IranNodeReading
+        from database.repository import get_session_evidence
+        init_db()
+        session = get_session()
+        try:
+            session.query(IranNodeReading).delete()
+            session.commit()
+            day = date(2026, 12, 29)
+            at = datetime(2026, 12, 29, 16, 0)
+            fund_codes = [code for code, _ in node.SESSION_FUNDS]
+            cases = (("absent", {c: [{"dEven": 20261228, "zTotTran": 900.0}] for c in fund_codes}, "unknown"),
+                     ("zeros", {c: [{"dEven": 20261229, "zTotTran": 0.0}] for c in fund_codes}, "closed"),
+                     ("traded", {c: [{"dEven": 20261229, "zTotTran": 1500.0}] for c in fund_codes}, "traded"))
+            real_get = node.requests.get
+            try:
+                for name, lists, expected in cases:
+                    session.query(IranNodeReading).delete()
+                    session.commit()
+
+                    class Reply:
+                        status_code = 200
+
+                        def __init__(self, url):
+                            self.code = url.split("/GetClosingPriceDailyList/")[1].split("/")[0]
+
+                        def json(self):
+                            return {"closingPriceDaily": lists[self.code]}
+                    node.requests.get = lambda url, **kw: Reply(url)
+                    rows = node.read_session(remember=False, any_minute=True, now=at.replace(tzinfo=timezone.utc))
+                    for row in rows:
+                        session.add(IranNodeReading(node="s10", observed_at=at, payload=row["payload"],
+                                                    **{k: row[k] for k in ("source", "instrument", "value", "status", "detail")}))
+                    session.commit()
+                    state = nightly.session_state(*get_session_evidence(session, day, datetime(2026, 12, 28, 20, 30)))
+                    self.assertEqual(state, expected, name)
+            finally:
+                node.requests.get = real_get
+        finally:
+            session.close()
+        # every missing session of the week is named; a day the phone no longer asks for is not
+        flows = {date(2026, 12, 19): [9e11, 900, 9e11, 800], date(2026, 12, 20): [9e11, 900, 9e11, 800]}
+        older = {date(2026, 12, d): [9e11, 900, 9e11, 800] for d in (5, 6, 7, 8, 9, 12, 13, 14, 15, 16)}
+        view = nightly.funds_view({**older, **flows}, date(2026, 12, 22), "traded")
+        self.assertEqual(view["missing"], [date(2026, 12, 21), date(2026, 12, 22)])
+        from alerts import telegram_nightly
+        text = "\n".join(telegram_nightly._funds_block({"funds": view, "funds_line": None}))
+        self.assertIn("Monday's not read yet)", text)
+        self.assertIn(telegram_nightly.PENDING.format("Tuesday"), text)
+        unknown = nightly.funds_view({**older, **flows}, date(2026, 12, 22), None)
+        self.assertIn("Monday's and Tuesday's not read yet)", "\n".join(telegram_nightly._funds_block({"funds": unknown, "funds_line": None})))
+        far = nightly.funds_view({**older, **flows}, date(2026, 12, 23))
+        self.assertEqual(far["missing"], [date(2026, 12, 21), date(2026, 12, 22), date(2026, 12, 23)])
+        late = nightly.funds_view({**older, **flows}, date(2026, 12, 25))
+        self.assertEqual(late["missing"], [date(2026, 12, 23)], "Friday: Tuesday's is past the phone's asking, Wednesday's is not")
+        self.assertEqual(nightly.funds_view({**older, **flows}, date(2026, 12, 26))["missing"], [date(2026, 12, 26)],
+                         "a new week names its own Saturday, not last week's Wednesday")
+
 
 if __name__ == "__main__":
     print("=" * 55)

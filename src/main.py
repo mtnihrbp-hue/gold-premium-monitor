@@ -1728,6 +1728,27 @@ def _bourse_session(session, day):
     return state
 
 
+def _bourse_sessions(session, today):
+    """`_bourse_session` for today and the days before it that `nightly.funds_view` may name as not read (MISSING_DAYS, the
+    fund days among them): {day: "traded" | "closed" | "unknown"}. Today's read raising is the caller's unknown; an earlier
+    day's that raises is left out, which is unknown too (SP_D_HANDOFF.md 130.21)."""
+    from analysis import nightly
+
+    states = {}
+    for k in range(nightly.MISSING_DAYS):
+        day = today - timedelta(days=k)
+        if day.weekday() not in nightly.FUND_DAYS:
+            continue
+        try:
+            states[day] = _bourse_session(session, day)
+        except Exception as e:  # noqa: BLE001 -- that day stays unknown
+            if k == 0:
+                raise
+            print(f"NIGHTLY: the bourse's session of {day} not read: {str(e).strip().splitlines()[0][:160]}")
+            session.rollback()
+    return states
+
+
 def _nightly_view(markets, world, usd, now, previous_odds=None, pull=False, previous_tether=None):
     """Everything the nightly message prints. `usd` is bonbast's, in Tomans. A part that cannot be read is None and
     the message says unknown: the fail-safe law, and the evening's fallback retired (104.5)."""
@@ -1755,7 +1776,7 @@ def _nightly_view(markets, world, usd, now, previous_odds=None, pull=False, prev
                       if market and not reference else None),         # with a reference, "then" is read from its row
                      ("the funds' days", lambda: _fund_days(session)),
                      ("the room", lambda: _nightly_room(session)),
-                     ("the bourse's session", lambda: _bourse_session(session, today)))
+                     ("the bourse's session", lambda: _bourse_sessions(session, today)))
             found = []
             for label, read in reads:
                 try:
@@ -1769,7 +1790,7 @@ def _nightly_view(markets, world, usd, now, previous_odds=None, pull=False, prev
             session.close()
     if reference:
         then = reference["index_gap"]            # the same row NOW is read against, even when the session was not
-    funds = nightly.funds_view(flows, today, bourse) if flows else None
+    funds = nightly.funds_view(flows, today, (bourse or {}).get(today), bourse) if flows else None
     price = market["price"] if market and market["price"] else live_gold_price(markets)
     three = nightly.three_day_line(price, _calm_sigma(now), funds["chance_zone"] if funds else None)
     view.update({"discount": {"now": gap_now, "then": then, "index": INDEX_PLATFORM}, "three_day": three, "funds": funds,

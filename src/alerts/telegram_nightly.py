@@ -160,14 +160,38 @@ def _funds(v):
     return lines
 
 
+def _not_read(days):
+    """"Monday's and Tuesday's not read yet": every session of the week that is not in, in the order of the week."""
+    names = [f"{d:%A}'s" for d in days]
+    return f"{', '.join(names[:-1])} and {names[-1]}" if len(names) > 1 else names[0]
+
+
+def _name_missing(lines, f, days):
+    """The header's "; <Day>'s not read yet" for every session in `days` (funds_view's `missing`), in place of the one `_funds`
+    prints for today alone: on 12-29 NIGHT said "Tuesday's not read yet" and Monday's was missing too (130.21). A week with no
+    session yet has no parenthesis and says so in its own words. Mutates and returns `lines`."""
+    head = lines[0].replace(f"; {f['today']:%A}'s not read yet", "")
+    if days and head.endswith(")"):
+        head = f"{head[:-1]}; {_not_read(days)} not read yet)"
+    lines[0] = head
+    return lines
+
+
 def _funds_block(v):
-    """The funds' block as NIGHT prints it: `_funds`, with the session still missing said once, as its last line, in place
-    of the header's "; <Day>'s not read yet", and only when the bourse traded that day. On a closed day `funds_view` has no
-    missing session and `_funds` says nothing of it; when the phone could not say, the header keeps "not read yet" and
-    promises nothing (SP_D_HANDOFF.md 130.17). (`_funds` itself is frozen under the claim funds_week_rates.)"""
+    """The funds' block as NIGHT prints it: `_funds`, with every session of the week not read named in the header, and
+    today's, when the bourse traded that day, said once, as the last line, in place of the header's "; <Day>'s not read yet".
+    On a closed day `funds_view` has no missing session and `_funds` says nothing of it; when the phone could not say, the
+    header keeps "not read yet" and promises nothing (SP_D_HANDOFF.md 130.17, 130.21). (`_funds` itself is frozen under the
+    claim funds_week_rates.)"""
     lines, f = _funds(v), v.get("funds")
-    if f and f.get("today_missing") and f.get("session") == "traded":
-        lines[0] = lines[0].replace(f"; {f['today']:%A}'s not read yet", "")
+    if not f:
+        return lines
+    promised = bool(f.get("today_missing") and f.get("session") == "traded")
+    days = [d for d in f.get("missing", ()) if not (promised and d == f["today"])]
+    if not f.get("missing"):
+        days = [f["today"]] if f.get("today_missing") and not promised else []
+    _name_missing(lines, f, days)
+    if promised:
         lines.append(PENDING.format(f"{f['today']:%A}"))
     return lines
 
@@ -176,7 +200,8 @@ def build_funds_followup(funds, day):
     """The morning message: one italic line, then the funds' block as NIGHT would have printed it with `day`'s session in.
     No forecast sentence: NIGHT records its forecasts at 21:00 and a morning one would not be recorded. A closed week keeps
     the measured part of its sentence (the per-head amounts and what they say), not the chances."""
-    lines = _funds({"funds": funds, "funds_line": None})
+    lines = _name_missing(_funds({"funds": funds, "funds_line": None}), funds,
+                          [d for d in funds.get("missing", ()) if d != funds["today"]])
     if funds.get("zone") and funds.get("ratio") is not None:
         lines[-1] = (f"Sellers' per-head amount {funds['ratio']:.2f} times the buyers' (typical {funds['typical']:.2f} over the "
                      f"past year): {NOW_WORDS[funds['zone']]}.")

@@ -32,7 +32,8 @@ From 20:00 to 21:59 Tehran every 15-minute run also reads tgju's latest Tether t
 production's fallbacks (130.11).
 From 18:30 Tehran, Saturday to Wednesday, the run of each hour's first quarter also asks three of the gold funds' daily
 closing records for today's trade count, until it is written once (source "tsetmc_session", 130.17): how NIGHT knows a
-closed bourse day from a traded one whose flow is not published yet.
+closed bourse day from a traded one whose flow is not published yet. A day absent from TSETMC's lists is sent as a row with
+status MISSING, not as a count of 0, and asked again the next hour (130.21).
 """
 
 import gzip
@@ -620,10 +621,13 @@ def read_session(remember=True, any_minute=False, now=None):
     """Whether the funds' bourse traded today, from TSETMC's own daily record (SP_D_HANDOFF.md 130.17; the owner, 2026-12-25).
     From 18:30 Tehran, Saturday to Wednesday, once an hour (the run of each hour's first quarter) until it is written: the
     daily closing records of SESSION_FUNDS, and in them today's trade count. One row, source "tsetmc_session": `value` the
-    greatest count of trades among the funds that answered (0: none traded), `detail` "YYYYMMDD:<funds that answered>",
-    `payload` each fund's count. A fund answers when TSETMC gives its list (a list without today's day counts 0: 12-23's
-    closure had no row at all, 12-22's a row of 0). Written when at least SESSION_ANSWERED funds answered or any trade was
-    seen; otherwise the next hour asks again. Production decides what a count means (analysis/nightly.session_state)."""
+    greatest count of trades among the funds whose list has a row of today, `detail` "YYYYMMDD:<funds with a row>:p" (the
+    "p": a row of the day was read, so a 0 is TSETMC's own; before 2027-01-01 a day absent from the list was counted 0 and the
+    day marked done, and on 12-27, 12-28 and 12-30, trading days, the row was written 0 at 19:00, SP_D_HANDOFF.md 130.21),
+    `payload` each fund's count, null for a fund whose list has no row of today. Written, and the day done, when any fund's
+    count is above 0, or at least SESSION_ANSWERED funds have a row (of 0: 12-22's closure). A day absent from the lists is
+    not a count: the run sends one row with status "MISSING" (no value) and the next hour asks again; nothing in production
+    reads it as an answer. Production decides what a count means (analysis/nightly.session_state)."""
     now = now or datetime.now(timezone.utc)
     tehran = now + timedelta(hours=3, minutes=30)
     if not any_minute and (tehran.weekday() in (3, 4) or tehran.hour * 60 + tehran.minute < SESSION_FROM or tehran.minute >= 15):
@@ -644,15 +648,21 @@ def read_session(remember=True, any_minute=False, now=None):
         except Exception:  # noqa: BLE001 -- TSETMC slow or down: this fund did not answer
             rows = None
         if rows:
-            trades[code] = max([float(x.get("zTotTran") or 0) for x in rows if str(x.get("dEven")) == day] or [0.0])
-    if len(trades) < SESSION_ANSWERED and not any(trades.values()):
-        return []
+            ours = [float(x.get("zTotTran") or 0) for x in rows if str(x.get("dEven")) == day]
+            trades[code] = max(ours) if ours else None     # None: its list has no row of today (not published yet, or shut)
+    present = {code: n for code, n in trades.items() if n is not None}
+    if not trades:
+        return []                                          # TSETMC gave no list at all: nothing to say
+    if not any(n > 0 for n in present.values()) and len(present) < SESSION_ANSWERED:
+        # the day is missing from the lists, not a count of 0: said as such, and asked again next hour (130.21)
+        return [{"source": SESSION_SOURCE, "instrument": "SESSION", "bid": None, "ask": None, "value": None,
+                 "status": "MISSING", "detail": f"{day}:{len(present)}:p", "payload": trades}]
     if remember:
         state["session_done"] = sorted(set(state.get("session_done", [])[-13:]) | {day})
         with open(STATE_FILE, "w", encoding="utf-8") as f:
             json.dump(state, f)
-    return [{"source": SESSION_SOURCE, "instrument": "SESSION", "bid": None, "ask": None, "value": max(trades.values()),
-             "status": "OK", "detail": f"{day}:{len(trades)}", "payload": trades}]
+    return [{"source": SESSION_SOURCE, "instrument": "SESSION", "bid": None, "ask": None, "value": max(present.values()),
+             "status": "OK", "detail": f"{day}:{len(present)}:p", "payload": trades}]
 
 
 def read_tsetmc_live(tehran=None, any_minute=False):

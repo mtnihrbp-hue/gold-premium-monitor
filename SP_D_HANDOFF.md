@@ -13040,3 +13040,12 @@ to the main session, not in this file.
 - **Retired:** "to close higher" (the claim `three_day_close_higher`; the owner, 2027-01-01: a correct long-run rate of 59.6%
   that says little on a given night). The floor's 90% stays (`three_day_chances`, R&D 9.9, rd-orderflow f152c99). The 3-day rows of
   `nightly_forecasts` written from 2027-01-01 are version "v2" without `chance_higher`; the "v1" rows are not rewritten.
+- **The funds' sessions:** the header names every session of the week that is not in ("Monday's and Tuesday's not read yet"; on
+  12-29 only Tuesday's was named), inside the `MISSING_DAYS` (3) the phone still asks for; `_funds` is untouched (frozen,
+  `funds_week_rates`), `_funds_block` does the naming. A day the phone read as shut is not missing; an unread day is never shut
+  (`main._bourse_sessions` reads today and the days before it). The phone's `read_session` writes a day absent from TSETMC's
+  lists as a row with status `MISSING` and asks again next hour (it wrote 0 and marked the day done on 12-27, 12-28 and 12-30,
+  trading days); a row of a day read carries `detail` `YYYYMMDD:<funds with a row>:p`, and a 0 without the `:p`, the phone's first
+  kind, says nothing of the day (`get_session_evidence`). **The phone must be updated** (`iran_node/node.py`); production reads
+  both kinds, in either order. A closure like 12-23's, a day absent from every list, now reads "not read yet" that night and
+  promises nothing; only a row of 0 from two funds is a closed day.

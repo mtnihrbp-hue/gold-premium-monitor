@@ -94,13 +94,17 @@ def _buyers_word(rank):
     return None if rank is None else "more than usual" if rank >= USUAL_HIGH else "fewer than usual" if rank <= USUAL_LOW else "as usual"
 
 
-SESSION_ANSWERED = 2          # funds that must have answered the phone for a day of no trades to be a closed day
+SESSION_ANSWERED = 2          # funds whose list had a row of the day, and a count of 0, for the day to be a closed one
+MISSING_DAYS = 3              # a session still unread this many days on is not asked again by the phone (iran_node/node.py
+                              # NO_SESSION_AFTER_DAYS: "a holiday"), so it is named only inside them (SP_D_HANDOFF.md 130.21)
 
 
 def session_state(trades, answered, live):
     """Whether the funds' bourse traded today, from the phone's evidence (database.repository.get_session_evidence): "traded"
     when any fund's trade count is above 0 or a fund was seen trading in its session; "closed" when at least SESSION_ANSWERED
-    funds answered the phone and none had a trade; "unknown" otherwise (the phone did not read it, or too few funds answered).
+    funds had a row of the day in TSETMC's list and every row counted 0 trades and no fund was seen trading; "unknown"
+    otherwise. A day absent from the lists is not a 0, and a day the phone did not read is never closed (130.21: on 12-27,
+    12-28 and 12-30, trading days, the row was written 0 at 19:00, and 12-29's phone was silent).
     SP_D_HANDOFF.md 130.17: 625 sessions and 81 closed days over 2024-2026 are told apart without a miss."""
     if (live or 0) > 0 or (trades or 0) > 0:
         return "traded"
@@ -109,11 +113,13 @@ def session_state(trades, answered, live):
     return "unknown"
 
 
-def funds_view(flows, today, session=None):
+def funds_view(flows, today, session=None, earlier=None):
     """The funds' block. `flows`: {day: [buy value, buy count, sell value, sell count]} of the individuals. None
     when no week can be read. `session`: session_state's answer for `today` ("traded", "closed", "unknown"; None is unknown). A
     closed day is not a missing one: `today_missing` is false and, on a Wednesday, the week is over. Only on a traded day is
-    the missing session one NIGHT promises for tomorrow (alerts/telegram_nightly, analysis/funds_followup)."""
+    the missing session one NIGHT promises for tomorrow (alerts/telegram_nightly, analysis/funds_followup). `earlier`:
+    {day: the same answer} for the days before today; `missing`: every session of this week not read, today's and the
+    MISSING_DAYS - 1 before it, less the days known closed (on 12-29 Monday's was missing too, and only Tuesday's was named)."""
     weeks = {}
     for day in sorted(d for d in flows or () if d <= today):
         weeks.setdefault(week_of(day), []).append(day)
@@ -145,6 +151,10 @@ def funds_view(flows, today, session=None):
             "today_missing": absent and not shut, "session": session or "unknown", "shut": shut,
             "today": today, "finished": today.weekday() not in FUND_DAYS, "sessions": [], "n": 0, "zone": None}
     view["closed"] = view["finished"] or (today.weekday() == WEDNESDAY and (today in weeks.get(this_key, ()) or shut))
+    earlier = earlier or {}
+    view["missing"] = [d for d in (today - timedelta(days=k) for k in range(MISSING_DAYS - 1, -1, -1))
+                       if d.weekday() in FUND_DAYS and week_of(d) == this_key and d not in weeks.get(this_key, ())
+                       and not (shut if d == today else earlier.get(d) == "closed")]
     if last_zone:
         view["last_ratio"], view["last_typical"] = per_head(weeks[last], past[:-1])
     sessions = weeks.get(this_key, [])
