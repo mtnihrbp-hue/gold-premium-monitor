@@ -869,7 +869,8 @@ def main(argv):
                        f"; etfbaz ERROR {row['detail']}" for row in readings if row["source"] == "etfbaz")
     if flows:
         summary += f"; tsetmc {len(flows)} fund-days ({', '.join(sorted({r['detail'] for r in flows}))})"
-    summary += "".join(f"; tsetmc session {row['detail']} trades {row['value']:,.0f}" for row in session_rows)
+    summary += "".join(f"; tsetmc session {row['detail']} trades {row['value']:,.0f}" if row["value"] is not None else
+                       f"; tsetmc session {row['detail']} missing in the lists" for row in session_rows)
     if live:
         summary += f"; tsetmc live {sum(r['status'] == 'OK' for r in live)} funds"
         summary += "".join(f" ({r['detail']})" for r in live if r["status"] != "OK")

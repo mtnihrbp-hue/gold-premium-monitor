@@ -242,6 +242,19 @@ class TheEvidence(unittest.TestCase):
         self.add("tsetmc_session", "20261222:3", 27813.0, at=utc(TUESDAY, 20))
         self.assertEqual(nightly.session_state(*self.read()), "traded", "a count above 0 of the first kind is still a count")
 
+    def test_an_old_production_reading_a_new_row_never_says_closed(self):
+        """Either order of the update is safe (the master's review of 130.21): production before this change read the count of
+        funds with `int(detail.split(":", 1)[1])`, which raises on "3:p" and was caught as 0 funds, so a new zero row reads
+        unknown there, and a new row of a traded day still reads traded by its value."""
+        def old_answered(detail):
+            try:
+                return int(str(detail).split(":", 1)[1])
+            except (IndexError, ValueError):
+                return 0
+        self.assertEqual(old_answered("20261222:3:p"), 0)
+        self.assertEqual(nightly.session_state(0.0, old_answered("20261222:3:p"), 0), "unknown")
+        self.assertEqual(nightly.session_state(91013.0, old_answered("20261221:3:p"), 0), "traded")
+
     def test_a_missing_row_of_the_phone_is_no_evidence(self):
         self.add("tsetmc_session", "20261222:0:p", None, status="MISSING")
         self.assertEqual(self.read(), (None, 0, 0))

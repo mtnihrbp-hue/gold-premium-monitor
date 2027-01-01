@@ -106,7 +106,7 @@ class TheRun(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         self.saved = {name: getattr(node, name) for name in (
             "ENV_FILE", "SPOOL", "STATE_FILE", "LOG", "LOCK", "fallback_due", "read_daric", "read_wallgold", "read_goldika", "read_tsetmc",
-            "read_tsetmc_live", "read_tgju_live", "read_etfbaz", "log", "locked")}
+            "read_tsetmc_live", "read_session", "read_tgju_live", "read_etfbaz", "log", "locked")}
         node.ENV_FILE = os.path.join(self.dir.name, "none.env")                # no settings: the readings wait in the spool
         node.SPOOL = os.path.join(self.dir.name, "spool.jsonl")
         node.STATE_FILE = os.path.join(self.dir.name, "state.json")
@@ -120,6 +120,7 @@ class TheRun(unittest.TestCase):
         node.read_goldika = lambda: ok("goldika", "GOLDIKA_18K")
         node.read_tsetmc = lambda remember=True, any_minute=False: []
         node.read_tsetmc_live = lambda tehran=None, any_minute=False: []
+        node.read_session = lambda **kw: []              # it asked TSETMC itself under --test: the network is no part of this
         self.ok = ok
         self.lines = []
         node.log = self.lines.append
@@ -162,6 +163,18 @@ class TheRun(unittest.TestCase):
         node.main([])
         self.assertEqual(asked, [])
         self.assertEqual({r["source"] for r in self.spooled()}, {"daric", "wallgold", "goldika"})
+
+    def test_a_missing_session_row_has_no_count_and_costs_the_run_nothing(self):
+        """read_session's MISSING row (130.21) has no value: the run's summary must not format it (it raised on the first test)."""
+        node.read_tgju_live = lambda: []
+        node.read_etfbaz = lambda: []
+        node.read_session = lambda **kw: [{"source": "tsetmc_session", "instrument": "SESSION", "bid": None, "ask": None,
+                                           "value": None, "status": "MISSING", "detail": "20261229:0:p", "payload": {"x": None}}]
+        node.main([])
+        got = {(r["source"], r["instrument"]): r for r in self.spooled()}
+        self.assertEqual(got[("tsetmc_session", "SESSION")]["status"], "MISSING")
+        self.assertIn(("daric", "DARIC_18K"), got)
+        self.assertTrue(any("missing in the lists" in line for line in self.lines))
 
     def test_the_test_run_sends_and_saves_nothing(self):
         node.read_tgju_live = lambda: []
