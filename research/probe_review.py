@@ -34,15 +34,14 @@ def ask(name, url, key, body, first, total):
 M = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": ASK + TEXT}]
 NV, OR = "https://integrate.api.nvidia.com/v1/chat/completions", "https://openrouter.ai/api/v1/chat/completions"
 def openrouter():
-    b = {"model": sys.argv[1], "messages": M, "temperature": 0, "max_tokens": 16000}
-    for i in range(3):
-        if ask("openrouter " + sys.argv[1], OR, os.environ["OPENROUTER_API_KEY"], b, 200, 400): return
+    b = {"model": sys.argv[1], "messages": M, "temperature": 0, "max_tokens": 20000, "reasoning": {"max_tokens": 6000}}
+    for i in range(2):
+        if ask("openrouter " + sys.argv[1], OR, os.environ["OPENROUTER_API_KEY"], b, 200, 300): return
         time.sleep(25)
 def nvidia():
-    k = os.environ["NVIDIA_API_KEY"]
-    ask("nvidia kimi-k3.1-pro", NV, k, {"model": "moonshotai/kimi-k3.1-pro", "messages": M, "max_tokens": 16000}, 100, 320)
-    for i in range(2):
-        if ask("nvidia qwen4-35b-a3b", NV, k, {"model": "qwen/qwen4-35b-a3b", "messages": M, "temperature": 0, "max_tokens": 16000}, 150, 320): return
+    k, q = os.environ["NVIDIA_API_KEY"], {"model": "qwen/qwen4-35b-a3b", "messages": M, "temperature": 0, "max_tokens": 8000}
+    if ask("nvidia qwen4-35b-a3b, thinking off", NV, k, dict(q, chat_template_kwargs={"enable_thinking": False}), 120, 200): return
+    ask("nvidia qwen4-35b-a3b, 40000 tokens", NV, k, dict(q, max_tokens=40000), 150, 420)
 T = [threading.Thread(target=f) for f in (openrouter, nvidia)]
 [x.start() for x in T]; [x.join() for x in T]
 subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-salt", "-pass", "env:TMP_REVIEW_KEY", "-out", "review.enc"], input=json.dumps(out, ensure_ascii=False).encode(), check=True)
