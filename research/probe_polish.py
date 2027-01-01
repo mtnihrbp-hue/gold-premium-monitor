@@ -29,7 +29,8 @@ def verdict(mod, text, picked, lines):
     if mod.ADVICE.search(t): return "advice"
     if mod.STRONG.search(t): return "strong"
     if not mod._numbers(t) <= set().union(*(mod._numbers(h) for h in picked)): return "number"
-    lowered = {w.lower() for l in lines for w in re.findall(r"[A-Za-z]+", mod.ABBREVIATIONS.sub(lambda m: "".join(g for g in m.groups() if g), l))}
+    ab = getattr(mod, "ABBREVIATIONS", None) or new.ABBREVIATIONS
+    lowered = {w.lower() for l in lines for w in re.findall(r"[A-Za-z]+", ab.sub(lambda m: "".join(g for g in m.groups() if g), l))}
     if not mod._names(t, skip_first=True) <= (mod._names(" ".join(lines)) | mod.SCOPE_NAMES | lowered): return "name"
     if hasattr(mod, "_first_words_unknown") and mod._first_words_unknown(t, lines): return "first_word"
     return None
@@ -74,11 +75,14 @@ for d in NIGHTS:
         row["old_sum_on_old"] = runs(old, old.SUM_UP, en_old, picked_old) if en_old else []
         row["new_sum_on_old_lines"] = runs(new, new.SUM_UP, en_old, picked_old, 1) if en_old else []
         secret[d] = {"new_lines": lines_new, "old_lines": [[s, None, en] for s, _, en in lines_old],
-                     "new_sum": [r.pop("text") for r in row["new_sum_on_new"]], "old_sum": [r.pop("text") for r in row["old_sum_on_old"]],
-                     "new_sum_on_old": [r.pop("text") for r in row["new_sum_on_old_lines"]],
+                     "new_sum": [r["text"] for r in row["new_sum_on_new"]], "old_sum": [r["text"] for r in row["old_sum_on_old"]],
+                     "new_sum_on_old": [r["text"] for r in row["new_sum_on_old_lines"]],
                      "headlines_new_only": [[s, pos.get(h), h] for s in ("strike", "deal") for h, _ in (final or {}).get(s, [])]}
     except Exception as e:
         row["error"] = type(e).__name__
+    finally:                # whatever happened, no text stays in the plain row: the repository is public
+        for key in ("new_sum_on_new", "old_sum_on_old", "new_sum_on_old_lines"):
+            for r in row.get(key, []): r.pop("text", None)
     row["seconds"] = round(time.time() - t0, 1); rows.append(row)
     print(d, row.get("rule"), row.get("new_kept") and {k: len(v) for k, v in row["new_kept"].items()}, row["seconds"], "s", flush=True)
 json.dump(rows, open("probe_polish.json", "w"), ensure_ascii=False)
