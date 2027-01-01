@@ -3317,13 +3317,14 @@ class KPICoherence(unittest.TestCase):
         from alerts import telegram_nightly as night
         from analysis import paper
         note = "The rates are for the 21:00 close."
-        three = {"base": 2e8, "chance_higher": 60, "chance_above": 90, "floor": 1.9e8, "floor_pct": -5.0}
+        from analysis import nightly as nightly_module
+        three = nightly_module.three_day_line(2e8, 0.02, None)
 
         def lines(hour, pull, three_day=three):
             return night._next({"three_day": three_day, "pull": pull, "at": datetime(2026, 11, 10, hour, 5)})
         for hour in (0, 10, 20, 22):
             self.assertEqual(lines(hour, True)[-1], note, hour)
-            self.assertIn("3 days from now", lines(hour, True)[-2], "directly under the three-day line")
+            self.assertIn("In 3 days 18K usually lands between", lines(hour, True)[-2], "directly under the three-day line")
         self.assertNotIn(note, lines(21, True))
         self.assertNotIn(note, lines(21, False))
         self.assertNotIn(note, lines(10, True, None), "no rates, no note")

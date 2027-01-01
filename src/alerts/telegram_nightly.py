@@ -83,9 +83,14 @@ def _next(v):
     t = v.get("three_day")
     if not t:
         return ["<b>NEXT 3 DAYS</b>", UNKNOWN]
+    # the owner, 2027-01-02, R&D's RD_PREDICTION 9.1: the range the last three-day moves made, 8 times in 10; the speed line only when
+    # the market is fast. The base is named as it always was, so an /Analyze pull says "now" (SP_D_HANDOFF.md 130.23).
     lines = ["<b>NEXT 3 DAYS</b>",
-             f"18K, 3 days from now vs {_base_words(t['base'], v.get('pull'))}: "
-             f"{t['chance_above']}% to close above {_m(t['floor'])} ({_signed(t['floor_pct'])})."]
+             f"In 3 days 18K usually lands between {_m(t['floor'])} ({_signed(t['floor_pct'])}) and {_m(t['high'])} "
+             f"({_signed(t['high_pct'])}) vs {_base_words(t['base'], v.get('pull'))}: {t['chance_inside'] // 10} times in 10 since 2018."]
+    if t.get("fast") and t.get("chance_inside_fast"):
+        lines.append(f"18K is moving faster than usual this week; in weeks like this the range held only "
+                     f"{t['chance_inside_fast'] // 10} times in 10.")
     if v.get("pull") and v["at"].hour != REPORT_AT:
         # pulled at another hour: the rates were measured from the 21:00 close (SP_D_HANDOFF.md 128.13, 129.8 #11)
         lines.append("The rates are for the 21:00 close.")

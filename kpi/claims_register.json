@@ -13,57 +13,45 @@
   },
   "claims": [
     {
-      "id": "three_day_chances",
+      "id": "next3_range",
       "surface": "NIGHT, /Analyze",
-      "printed": "18K, 3 days from now: 90% to close above X",
-      "map_ref": "9.1, 9.9",
+      "printed": "In 3 days 18K usually lands between X (-p%) and Y (+p%) vs tonight's B: 8 times in 10 since 2018.",
+      "map_ref": "9.1",
       "verdict": "holds",
-      "verdict_note": "the floor 89.5% from 2018, out of sample 90.7% (59.6% -> 60.1% for the close higher, 2018, 2,182 days, a correct long-run rate that says little on a given night: that half is retired, SP-D 130.21). Re-verified 2026-12-12 against main 555495c: HOLDS (SP-D 129.13); re-verified 2027-01-01 (rd-orderflow f152c99, RD_DATA_MAP 9.9): the floor's 90% holds.",
+      "verdict_note": "the range (floor -1.11 and high +1.89 calm sigmas of three days) held 83.3% of 2,186 bases since 2018 (84.4% on 2018-2023, 81.6% on 2024-2026, 78.8% walk-forward) and 39 of our 49 nights; printed as 8 times in 10 (RD_PREDICTION 9.1, rd-orderflow 7e7ef80)",
       "verdict_date": "2027-01-01",
       "verdict_by": "R&D",
       "status": "closed",
       "evidence": {
         "scripts": [
           {
-            "path": "research/rd_dm_recheck_three_day.py",
-            "commit": "6719b66"
-          },
-          {
-            "path": "research/rd_dm_claims_12911.py",
-            "commit": "4e6075b",
-            "role": "re-verification after SP-D 129.8: marks registered at 302d176, 4e6075b changes output only"
+            "path": "research/rd_dm_next3.py",
+            "commit": "7e7ef80",
+            "role": "marks registered at b60218b, before any run"
           }
         ],
         "data": [
           {
-            "path": "data/rd_dm/recheck_three_day.txt",
-            "sha256": "5549b46587efcc604913623dadc95de06057cbe0f9394d3cfce4db209472860a"
-          },
-          {
-            "path": "data/rd_dm/claims_12911.txt",
-            "sha256": "e0d24651454590b10e272287b82cc143c0933ec7e2e368499780eabbef4532cb"
+            "path": "data/rd_dm/next3.txt",
+            "sha256": "af34091960466757e564f7a4ee008604de4ff29b901fe57cf2f96d97feb1367f"
           }
         ],
         "inputs": [
           {
             "path": "data/rd_dm/tgju_prod_corrected.json",
-            "sha256": "8f4eb7fa0d81ce3db72a3ab16894cbff6748c250b03700dfd8f997269fc3e556"
-          },
-          {
-            "path": "data/rd_dm/tgju_more_corrected.json",
-            "sha256": "05fa75757f682caea7afcb89d370ed5478d0cf56465ae7433aabb14a8225f369"
+            "sha256": "f9b4ad37df9702dc72fac9b6f481f423554be4bbcfa85f4dab16f1fd7e8767c2"
           },
           {
             "path": "data/calm_forecasts_b.json",
             "sha256": "ebfecb3e8bc84ce25047f84197ef2f0de7418a42a0dc83d333605fcf6e65724d"
           },
           {
-            "path": "data/tgju_history.json",
-            "sha256": "0c660cf8b723d8972f2b69d279320076ba3826af3de8c4b8af7b233d12c7cea9"
+            "path": "data/rd_dm/nightly_forecasts.csv",
+            "sha256": "05c3ea4659271abb0fe98811654d7cb4650cf8023a994201fa3fbb8425b55236"
           },
           {
-            "path": "data/tgju_more.json",
-            "sha256": "58d96748e2e351178926d437f17b3b613d0807024c6229ff59a1e7d1456f730d"
+            "path": "data/rd_dm/panel_prod.json",
+            "sha256": "a9f39faf062b88955c0407a5841307865febe0b4f489b90cbe0ba29423f971d1"
           }
         ]
       },
@@ -72,25 +60,21 @@
           "file": "src/alerts/telegram_nightly.py",
           "function": "_next",
           "contains": [
-            "to close above"
+            "usually lands between",
+            "times in 10 since 2018"
           ],
-          "sha256": "28a3da84aeb7bf77629f9f86d0cb91b60449a8740fe6c2d5b7f4b671a0a10813"
+          "sha256": "5af11444a4be844d433f6085c8ad9a49fb3ceac3928a2585d69244853cf022ef"
         },
         {
           "file": "src/analysis/nightly.py",
           "function": "three_day_line",
           "contains": [
-            "chance_above"
+            "chance_inside"
           ],
-          "sha256": "b0787d9a7a7a9d69d1ac76dec8dc33dc5188c1780dda88d5cd0d405e6aff4d13"
+          "sha256": "7c1a067324b7da5c0bd3f13da4fb4316b511c8eed56d83a3e29fc8d366be5354"
         }
       ],
       "constants": [
-        {
-          "module": "analysis.nightly",
-          "name": "CHANCE_ABOVE_FLOOR",
-          "value": 90
-        },
         {
           "module": "analysis.nightly",
           "name": "Q_LOW",
@@ -100,21 +84,117 @@
           "module": "analysis.nightly",
           "name": "Q_HIGH",
           "value": 1.89
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "CHANCE_INSIDE",
+          "value": 80
         }
       ],
       "frozen_on": "2027-01-01",
       "freeze_log": [
         {
-          "on": "2026-12-12",
-          "note": "first freeze: the current sp-de code against R&D's 9.8"
+          "on": "2027-01-01",
+          "note": "R&D 2027-01-01, rd_dm_next3.py 7e7ef80, HOLDS (SP-D 130.23)"
+        }
+      ]
+    },
+    {
+      "id": "next3_fast",
+      "surface": "NIGHT, /Analyze",
+      "printed": "18K is moving faster than usual this week; in weeks like this the range held only 7 times in 10.",
+      "map_ref": "9.1",
+      "verdict": "no evidence",
+      "verdict_note": "a description, not a registered pass: by speed fifth the production range held 74.0% in the fastest fifth of all days, 75.7% in the training years and 71.0% in the test years (seen in both halves); the registered speed-scaled range failed its marks. Printed as 7 times in 10 (RD_PREDICTION 9.1, rd-orderflow 7e7ef80)",
+      "verdict_date": "2027-01-01",
+      "verdict_by": "R&D",
+      "status": "closed",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_dm_next3.py",
+            "commit": "7e7ef80",
+            "role": "marks registered at b60218b, before any run"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/rd_dm/next3.txt",
+            "sha256": "af34091960466757e564f7a4ee008604de4ff29b901fe57cf2f96d97feb1367f"
+          }
+        ],
+        "inputs": [
+          {
+            "path": "data/rd_dm/tgju_prod_corrected.json",
+            "sha256": "f9b4ad37df9702dc72fac9b6f481f423554be4bbcfa85f4dab16f1fd7e8767c2"
+          },
+          {
+            "path": "data/calm_forecasts_b.json",
+            "sha256": "ebfecb3e8bc84ce25047f84197ef2f0de7418a42a0dc83d333605fcf6e65724d"
+          },
+          {
+            "path": "data/rd_dm/nightly_forecasts.csv",
+            "sha256": "05c3ea4659271abb0fe98811654d7cb4650cf8023a994201fa3fbb8425b55236"
+          },
+          {
+            "path": "data/rd_dm/panel_prod.json",
+            "sha256": "a9f39faf062b88955c0407a5841307865febe0b4f489b90cbe0ba29423f971d1"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_nightly.py",
+          "function": "_next",
+          "contains": [
+            "moving faster than usual this week"
+          ],
+          "sha256": "5af11444a4be844d433f6085c8ad9a49fb3ceac3928a2585d69244853cf022ef"
         },
         {
-          "on": "2026-12-12",
-          "note": "R&D 12-12, rd_dm_claims_12911.py 302d176/4e6075b, HOLDS (SP-D 129.13)"
+          "file": "src/analysis/nightly.py",
+          "function": "three_day_line",
+          "contains": [
+            "chance_inside_fast"
+          ],
+          "sha256": "7c1a067324b7da5c0bd3f13da4fb4316b511c8eed56d83a3e29fc8d366be5354"
         },
+        {
+          "file": "src/analysis/nightly.py",
+          "function": "speed",
+          "contains": [
+            "SPEED_FLOOR"
+          ],
+          "sha256": "f914cafd42f4521562b1b24cd0a2bc6026c197c08e1ce8f6ca0bc6c8340d7c8c"
+        }
+      ],
+      "constants": [
+        {
+          "module": "analysis.nightly",
+          "name": "FAST_AT",
+          "value": 1.635198
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "SPEED_FLOOR",
+          "value": 0.2
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "SPEED_CLOSES",
+          "value": 5
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "CHANCE_INSIDE_FAST",
+          "value": 70
+        }
+      ],
+      "frozen_on": "2027-01-01",
+      "freeze_log": [
         {
           "on": "2027-01-01",
-          "note": "the owner, 2027-01-01: 'to close higher' retired (130.21); R&D re-verified the floor's 90% HOLDS (rd-orderflow f152c99, RD_DATA_MAP 9.9)"
+          "note": "R&D 2027-01-01, rd_dm_next3.py 7e7ef80, described in both halves, not a registered pass (SP-D 130.23)"
         }
       ]
     },
@@ -958,6 +1038,115 @@
       "retired_on": "2027-01-01",
       "retired_in": "130.21",
       "retired_note": "the owner, 2027-01-01: the long-run rate is right but says little on a given night; the line keeps the floor's 90% (R&D 9.9, rd-orderflow f152c99)"
+    },
+    {
+      "id": "three_day_chances",
+      "surface": "NIGHT, /Analyze",
+      "printed": "18K, 3 days from now: 90% to close above X",
+      "map_ref": "9.1, 9.9",
+      "verdict": "holds",
+      "verdict_note": "the floor 89.5% from 2018, out of sample 90.7% (59.6% -> 60.1% for the close higher, 2018, 2,182 days, a correct long-run rate that says little on a given night: that half is retired, SP-D 130.21). Re-verified 2026-12-12 against main 555495c: HOLDS (SP-D 129.13); re-verified 2027-01-01 (rd-orderflow f152c99, RD_DATA_MAP 9.9): the floor's 90% holds.",
+      "verdict_date": "2027-01-01",
+      "verdict_by": "R&D",
+      "status": "closed",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_dm_recheck_three_day.py",
+            "commit": "6719b66"
+          },
+          {
+            "path": "research/rd_dm_claims_12911.py",
+            "commit": "4e6075b",
+            "role": "re-verification after SP-D 129.8: marks registered at 302d176, 4e6075b changes output only"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/rd_dm/recheck_three_day.txt",
+            "sha256": "5549b46587efcc604913623dadc95de06057cbe0f9394d3cfce4db209472860a"
+          },
+          {
+            "path": "data/rd_dm/claims_12911.txt",
+            "sha256": "e0d24651454590b10e272287b82cc143c0933ec7e2e368499780eabbef4532cb"
+          }
+        ],
+        "inputs": [
+          {
+            "path": "data/rd_dm/tgju_prod_corrected.json",
+            "sha256": "8f4eb7fa0d81ce3db72a3ab16894cbff6748c250b03700dfd8f997269fc3e556"
+          },
+          {
+            "path": "data/rd_dm/tgju_more_corrected.json",
+            "sha256": "05fa75757f682caea7afcb89d370ed5478d0cf56465ae7433aabb14a8225f369"
+          },
+          {
+            "path": "data/calm_forecasts_b.json",
+            "sha256": "ebfecb3e8bc84ce25047f84197ef2f0de7418a42a0dc83d333605fcf6e65724d"
+          },
+          {
+            "path": "data/tgju_history.json",
+            "sha256": "0c660cf8b723d8972f2b69d279320076ba3826af3de8c4b8af7b233d12c7cea9"
+          },
+          {
+            "path": "data/tgju_more.json",
+            "sha256": "58d96748e2e351178926d437f17b3b613d0807024c6229ff59a1e7d1456f730d"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_nightly.py",
+          "function": "_next",
+          "contains": [
+            "to close above"
+          ],
+          "sha256": "28a3da84aeb7bf77629f9f86d0cb91b60449a8740fe6c2d5b7f4b671a0a10813"
+        },
+        {
+          "file": "src/analysis/nightly.py",
+          "function": "three_day_line",
+          "contains": [
+            "chance_above"
+          ],
+          "sha256": "b0787d9a7a7a9d69d1ac76dec8dc33dc5188c1780dda88d5cd0d405e6aff4d13"
+        }
+      ],
+      "constants": [
+        {
+          "module": "analysis.nightly",
+          "name": "CHANCE_ABOVE_FLOOR",
+          "value": 90
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "Q_LOW",
+          "value": -1.11
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "Q_HIGH",
+          "value": 1.89
+        }
+      ],
+      "frozen_on": "2027-01-01",
+      "freeze_log": [
+        {
+          "on": "2026-12-12",
+          "note": "first freeze: the current sp-de code against R&D's 9.8"
+        },
+        {
+          "on": "2026-12-12",
+          "note": "R&D 12-12, rd_dm_claims_12911.py 302d176/4e6075b, HOLDS (SP-D 129.13)"
+        },
+        {
+          "on": "2027-01-01",
+          "note": "the owner, 2027-01-01: 'to close higher' retired (130.21); R&D re-verified the floor's 90% HOLDS (rd-orderflow f152c99, RD_DATA_MAP 9.9)"
+        }
+      ],
+      "retired_on": "2027-01-02",
+      "retired_in": "130.23",
+      "retired_note": "R&D's RD_PREDICTION 9.1 (rd-orderflow 7e7ef80): the block prints the range between the floor and the high, 8 times in 10, and the speed line in fast weeks; the floor's own 90% is no longer printed. Its record goes on in the v1 and v2 rows."
     }
   ]
 }

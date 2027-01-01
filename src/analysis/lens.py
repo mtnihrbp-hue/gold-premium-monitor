@@ -271,7 +271,7 @@ def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None,
     elif nobitex and nobitex.get("now"):
         tether_state = {"day": today.isoformat(), "price": nobitex["now"]["price"], "src": "nobitex"}
     return {"at": local_now(now), "market": market, "odds": odds_shown, "odds_state": odds_state, "odds_read": ("near" if odds_read.get("state") == "ok" and not odds_shown else odds_read.get("state")),
-            "tether_state": tether_state,
+            "tether_state": tether_state, "closes18": candles.get("geram18") or [],     # NIGHT's speed reads them (130.23)
             "news": picks, "headlines": headlines, "strikes": strikes, "deals": deals,
             "base": seed["base"], "first_case": min(c["date"] for c in seed["cases"]),
             "flags": read_flags(market, odds_shown, strikes)}

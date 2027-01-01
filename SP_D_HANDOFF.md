@@ -13070,3 +13070,26 @@ to the main session, not in this file.
   between the floor and the high held 83.3% since 2018, 81.6% on 2024-2026 and 39 of our 49 nights. A range scaled to recent
   speed failed out of sample. The dollar's last three days and world gold's unfollowed move both failed: nothing known at 21:00
   was found to move the chance of a higher close.
+
+### 130.23 The polish: five a side, the friendlier sum-up, the range (branch sp-e-event-polish; the merge is not approved)
+
+- **Up to five headlines a side** (`news_lens.PER_SIDE` 5, the decider's `DECIDER_TOP` 5; the owner: "you can add up to 5 from each
+  side"): a ceiling, never a target. A pick still needs 3 votes of 4, the prompt asks for fewer rather than a weaker line, one story
+  still prints once. The longest NIGHT it can make (5 + 5 lines of 90 characters, 2 gold lines, a 300-character sum-up) is about
+  3,100 characters, inside Telegram's limit and NIGHT's own 4,000 (`tests/test_news_scope.py` TheLongestNight).
+- **"In short" told as a friend would** (`news_lens.READ_HOW`, one text for SYSTEM and SUM_UP; up to 280 characters; an invented
+  example in SUM_UP only). The rules are the old ones, and one is tighter: a sentence's first word must be a word of the printed
+  lines, a name of the scope or a function word, because the friend's sentences begin with the name and the example's "Freedonia"
+  passed the old rule, which left a sentence's first word out. `PROMPT_VERSION` 3.
+- **NEXT 3 DAYS** (R&D, RD_PREDICTION 9.1, rd-orderflow `7e7ef80`, output sha256 `af340919...`): "In 3 days 18K usually lands between
+  <floor> (<pct>) and <high> (<pct>) vs tonight's <base>: 8 times in 10 since 2018." and, only when the market is fast, "18K is
+  moving faster than usual this week; in weeks like this the range held only 7 times in 10." Speed = max(rv5, 0.2 sigma) / sigma,
+  rv5 the root mean square of five daily log returns of 18K (tgju's last five closes to yesterday, tonight's NOW over yesterday's
+  close); fast from 1.635198. A close missing means no speed, no fast line and `speed` null in the row: never guessed
+  (`nightly.recent_closes`, `nightly.speed`). Reproduced: tonight 0.66, 12-27 0.58, 12-14 1.66 with edges 23.80M and 25.64M.
+- **The rows** are "v3": forecast floor, high, sigma, `chance_inside` 80, `speed`, `fast`, `chance_inside_fast`; the outcome adds
+  `inside`, `below`, `above`, and `change_pct` and `higher` as unprinted measurements. "v1" and "v2" rows resolve as before and are
+  never rewritten. No schema change.
+- **Claims:** `three_day_chances` retired (its floor's words are no longer printed); `next3_range` holds (83.3% of 2,186 since 2018,
+  81.6% on 2024-2026, 39 of our 49 nights); `next3_fast` is recorded as a description seen in both halves (75.7% and 71.0%), not a
+  registered pass.

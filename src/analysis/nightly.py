@@ -24,10 +24,17 @@ VERSION = "v1"                            # the funds' week rows
 # The 3-day rows are "v2" from 2027-01-01: "to close higher" (60%, a correct long-run rate of 59.6% that says little on a given
 # night) is no longer printed, so no longer committed to and no longer recorded (the owner, 2027-01-01; SP_D_HANDOFF.md 130.21).
 # The rows already written, "v1", are never rewritten; the floor's record goes on in both.
-THREE_DAY_VERSION = "v2"
+# "v3" from 2027-01-02: the block prints the range, floor and high (R&D's RD_PREDICTION 9.1: 83.3% of 2,186 days since 2018 inside, 81.6% on
+# 2024-2026, 39 of our 49 nights), and the speed of the market; the floor's own 90% is no longer printed (SP_D_HANDOFF.md 130.23).
+THREE_DAY_VERSION = "v3"
 HORIZON_NIGHTS = 3
 Q_LOW, Q_HIGH = -1.11, 1.89               # the 3-day range's edges, in units of the calm daily volatility x root 3
-CHANCE_ABOVE_FLOOR = 90                   # the low edge holds 9 days in 10 by construction (102.1)
+CHANCE_INSIDE = 80                        # printed as "8 times in 10": the range held 83.3% since 2018, 81.6% on 2024-2026 (9.1)
+CHANCE_INSIDE_FAST = 70                   # in a fast week it held 75.7% and 71.0% in the two halves, described, not a registered pass
+# The market's speed: the root mean square of five daily log returns of 18K (tgju's last five closes to yesterday give four, tonight's
+# NOW over yesterday's close the fifth), over the calm sigma, the root mean square not below SPEED_FLOOR sigmas. Fast is the top
+# fifth of the training years' speeds (RD_PREDICTION 9.1, rd_dm_next3.py: the cut 1.635198).
+SPEED_FLOOR, FAST_AT, SPEED_CLOSES, CLOSE_MAX_AGE_DAYS = 0.2, 1.635198, 5, 4
 # Ended the next week lower, and the record's chance of reaching the level the line names (100.3), on production's
 # own fetch of tgju with its true dates (SP_D_HANDOFF.md 120.1, 124)
 WEEK_RECORD = {"SELLERS": (48, "drop", 23), "BUYERS": (35, "rise", 30), "CROWDED": (39, "drop", 19)}
@@ -57,15 +64,48 @@ def trading_nights_late(due, day):
     return sum((due + timedelta(days=k)).weekday() != FRIDAY for k in range(1, (day - due).days + 1))
 
 
-def three_day_line(base, sigma, zone):
-    """The line's numbers, or None without a base or the day's volatility. Unrounded: rounded at render."""
+def recent_closes(rows, today):
+    """The last SPEED_CLOSES tgju daily closes of 18K before `today` (an ISO string or a date), oldest first, or None: fewer than that,
+    a close that is not a number above 0, or a newest close more than CLOSE_MAX_AGE_DAYS before today. Never guessed."""
+    today = today.isoformat() if hasattr(today, "isoformat") else str(today)
+    got = sorted({str(r["date"]): r.get("close") for r in rows or () if r.get("date") and str(r["date"]) < today}.items())
+    got = got[-SPEED_CLOSES:]
+    if len(got) < SPEED_CLOSES or any(not isinstance(c, (int, float)) or not math.isfinite(c) or c <= 0 for _, c in got):
+        return None                                   # one of the five days has no close: the speed is not guessed from the others
+    if (timedelta_days(today, got[-1][0])) > CLOSE_MAX_AGE_DAYS:
+        return None
+    return [close for _, close in got]
+
+
+def timedelta_days(later, earlier):
+    from datetime import date
+    return (date.fromisoformat(later) - date.fromisoformat(earlier)).days
+
+
+def speed(closes, tonight, sigma):
+    """The market's speed in calm sigmas (see FAST_AT), or None when a close, tonight's price or sigma is missing."""
+    if not closes or len(closes) < SPEED_CLOSES or not tonight or not sigma or tonight <= 0 or sigma <= 0:
+        return None
+    series = list(closes[-SPEED_CLOSES:]) + [tonight]
+    if any(not x or x <= 0 or not math.isfinite(x) for x in series):
+        return None
+    returns = [math.log(series[k] / series[k - 1]) for k in range(1, len(series))]
+    rv = math.sqrt(sum(r * r for r in returns) / len(returns))
+    return max(rv, SPEED_FLOOR * sigma) / sigma
+
+
+def three_day_line(base, sigma, zone, closes=None):
+    """The line's numbers, or None without a base or the day's volatility. Unrounded: rounded at render. `closes`: recent_closes'
+    answer; without it there is no speed and no fast line (`speed`, `fast` and `chance_inside_fast` are None)."""
     if not base or not sigma:
         return None
     root = math.sqrt(3)
     floor, high = base * math.exp(Q_LOW * sigma * root), base * math.exp(Q_HIGH * sigma * root)
-    return {"base": base, "sigma": sigma, "zone": zone,
-            "chance_above": CHANCE_ABOVE_FLOOR, "floor": floor, "floor_pct": (floor / base - 1) * 100,
-            "high": high, "high_pct": (high / base - 1) * 100}
+    pace = speed(closes, base, sigma)
+    fast = None if pace is None else pace >= FAST_AT
+    return {"base": base, "sigma": sigma, "zone": zone, "chance_inside": CHANCE_INSIDE,
+            "speed": pace, "fast": fast, "chance_inside_fast": CHANCE_INSIDE_FAST if fast else None,
+            "floor": floor, "floor_pct": (floor / base - 1) * 100, "high": high, "high_pct": (high / base - 1) * 100}
 
 
 def week_of(day):
@@ -194,7 +234,7 @@ def forecast_rows(day, view, recorded_at):
         return []
     common = {"local_date": day, "version": VERSION, "recorded_at": recorded_at, "base_price": three["base"]}
     rows = [dict(common, forecaster="three_day", version=THREE_DAY_VERSION, due_date=trading_nights_after(day, HORIZON_NIGHTS),
-                 forecast={k: three[k] for k in ("chance_above", "floor", "high", "sigma", "zone")})]
+                 forecast={k: three[k] for k in ("floor", "high", "sigma", "chance_inside", "speed", "fast", "chance_inside_fast")})]
     line = view.get("funds_line")
     if line:
         funds = view["funds"]
@@ -211,7 +251,11 @@ def score(forecaster, base, forecast, price, nights):
     base = float(base)
     out = {"price": price, "change_pct": (price / base - 1) * 100, "nights": len(nights)}
     if forecaster == "three_day":
-        out.update(above_floor=price > forecast["floor"])
+        if "chance_inside" in forecast:               # a "v3" row: it committed to the range; the change and the direction are measured, unprinted
+            out.update(inside=forecast["floor"] < price < forecast["high"], below=price <= forecast["floor"],
+                       above=price >= forecast["high"], higher=price > base)
+        else:
+            out.update(above_floor=price > forecast["floor"])
         if "chance_higher" in forecast:               # a "v1" row: it committed to the close's direction too
             out.update(higher=price > base)
     elif forecaster == "funds_week":

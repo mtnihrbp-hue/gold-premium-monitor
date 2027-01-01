@@ -7,6 +7,7 @@ evening's fallback.
     python kpi/kpi_nightly.py
 """
 
+import json
 import math
 import os
 import re
@@ -63,9 +64,9 @@ def market(price=251577090.0):
             "gap_now": -2.0, "gap_then": -3.0}
 
 
-def view(funds=None, pull=False, at=None, three=True, zone=None):
+def view(funds=None, pull=False, at=None, three=True, zone=None, closes=None):
     v = {"at": at or datetime(2026, 11, 10, 21, 0), "market": market(), "discount": {"now": -2.1, "then": -3.1, "index": "WallGold"},
-         "three_day": nightly.three_day_line(251577090.0, SIGMA, zone) if three else None,
+         "three_day": nightly.three_day_line(251577090.0, SIGMA, zone, closes) if three else None,
          "funds": funds, "room": {"total": 1276917803.0, "afran": 524491240.0, "gold": 752420190.0, "grams": 3, "since": "2026-11-01"},
          "pull": pull, "odds": [], "news": None, "headlines": 0}
     v["funds_line"] = nightly.funds_line(funds, v["three_day"])
@@ -87,8 +88,11 @@ class TheNumbers(unittest.TestCase):
     def test_03_the_chance_is_one_rate_every_night(self):
         """The zones barely moved it, and a month of 58% saw 38% (SP_D_HANDOFF.md 111.2, 113.5, 115)."""
         for zone in ("SELLERS", "BUYERS", "CROWDED", None):
-            self.assertNotIn("chance_higher", nightly.three_day_line(1e8, SIGMA, zone), "no longer printed, so no longer made")
-            self.assertEqual(nightly.three_day_line(1e8, SIGMA, zone)["chance_above"], 90)
+            line = nightly.three_day_line(1e8, SIGMA, zone)
+            self.assertNotIn("chance_higher", line, "no longer printed, so no longer made")
+            self.assertNotIn("chance_above", line, "the floor's own 90% is no longer printed (130.23)")
+            self.assertEqual(line["chance_inside"], 80)
+            self.assertEqual((line["speed"], line["fast"], line["chance_inside_fast"]), (None, None, None), "no closes, no speed")
 
     def test_04_no_base_or_volatility_no_line(self):
         self.assertIsNone(nightly.three_day_line(None, SIGMA, None))
@@ -174,7 +178,9 @@ class TheWords(unittest.TestCase):
         self.assertEqual(order, sorted(order))
         self.assertIn("18K 25.16M (market, tgju): −1.5%", text)
         self.assertIn("vs tonight's 25.16M", text)
-        self.assertIn("to close above 24.", text)
+        self.assertIn("In 3 days 18K usually lands between 24.", text)
+        self.assertIn("8 times in 10 since 2018.", text)
+        self.assertNotIn("to close above", text)
         self.assertIn("Discount 2.1% below world price (was 3.1% below at the close of 18 Aban)", text)
         # 75.2 + 52.4 is 127.6 on what is printed, not the 127.7 total: the gold prints as the residual, 75.3
         self.assertIn("75.3M toman in gold (3 g), 52.4M in Afran (fixed income) since 10 Aban · total 127.7M", text)
@@ -266,7 +272,7 @@ class TheWords(unittest.TestCase):
         tuesday = tn.build_nightly_message(view(nightly.funds_view(flows_for(TUESDAY, (1000, 400, 4000, 100)), TUESDAY)))
         self.assertIn("The chances above are historical rates (since 2018), not tonight's forecast.", tuesday)
         self.assertNotIn("to close higher", tuesday)
-        self.assertIn("90% to close above", tuesday)
+        self.assertIn("8 times in 10 since 2018", tuesday)
         self.assertLess(tuesday.index("Too early to call"), tuesday.index("The chances above"))
         self.assertLess(tuesday.index("The chances above"), tuesday.index("<b>THE EVENT</b>"))
         thursday = tn.build_nightly_message(view(nightly.funds_view(flows_for(THURSDAY, (1000, 400, 4000, 100)), THURSDAY)))
@@ -287,11 +293,14 @@ class TheRecord(unittest.TestCase):
         self.assertEqual(rows[0]["due_date"], date(2026, 11, 16))         # over the Friday (106.3)
         self.assertEqual(rows[1]["due_date"], date(2026, 11, 18))         # 7 days after the week's last session (100.3)
 
-    def test_18a_the_three_day_rows_are_v2_without_the_higher_chance_and_the_funds_week_is_v1(self):
+    def test_18a_the_three_day_rows_are_v3_with_the_range_and_the_speed_and_the_funds_week_is_v1(self):
         rows = self.rows()
-        self.assertEqual([(r["forecaster"], r["version"]) for r in rows], [("three_day", "v2"), ("funds_week", "v1")])
-        self.assertEqual(sorted(rows[0]["forecast"]), ["chance_above", "floor", "high", "sigma", "zone"])
-        self.assertEqual(rows[0]["forecast"]["chance_above"], 90, "the floor's record goes on")
+        self.assertEqual([(r["forecaster"], r["version"]) for r in rows], [("three_day", "v3"), ("funds_week", "v1")])
+        self.assertEqual(sorted(rows[0]["forecast"]), ["chance_inside", "chance_inside_fast", "fast", "floor", "high", "sigma", "speed"])
+        self.assertEqual(rows[0]["forecast"]["chance_inside"], 80)
+        self.assertEqual((rows[0]["forecast"]["speed"], rows[0]["forecast"]["fast"], rows[0]["forecast"]["chance_inside_fast"]),
+                         (None, None, None), "no closes were given: the row says so, and guesses nothing")
+        json.dumps(rows[0]["forecast"])
 
     def test_18b_a_week_not_yet_closed_commits_only_to_the_three_days(self):
         f = nightly.funds_view(flows_for(TUESDAY, (1000, 400, 4000, 100)), TUESDAY)
@@ -342,6 +351,12 @@ class TheRecord(unittest.TestCase):
         out = nightly.score("three_day", 100.0, {"floor": 97.0}, 101.0, {})    # a "v2" row committed to the floor alone
         self.assertNotIn("higher", out)
         self.assertTrue(out["above_floor"])
+        v3 = {"floor": 97.0, "high": 105.0, "chance_inside": 80, "speed": 0.5, "fast": False, "chance_inside_fast": None}
+        for price, inside, below, above in ((101.0, True, False, False), (96.0, False, True, False), (106.0, False, False, True)):
+            out = nightly.score("three_day", 100.0, v3, price, {date(2026, 11, 14): price})
+            self.assertEqual((out["inside"], out["below"], out["above"], out["higher"]), (inside, below, above, price > 100.0), price)
+            self.assertAlmostEqual(out["change_pct"], price - 100.0)
+            self.assertNotIn("above_floor", out, "a v3 row is judged on the range")
 
     def test_22b_a_line_judged_late_says_so(self):
         import main
@@ -682,6 +697,85 @@ class TheSwitch(unittest.TestCase):
             self.assertAlmostEqual(room["gold"], 1308429607.0 - 20651757.0)
         finally:
             session.close()
+
+
+class TheRange(unittest.TestCase):
+    """NEXT 3 DAYS as R&D registered it (RD_PREDICTION 9.1, rd-orderflow 7e7ef80; the owner, 2027-01-02): the range and, in a fast
+    week, the speed line. tests/fixtures/next3_checks.json holds R&D's three check nights."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "fixtures", "next3_checks.json"),
+                  encoding="utf-8") as f:
+            cls.checks = json.load(f)
+
+    def line(self, night):
+        c = self.checks["nights"][night]
+        return nightly.three_day_line(c["base"], c["sigma"], None, nightly.recent_closes(c["closes"], night))
+
+    def test_40_the_three_check_nights_reproduce_what_r_and_d_got(self):
+        for night, want in self.checks["expected"].items():
+            t = self.line(night)
+            self.assertEqual(round(t["speed"], 2), want["speed"], night)
+            self.assertEqual(t["fast"], want["fast"], night)
+            if "floor_m" in want:
+                self.assertEqual((round(t["floor"] / 1e7, 2), round(t["high"] / 1e7, 2)), (want["floor_m"], want["high_m"]), night)
+        self.assertEqual(self.line("2026-12-14")["chance_inside_fast"], 70)
+        self.assertIsNone(self.line("2026-12-27")["chance_inside_fast"])
+
+    def test_41_the_fast_line_prints_only_when_the_market_is_fast(self):
+        closes = lambda night: nightly.recent_closes(self.checks["nights"][night]["closes"], night)
+        fast = tn.build_nightly_message(view(closes=None))
+        self.assertNotIn("moving faster", fast)
+        c = self.checks["nights"]["2026-12-14"]
+        v = view()
+        v["three_day"] = nightly.three_day_line(c["base"], c["sigma"], None, closes("2026-12-14"))
+        text = "\n".join(tn._next(v))
+        self.assertIn("18K is moving faster than usual this week; in weeks like this the range held only 7 times in 10.", text)
+        self.assertIn("In 3 days 18K usually lands between 23.80M (−2.7%) and 25.64M (+4.8%) vs tonight's 24.46M: 8 times in 10 since 2018.", text)
+        v["three_day"] = nightly.three_day_line(c["base"], c["sigma"], None, closes("2026-12-27")[:4] * 2)
+        self.assertNotIn("moving faster", "\n".join(tn._next(v)))
+
+    def test_42_tonights_words_and_a_pull_names_the_base_as_it_always_did(self):
+        c = self.checks["nights"]["2027-01-01"]
+        v = view()
+        v["three_day"] = nightly.three_day_line(c["base"], c["sigma"], None, nightly.recent_closes(c["closes"], "2027-01-01"))
+        self.assertEqual(tn._next(v)[1], "In 3 days 18K usually lands between 24.49M (−2.8%) and 26.43M (+4.9%) vs tonight's 25.19M: "
+                                         "8 times in 10 since 2018.")
+        self.assertEqual(len(tn._next(v)), 2, "the heading and the line: not fast tonight")
+        v["pull"], v["at"] = True, datetime(2027, 1, 2, 17, 5)
+        self.assertIn("vs 25.19M now: 8 times in 10", tn._next(v)[1])
+        self.assertEqual(tn._next(v)[-1], "The rates are for the 21:00 close.")
+
+    def test_43_a_close_that_is_missing_is_no_speed_never_a_guess(self):
+        rows = self.checks["nights"]["2027-01-01"]["closes"]
+        self.assertEqual(len(nightly.recent_closes(rows, "2027-01-01")), 5)
+        self.assertIsNone(nightly.recent_closes(rows[-4:], "2027-01-01"), "four closes are not five")
+        self.assertIsNone(nightly.recent_closes(rows[:-1] + [dict(rows[-1], close=None)], "2027-01-01"), "a close without a number")
+        self.assertIsNone(nightly.recent_closes(rows[:-1] + [dict(rows[-1], close=0)], "2027-01-01"))
+        self.assertEqual(nightly.recent_closes(rows[:-1] + [dict(rows[-1], date="2027-01-01")], "2027-01-01")[-1], rows[-2]["close"],
+                         "tonight's own candle is not a close before tonight")
+        self.assertIsNone(nightly.recent_closes(rows, "2027-01-09"), "the newest close is more than four days old")
+        self.assertIsNone(nightly.recent_closes(None, "2027-01-01"))
+        c = self.checks["nights"]["2027-01-01"]
+        t = nightly.three_day_line(c["base"], c["sigma"], None, None)
+        self.assertEqual((t["speed"], t["fast"], t["chance_inside_fast"]), (None, None, None))
+        self.assertIsNotNone(t["floor"], "the range still stands without a speed")
+        self.assertIsNone(nightly.speed([1, 2, 3, 4], 5, 0.01))
+        self.assertIsNone(nightly.speed([1, 2, 3, 4, 5], None, 0.01))
+
+    def test_44_the_speed_has_a_floor_and_the_rows_carry_it(self):
+        flat = [2.5e8] * 5
+        self.assertAlmostEqual(nightly.speed(flat, 2.5e8, 0.014), 0.2, msg="a still market is 0.2 sigmas, not 0")
+        rows = nightly.forecast_rows(date(2027, 1, 1), view(closes=self.checks["nights"]["2026-12-14"]["closes"] and
+                                     nightly.recent_closes(self.checks["nights"]["2026-12-14"]["closes"], "2026-12-14")),
+                                     datetime(2027, 1, 1, 17, 30))
+        forecast = rows[0]["forecast"]
+        self.assertEqual(rows[0]["version"], "v3")
+        self.assertIsInstance(forecast["speed"], float)
+        self.assertIn(forecast["fast"], (True, False))
+        self.assertEqual(forecast["chance_inside_fast"], 70 if forecast["fast"] else None)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

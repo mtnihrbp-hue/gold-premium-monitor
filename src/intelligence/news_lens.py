@@ -3,7 +3,7 @@ which of them point toward a strike or toward a deal, picked and translated by t
 
 The model only picks and translates. It sees the headlines, never a price; it returns headline numbers and an
 English line for each; nothing it writes is a claim of its own:
-- a pick must be a headline it was given, at most three a side, none on both sides;
+- a pick must be a headline it was given, at most five a side, none on both sides;
 - a translation may carry no number the headline does not carry;
 - anything else is dropped, and a reply that cannot be read leaves the news out.
 

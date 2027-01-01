@@ -1792,7 +1792,8 @@ def _nightly_view(markets, world, usd, now, previous_odds=None, pull=False, prev
         then = reference["index_gap"]            # the same row NOW is read against, even when the session was not
     funds = nightly.funds_view(flows, today, (bourse or {}).get(today), bourse) if flows else None
     price = market["price"] if market and market["price"] else live_gold_price(markets)
-    three = nightly.three_day_line(price, _calm_sigma(now), funds["chance_zone"] if funds else None)
+    three = nightly.three_day_line(price, _calm_sigma(now), funds["chance_zone"] if funds else None,
+                                   nightly.recent_closes(view.get("closes18"), today))
     view.update({"discount": {"now": gap_now, "then": then, "index": INDEX_PLATFORM}, "three_day": three, "funds": funds,
                  "funds_line": nightly.funds_line(funds, three), "room": room, "pull": pull})
     return view
