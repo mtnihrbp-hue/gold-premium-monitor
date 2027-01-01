@@ -529,3 +529,32 @@ distance of 18K from world price in the dollar of the day, is the panel's `gap`:
   2. the Brier skill against M0 on test is +2% or more;
   3. the block bootstrap's 5th percentile of the test skill is above 0.
 - **Rules counted:** N2 one choice and one verdict; N4 two verdicts. N1 and N3 are descriptive.
+
+### 9.1 Results (`rd_dm_next3.py`, run 2027-01-01; output `data/rd_dm/next3.txt`, sha256 af340919…1367f)
+
+**Samples:** train 1,378 bases (2018-2023), test 808 (2024-01-01 to 2026-10-29).
+
+**N1, the current range (−1.11 / +1.89), measured.**
+- Inside the range: 83.3% of 2,186 bases (below the floor 8.5%, above the high 8.1%). Train 84.4%, test 81.6%.
+- By year 77-89%. Walk-forward, with each year's own 10% and 90% quantiles learned on the earlier years: 78.8%.
+- The record: 39 of 49 inside, with the stored floor and high.
+
+**N2, the speed-scaled range: FAILS.**
+- Chosen on train: w = 0.25, edges −0.9731 / +1.5411.
+- Test: inside 74.3% overall (mark 77-83). Calmest fifth 73.0% and fastest 73.5% (mark 75-85).
+- Its fastest fifth was closer to 80% than w = 0's (64.8%), the one mark it met. So "the range widens with the market" is not shown.
+
+**Described after the run, no choice made.** Production's edges by speed fifth: calm to fast 93.8 / 88.8 / 84.7 / 79.0 / 75.7%
+on train, and 87.9 / 83.5 / 81.3 / 84.8 / 71.0% on test.
+- In the fastest fifth (rv/σ ≥ 1.635198, train's cut) the range held 75.7% on train and 71.0% on test. The floor showed the same pattern in 9.9.
+- The record: 9 of 11 fast nights inside, 30 of 38 others.
+
+**N3, the dollar over the same three days (described).**
+- 18K higher: 80.8% when the dollar rose, 29.1% when it did not (train). On test: 80.6% and 27.3%.
+
+**N4: both FAIL.**
+- N4a, the dollar's last 3 days: coefficient −0.077 against the registered +. Test skill +0.30%, bootstrap 5th percentile −0.03%.
+- N4b, world's move not yet followed: coefficient +0.002. Test skill +0.00%, 5th percentile −0.01%.
+- The stated chances barely move, 56-60%.
+- The distance from the world price was not re-tested (b5, failed before).
+- No input known at 21:00 moves the chance of a higher close.
