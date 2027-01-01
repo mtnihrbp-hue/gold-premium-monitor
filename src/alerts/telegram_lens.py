@@ -69,7 +69,7 @@ def _in100(p):
 NO_ODDS = {None: "No market priced the ceasefire tonight.", "none": "No market priced the ceasefire tonight.",
            "unread": "The ceasefire odds could not be read tonight.",
            "unparsed": "The ceasefire market's wording was not recognised tonight.",
-           "near": "No ceasefire market runs more than two days ahead tonight."}
+           "near": "No ceasefire market ends two or more days ahead tonight."}
 
 
 def _event(v):
