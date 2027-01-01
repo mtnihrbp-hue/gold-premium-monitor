@@ -12989,3 +12989,39 @@ behavior. with a clear path of work, will start the next sprint, the closure of 
   question alone on the key, in NVIDIA's sample form and in ours, no reply in 150 and 120 s; Qwen4 35B answered both in under
   15 s. No free capacity is an inference; one more try follows at 00:00 Tehran. R&D found no free Kimi on OpenRouter,
   Hugging Face or Groq.
+
+### 130.20 The week of 2026-12-26 to 2027-01-01 checked; seven NIGHT messages reviewed (2027-01-01)
+
+**On track**
+- Every gold-monitor run since the merge succeeded (85), and the forward test and the shadow each ran every day. Neon 115 MB.
+- The decider: four judges answered on all six nights 12-26 to 12-31. Refused once (12-31, "Token rate limit exceeded");
+  the second try was answered. Production's 21:00 logs.
+- The bourse was read as "traded" on 12-26, 12-27, 12-28 and 12-30. The follow-ups of 12-28 and 12-31 were sent.
+
+**Off track**
+- **"No market priced the ceasefire tonight" is false,** on all 21 stored nights (from 12-11). Polymarket now words it "US x
+  Iran effective ceasefire continues through January 2, 2027?"; `collector/polymarket.QUESTION` wants neither "effective" nor
+  the year. Its list also returns 100 markets where 300 are asked, so the later dates are missed. Read on 2027-01-01 about
+  13:00: holds through January 2 82%, 15 46%, 31 32%. The market counts a US air or missile strike on Iran as the break.
+- **Tether's change is not against "our reading" as the header says,** but against tgju's daily close: said +0.5, +0.9, +0.9%
+  on 12-29, 12-30, 12-31; against the message of the night before +1.2, +0.5, +1.7%. The other NOW lines agree.
+- **The 3-day line's record:** 49 resolved since 11-10. "Close higher": 18, where the printed chances (58-60%) expect 29. "Above
+  the floor" (90%): 42. The windows overlap; taking every third night, 6 of 16 or 17 in each of the three series. The message
+  says accuracy is tracked and never shows it.
+- **The phone was silent from 12-28 20:52 to 12-30 07:01.** Daric was missing from all 13 runs of 12-29; Monday 12-28's
+  promised follow-up was never sent, and NIGHT of 12-29 named Tuesday as not read and not Monday.
+- **The session count is 0 at 19:00 on 3 of 4 trading days** (12-27, 12-28, 12-30): the day's row was not in TSETMC's list
+  yet (inferred). Only the live readings kept NIGHT from calling those days closed.
+- **Headlines:** Syria-Israel talks under "Toward a deal" and summed up as if about Iran (12-30), a strike in Lebanon and the
+  same Ulianov story twice (12-27). A BUY was stored on Friday 12-25 14:01 and not sent (parked).
+
+**The two reviewers** (the owner's request; `probe-lens` `8c07942` and `54356ef`, runs 53119735253 and 53120879354; the text went
+in a temporary secret and the replies came back encrypted, since the repository is public; both secrets deleted):
+- Nemotron 3.5 Super (OpenRouter) scored the message 3 of 10, Qwen4 35B (NVIDIA) 4 of 10.
+- Both: the Syria-Israel headlines, the duplicate, the Treasury line, the repeated lines, the discount's moves unexplained, no
+  buying and selling cost. Nemotron also found the Tether error, the missing Monday and the absent track record.
+- Wrong: Qwen4 counts Saturday to Tuesday as three sessions; Nemotron calls 28-30 Azar the wrong week. The funds' usual
+  1,083B for both 4 and 5 sessions was recomputed and holds (1,082.99 and 1,083.15).
+- Kimi K3.1 Pro did not answer a third time (100 s): dropped.
+
+**Nothing is changed yet:** the corrections wait for the owner.
