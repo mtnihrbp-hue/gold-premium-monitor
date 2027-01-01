@@ -260,7 +260,7 @@ class LensKPI(unittest.TestCase):
         self.assertNotIn("In short", text, "no sum-up, no line")
         self.assertTrue(text.startswith("<b>GOLDPremium: LENS</b> · 9 Aban, 21:05"))
         self.assertTrue(text.endswith(telegram_lens.FOOTER))
-        self.assertIn("to 11 Aban: 92 in 100; to 17 Aban: 71 in 100 (was 75)", text)
+        self.assertIn("No US air or missile strike on Iranian soil by 11 Aban: 92 in 100; by 17 Aban: 71 in 100 (was 75)", text)
         self.assertIsNone(re.search(r"\b(January|February|March|April|May|June|July|August|September|October|November"
                                     r"|December|20\d\d-\d\d-\d\d)\b", text))
         long = "x" * 120
@@ -270,7 +270,7 @@ class LensKPI(unittest.TestCase):
     def test_11_what_was_not_read_is_said_and_the_rest_still_goes(self):
         text = telegram_lens.build_lens_message(view(market=None, odds=[], news=None, flags={}))
         self.assertIn("tgju's closes could not be read tonight.", text)
-        self.assertIn("No market priced the ceasefire tonight.", text)
+        self.assertIn("US strike odds for Iran could not be loaded tonight.", text)     # no state given: unread, not "none"
         self.assertIn("The headlines were not read tonight.", text)
         self.assertIn("No headline of 4 pointed either way.",
                       telegram_lens.build_lens_message(view(news={"strike": [], "deal": []})))

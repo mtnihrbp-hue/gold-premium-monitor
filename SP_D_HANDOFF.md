@@ -13032,7 +13032,11 @@ Approved by the owner on 2027-01-01 after 130.20; the preview, the replays and w
 to the main session, not in this file.
 
 - **The ceasefire's odds:** `collector/polymarket.read` says "ok", "none", "unread" or "unparsed"; only "none" may print "No
-  market priced the ceasefire tonight". A rename is printed as `POLYMARKET: UNPARSED` the same night.
+  market priced the ceasefire tonight". A rename is printed as `POLYMARKET: UNPARSED` the same night. **The owner's words
+  (2027-01-01, after the preview):** the line is "No US air or missile strike on Iranian soil by <day>: N in 100; by <day>: N in
+  100" (what the market resolves on; "Ceasefire holds" said more), and with no odds: none "No market priced a US strike on Iran
+  tonight."; unread (and a state not given) "US strike odds for Iran could not be loaded tonight."; unparsed "US strike market
+  wording not recognised tonight."; near "No US strike market on Iran ends two or more days ahead."
 - **Tether's change** is tonight's Tether against the one last night's message read, one source at both ends, kept in
   `state.json` (`lens.tether`, `lens.tether_prev`); without it there is no Tether line.
 - **The headlines:** one scope for all four judges; one story prints once; "In short" says only what the printed lines say;

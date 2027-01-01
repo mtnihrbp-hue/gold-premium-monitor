@@ -229,18 +229,25 @@ class TheOddsWords(unittest.TestCase):
         from alerts import telegram_lens
         lines = {state: telegram_lens._event({"odds": [], "odds_read": state, "news": None, "headlines": 0})[1]
                  for state in ("none", "unread", "unparsed", "near", None)}
-        priced = [s for s, line in lines.items() if "No market priced the ceasefire" in line]
-        self.assertEqual(sorted(priced, key=str), [None, "none"])
+        priced = [s for s, line in lines.items() if "No market priced" in line]
+        self.assertEqual(priced, ["none"], "a state the read did not give says unread, never that no market priced it")
+        self.assertEqual(lines[None], lines["unread"])
         self.assertEqual(len({lines["unread"], lines["unparsed"], lines["near"], lines["none"]}), 4)
-        self.assertIn("could not be read", lines["unread"])
-        self.assertIn("not recognised", lines["unparsed"])
+        self.assertEqual(lines["none"], "<i>No market priced a US strike on Iran tonight.</i>")
+        self.assertEqual(lines["unread"], "<i>US strike odds for Iran could not be loaded tonight.</i>")
+        self.assertEqual(lines["unparsed"], "<i>US strike market wording not recognised tonight.</i>")
+        self.assertEqual(lines["near"], "<i>No US strike market on Iran ends two or more days ahead.</i>")
 
     def test_odds_shown_say_nothing_of_the_read(self):
         from datetime import date
         from alerts import telegram_lens
         text = "\n".join(telegram_lens._event({"odds": [(date(2027, 1, 3), 0.82, None)], "odds_read": "ok", "news": None, "headlines": 0}))
-        self.assertIn("Ceasefire holds to", text)
+        self.assertIn("No US air or missile strike on Iranian soil by ", text)
+        self.assertNotIn("Ceasefire holds", text)
         self.assertNotIn("No market", text)
+        two = "\n".join(telegram_lens._event({"odds": [(date(2027, 1, 3), 0.82, 0.88), (date(2027, 1, 15), 0.46, None)],
+                                              "odds_read": "ok", "news": None, "headlines": 0}))
+        self.assertRegex(two, r"soil by \d+ Dey: 82 in 100 \(was 88\); by \d+ Dey: 46 in 100\n<i>Real-money odds, Polymarket</i>")
 
 
 if __name__ == "__main__":

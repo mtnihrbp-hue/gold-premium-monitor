@@ -65,20 +65,23 @@ def _in100(p):
 
 
 # What the odds line says when no odds are shown, by what the read found (collector/polymarket.read; SP_D_HANDOFF.md 130.21):
-# only "none" may say that no market priced it. The other three are proposed wording, in the preview for the owner.
-NO_ODDS = {None: "No market priced the ceasefire tonight.", "none": "No market priced the ceasefire tonight.",
-           "unread": "The ceasefire odds could not be read tonight.",
-           "unparsed": "The ceasefire market's wording was not recognised tonight.",
-           "near": "No ceasefire market ends two or more days ahead tonight."}
+# only "none" may say that no market priced it.
+# The words are the owner's (2027-01-01, after the preview). A state the read did not give (None) is not "none": it says unread.
+NO_ODDS = {"none": "No market priced a US strike on Iran tonight.",
+           "unread": "US strike odds for Iran could not be loaded tonight.",
+           "unparsed": "US strike market wording not recognised tonight.",
+           "near": "No US strike market on Iran ends two or more days ahead."}
+NO_ODDS[None] = NO_ODDS["unread"]
+STRIKE_BY = "No US air or missile strike on Iranian soil"     # what the market resolves on; Israel's strikes do not break it
 
 
 def _event(v):
     lines = ["<b>THE EVENT</b>"]
     if v["odds"]:
-        parts = [f"to {_day(end)}: {_in100(holds)} in 100" + (f" (was {_in100(was)})" if was is not None
+        parts = [f"by {_day(end)}: {_in100(holds)} in 100" + (f" (was {_in100(was)})" if was is not None
                                                             and _in100(was) != _in100(holds) else "")
                  for end, holds, was in v["odds"]]
-        lines += ["Ceasefire holds " + "; ".join(parts), "<i>Real-money odds, Polymarket</i>"]
+        lines += [f"{STRIKE_BY} " + "; ".join(parts), "<i>Real-money odds, Polymarket</i>"]
     else:
         lines.append(f"<i>{NO_ODDS.get(v.get('odds_read'), NO_ODDS[None])}</i>")
     news = v["news"]

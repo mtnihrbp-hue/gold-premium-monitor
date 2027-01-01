@@ -56,6 +56,7 @@ import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
 
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")   # test_111 opens an in-memory database; run_all sets the same
 SRC_DIR = os.path.join(os.path.dirname(__file__), "..", "src")
 sys.path.insert(0, SRC_DIR)
 
