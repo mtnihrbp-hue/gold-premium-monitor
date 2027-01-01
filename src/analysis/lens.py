@@ -54,7 +54,7 @@ def _last_tether_close(candles):
 
 
 def market_now(price, world, usd, candles, today, reference=None, tether_live=None, tether_via=None, tether_close_of=None,
-               nobitex=None):
+               nobitex=None, tether_before=None):
     """Now against the reference: `reference` (reference_from: our own last reading of the day before), or, when it
     could not be read, tgju's last close before `today` (ISO), the header naming it. `candles` maps tgju's keys to
     their daily rows. Tether is tgju's at both ends either way: `tether_live`, its latest tick of this evening (rial),
@@ -66,6 +66,13 @@ def market_now(price, world, usd, candles, today, reference=None, tether_live=No
     tgju's candle for that day is not in hand. A phone end more than 10% from the last known Tether is refused. `tether_from`
     says what each end came from, for the log. "The highest on record" needs tgju's history; without it the clause is
     dropped, never judged on part of it.
+    **With a `reference` (our own reading of the night before) the header says "our reading of <day>, 21:01", so Tether is
+    tonight's against the Tether read last night, one source at both ends (SP_D_HANDOFF.md 130.21): tgju's tick (or the phone's
+    copy of it) against `tether_before` ({"price", "how"}: tgju's tick kept from last night, or the phone's copy of it at
+    the reference reading's time), or Nobitex against Nobitex (`nobitex`). It was tgju's tick against tgju's daily close, a
+    different quantity under that header (+0.5, +0.9, +0.9% said on 12-29 to 12-31 where the night before's message gave +1.2,
+    +0.5, +1.7%). Without last night's Tether of the same source there is no Tether line, never a change under a header it does
+    not match; the tgju close path above is kept for the night a reference could not be read.**
     `nobitex` ({"now", "ref"}, each {"price", "at"} or None; SP_D_HANDOFF.md 130.17) is the last resort when there is no tgju
     tick at all: Nobitex's Tether now against Nobitex's at the reference reading's own time, one source at both ends and never
     against a tgju close. Either end missing, or the two more than 10% apart, is no Tether line, said in the log; it is not
@@ -75,9 +82,10 @@ def market_now(price, world, usd, candles, today, reference=None, tether_live=No
         return None
     day = reference["day"] if reference else ref["date"]
     w0, u0 = (_on_or_before(candles.get(k), day) for k in ("ons", "price_dollar_rl"))
-    t0 = next((c for c in candles.get("crypto-tether-irr") or () if c.get("date") == day and c.get("close")), None)
+    t0 = (None if reference else
+          next((c for c in candles.get("crypto-tether-irr") or () if c.get("date") == day and c.get("close")), None))
     close_via = "tgju"
-    if t0 is None and tether_close_of is not None and tether_live:
+    if t0 is None and not reference and tether_close_of is not None and tether_live:
         phone_close = tether_close_of(day)
         if phone_close:
             t0, close_via = {"date": day, "close": phone_close}, "phone"
@@ -91,13 +99,24 @@ def market_now(price, world, usd, candles, today, reference=None, tether_live=No
     from_ = {"tgju": "tgju", "phone": "the phone"}
     tether_from = (f"tick from {from_[tether_via or 'tgju']}, close of {day} from {from_[close_via]}" if tether else None)
     refused = None
-    if tether and "phone" in (tether_via, close_via):
+    tether_pct = None
+    if reference and tether_live:
+        before = tether_before or {}
+        if not before.get("price"):
+            refused = "no tgju Tether of last night's reading to compare with"
+        elif not within_band(tether_live, before["price"]):
+            refused = f"the tick {tether_live:,.0f} is more than 10% from last night's {before['price']:,.0f}"
+        else:
+            tether, tether_pct = tether_live, pct(tether_live, before["price"])
+            tether_from = (f"tick from {from_[tether_via or 'tgju']} against {before['price']:,.0f}, {before.get('how') or 'last night'}")
+    if tether and "phone" in (tether_via, close_via) and not reference:
         last = _last_tether_close(candles)
         if not within_band(tether, t0["close"]):
             tether, refused = None, f"the tick {tether_live:,.0f} is more than 10% from the close {t0['close']:,.0f}"
         elif close_via == "phone" and not within_band(t0["close"], last):
             tether, refused = None, f"the phone's close {t0['close']:,.0f} is more than 10% from tgju's last {last:,.0f}"
-    tether_pct = pct(tether, t0 and t0["close"])
+    if not reference:
+        tether_pct = pct(tether, t0 and t0["close"])
     nobitex_used = False
     if not tether_live and nobitex is not None:
         now_end, ref_end = nobitex.get("now"), nobitex.get("ref")
@@ -152,8 +171,20 @@ def read_flags(market, odds_shown, strikes):
     return flags
 
 
+def kept_tether(previous, reference, src):
+    """Last night's Tether as the night before kept it ({"day", "price", "src"} in state.json), when it is the reading
+    the header names (`reference["day"]`) and of the source `src`: {"price", "how"}, else None."""
+    if not previous or not reference or previous.get("day") != reference.get("day") or previous.get("src") != src:
+        return None
+    try:
+        price = float(previous["price"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return {"price": price, "how": "the Tether last night's message read"} if price > 0 else None
+
+
 def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None, fetch_odds=None, news=None,
-               reference=None, fetch_tether=None, phone=None):
+               reference=None, fetch_tether=None, phone=None, previous_tether=None):
     """Everything the lens prints, read now. The fetchers default to tgju, Polymarket, the channels and Groq.
     `reference`: NOW's reference reading (reference_from); without it, tgju's last close. `fetch_tether`: tonight's
     Tether in rial, or None (tgju's latest tick, when it has a recent one); it raises when tgju is refused. `phone`
@@ -211,18 +242,32 @@ def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None,
             print(f"LENS: the phone's Tether tick {tick['price']:,.0f} at {tick['at']:%H:%M}Z")
         elif phone:
             print("LENS: the phone has no Tether tick of the last hour")
-    nobitex = None
-    if not tether_live and phone and reference:          # no tgju tick, the phone's copy of it neither: Nobitex, both ends
-        nobitex = {"now": phone.nobitex_now(now), "ref": phone.nobitex_at(reference["at"])}
+    nobitex, tether_before = None, None
+    if tether_live and reference:                        # tonight's tgju tick against last night's, one source at both ends
+        tether_before = kept_tether(previous_tether, reference, "tgju")
+        if tether_before is None and phone:              # not kept (the first night, a night missed): the phone's copy of it
+            tick = phone.tether_tick(reference["at"])
+            if tick:
+                tether_before = {"price": tick["price"], "how": f"the phone's tgju tick of {tick['at']:%H:%M}Z, the reference reading's time"}
+    elif not tether_live and phone and reference:        # no tgju tick, the phone's copy of it neither: Nobitex, both ends
+        then = kept_tether(previous_tether, reference, "nobitex")
+        nobitex = {"now": phone.nobitex_now(now), "ref": then and {"price": then["price"], "at": reference["at"]}
+                   or phone.nobitex_at(reference["at"])}
     market = market_now(live_gold_price(markets), world, usd, candles, today.isoformat(), reference, tether_live,
-                        tether_via, phone.tether_close if phone else None, nobitex)
+                        tether_via, phone.tether_close if phone else None, nobitex, tether_before)
     if market and (market.get("tether_from") or market.get("tether_refused")):
         print("LENS: Tether: " + (market["tether_from"] or f"refused, {market['tether_refused']}"))
     odds_shown, odds_state = odds_view(fetch_odds(now), previous_odds, today)
     picks, headlines = news()
     seed = case_library.load()
     strikes, deals = case_library.summary(seed, "strike"), case_library.summary(seed, "deal")
+    tether_state = None                  # tonight's reading, whether or not a change could be printed: tomorrow's comparison
+    if tether_live:
+        tether_state = {"day": today.isoformat(), "price": tether_live, "src": "tgju"}
+    elif nobitex and nobitex.get("now"):
+        tether_state = {"day": today.isoformat(), "price": nobitex["now"]["price"], "src": "nobitex"}
     return {"at": local_now(now), "market": market, "odds": odds_shown, "odds_state": odds_state, "odds_read": odds_read.get("state"),
+            "tether_state": tether_state,
             "news": picks, "headlines": headlines, "strikes": strikes, "deals": deals,
             "base": seed["base"], "first_case": min(c["date"] for c in seed["cases"]),
             "flags": read_flags(market, odds_shown, strikes)}

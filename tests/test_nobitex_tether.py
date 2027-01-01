@@ -133,12 +133,12 @@ class TheView(unittest.TestCase):
     def test_not_asked_when_tgju_or_the_phones_tgju_tick_answers(self):
         phone = FakePhone(now=NOBITEX_NOW, ref=NOBITEX_REF)
         self.view(candles(), phone, tether_raises=False, tether=2_911_210.0)
-        self.assertEqual(phone.asked, [])
+        self.assertEqual(phone.asked, ["tick"], "only the tgju tick at the reference time, last night's, when none was kept (130.21)")
         phone = FakePhone(tick={"price": 2_915_080.0, "at": datetime(2026, 12, 22, 17, 29)}, now=NOBITEX_NOW, ref=NOBITEX_REF)
         market, _ = self.view(candles(), phone)
-        self.assertEqual(phone.asked, ["tick"])
+        self.assertEqual(phone.asked, ["tick", "tick"], "tonight's tick, then the one at the reference reading's time")
         self.assertEqual(market["tether"], 2_915_080.0)
-        self.assertEqual(market["tether_from"], f"tick from the phone, close of {DAY} from tgju")
+        self.assertTrue(market["tether_from"].startswith("tick from the phone against 2,915,080"))
 
     def test_no_reading_near_the_reference_is_no_tether_line(self):
         market, said = self.view(candles(), FakePhone(now=NOBITEX_NOW, ref=None))

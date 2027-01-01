@@ -3598,6 +3598,35 @@ class KPICoherence(unittest.TestCase):
             self.assertNotIn("collector.polymarket", _read(SRC / path), f"{path} reads the odds itself")
 
 
+    def test_109_the_tether_change_is_read_against_the_reading_the_header_names(self):
+        """130.21: the header says "our reading of <yesterday>, 21:01"; the Tether change was tgju's tick against tgju's daily
+        close (+0.5, +0.9, +0.9% where the night before's message gave +1.18, +0.50, +1.73%). Under that header it is tonight's
+        Tether against the one last night's message read, one source at both ends; state.json carries it from night to night
+        (the pull reads it and never writes it)."""
+        import contextlib
+        import io
+        from alerts import telegram_nightly
+        from analysis import lens as _lens
+        day, ref_at = "2026-12-21", datetime(2026, 12, 21, 17, 31)
+        reference = {"day": day, "at": ref_at, "price": 249_500_000.0, "world": 3_575.0, "usd": 2_890_000.0, "fair": 255_000_000.0,
+                     "index_gap": -2.0}
+        candles = {"geram18": [{"date": day, "close": 249_000_000.0}], "ons": [{"date": day, "close": 3_580.0}],
+                   "price_dollar_rl": [{"date": day, "close": 2_890_000.0}],
+                   "crypto-tether-irr": [{"date": day, "close": 2_935_300.0}], "tether_history": []}
+        with contextlib.redirect_stdout(io.StringIO()):
+            view = _lens.build_view({"wallgold": {"status": "OK", "price": 250_000_000.0}}, 3_590.0, 2_895_000.0,
+                                    datetime(2026, 12, 22, 17, 30), fetch_candles=lambda: candles, fetch_odds=lambda now: [],
+                                    news=lambda: (None, 0), fetch_tether=lambda: 2_950_000.0, reference=reference,
+                                    previous_tether={"day": day, "price": 2_915_600.0, "src": "tgju"})
+        text = "\n".join(telegram_nightly._now(dict(view, discount=None)))
+        self.assertIn("vs our reading of", text)
+        self.assertIn("Tether 295,000: +1.2%", text, "against last night's, not +0.5% against tgju's close")
+        main_src = _read(SRC / "main.py")
+        self.assertIn('previous_tether=kept.get("tether")', main_src)
+        self.assertIn('previous_tether=(state.get("lens") or {}).get("tether")', main_src)
+        self.assertEqual(main_src.count('state["lens"]["tether"] = view["tether_state"]'), 1, "only the night's own run keeps it")
+
+
 if __name__ == "__main__":
     print("=" * 55)
     print("CROSS-CUTTING COHERENCE")

@@ -1728,7 +1728,7 @@ def _bourse_session(session, day):
     return state
 
 
-def _nightly_view(markets, world, usd, now, previous_odds=None, pull=False):
+def _nightly_view(markets, world, usd, now, previous_odds=None, pull=False, previous_tether=None):
     """Everything the nightly message prints. `usd` is bonbast's, in Tomans. A part that cannot be read is None and
     the message says unknown: the fail-safe law, and the evening's fallback retired (104.5)."""
     from datetime import date as _date
@@ -1743,7 +1743,7 @@ def _nightly_view(markets, world, usd, now, previous_odds=None, pull=False):
     reference = _stored_reference(today - timedelta(days=1))
     from analysis.phone_fallback import Phone
     view = lens.build_view(markets, world, usd * 10 if usd else None, now, previous_odds=previous_odds,
-                           reference=reference, phone=Phone(get_session))
+                           reference=reference, phone=Phone(get_session), previous_tether=previous_tether)
     market = view["market"]
     fair = calculate_fair_price(world, usd) * 10 if world and usd else None
     gap_now = signed_gap((index_markets(markets).get(INDEX_PLATFORM) or {}).get("price"), fair)
@@ -1915,7 +1915,7 @@ def _nightly_run(markets, world, usd, now, state, config=None, night_chart=None)
         kept = (state or {}).get("lens") or {}
         if kept.get("date") == day:
             return
-        view = _nightly_view(markets, world, usd, now, previous_odds=kept.get("odds"))
+        view = _nightly_view(markets, world, usd, now, previous_odds=kept.get("odds"), previous_tether=kept.get("tether"))
         if night_chart:
             drawn, chart = True, night_chart((view.get("market") or {}).get("price"))
         text = build_nightly_message(view)
@@ -1927,6 +1927,8 @@ def _nightly_run(markets, world, usd, now, state, config=None, night_chart=None)
             return
         if state is not None:
             state["lens"] = {"date": day, "odds": view["odds_state"]}
+            if view.get("tether_state"):         # tomorrow's Tether change is read against this one (130.21)
+                state["lens"]["tether"] = view["tether_state"]
             from analysis import funds_followup
             if funds_followup.note(state, view.get("funds"), now):
                 print(f"FUNDS follow-up: tonight's report lacks {view['funds']['today']:%A}'s session; its figures follow tomorrow morning")
@@ -1977,7 +1979,8 @@ def _send_nightly_pull(state):
     now = datetime.utcnow()
     try:
         world, usd, markets = _collect_read_only(now, state)
-        view = _nightly_view(markets, world, usd, now, previous_odds=(state.get("lens") or {}).get("odds"), pull=True)
+        view = _nightly_view(markets, world, usd, now, previous_odds=(state.get("lens") or {}).get("odds"), pull=True,
+                              previous_tether=(state.get("lens") or {}).get("tether"))
         if not send_nightly(tagged(build_nightly_message(view), "analyze")):
             print("::warning title=PULL::the message was not accepted by Telegram")
             return
