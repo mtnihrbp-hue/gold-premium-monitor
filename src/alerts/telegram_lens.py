@@ -64,6 +64,14 @@ def _in100(p):
     return (round(p * 1000) + 5) // 10           # half up, as a reader rounds: 74.5 in 100 reads 75
 
 
+# What the odds line says when no odds are shown, by what the read found (collector/polymarket.read; SP_D_HANDOFF.md 130.21):
+# only "none" may say that no market priced it. The other three are proposed wording, in the preview for the owner.
+NO_ODDS = {None: "No market priced the ceasefire tonight.", "none": "No market priced the ceasefire tonight.",
+           "unread": "The ceasefire odds could not be read tonight.",
+           "unparsed": "The ceasefire market's wording was not recognised tonight.",
+           "near": "No ceasefire market runs more than two days ahead tonight."}
+
+
 def _event(v):
     lines = ["<b>THE EVENT</b>"]
     if v["odds"]:
@@ -72,7 +80,7 @@ def _event(v):
                  for end, holds, was in v["odds"]]
         lines += ["Ceasefire holds " + "; ".join(parts), "<i>Real-money odds, Polymarket</i>"]
     else:
-        lines.append("<i>No market priced the ceasefire tonight.</i>")
+        lines.append(f"<i>{NO_ODDS.get(v.get('odds_read'), NO_ODDS[None])}</i>")
     news = v["news"]
     if news is None:
         lines.append("<i>The headlines were not read tonight.</i>")

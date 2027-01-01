@@ -173,14 +173,18 @@ def read_flags(market, odds_shown, strikes):
 
 def kept_tether(previous, reference, src):
     """Last night's Tether as the night before kept it ({"day", "price", "src"} in state.json), when it is the reading
-    the header names (`reference["day"]`) and of the source `src`: {"price", "how"}, else None."""
-    if not previous or not reference or previous.get("day") != reference.get("day") or previous.get("src") != src:
-        return None
-    try:
-        price = float(previous["price"])
-    except (KeyError, TypeError, ValueError):
-        return None
-    return {"price": price, "how": "the Tether last night's message read"} if price > 0 else None
+    the header names (`reference["day"]`) and of the source `src`: {"price", "how"}, else None. `previous` is one kept reading
+    or a list of them (the last two nights: a pull between NIGHT and midnight finds tonight's kept and reads last night's)."""
+    for kept in (previous if isinstance(previous, (list, tuple)) else [previous]):
+        if not kept or not reference or kept.get("day") != reference.get("day") or kept.get("src") != src:
+            continue
+        try:
+            price = float(kept["price"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if price > 0:
+            return {"price": price, "how": "the Tether last night's message read"}
+    return None
 
 
 def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None, fetch_odds=None, news=None,
@@ -266,7 +270,7 @@ def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None,
         tether_state = {"day": today.isoformat(), "price": tether_live, "src": "tgju"}
     elif nobitex and nobitex.get("now"):
         tether_state = {"day": today.isoformat(), "price": nobitex["now"]["price"], "src": "nobitex"}
-    return {"at": local_now(now), "market": market, "odds": odds_shown, "odds_state": odds_state, "odds_read": odds_read.get("state"),
+    return {"at": local_now(now), "market": market, "odds": odds_shown, "odds_state": odds_state, "odds_read": ("near" if odds_read.get("state") == "ok" and not odds_shown else odds_read.get("state")),
             "tether_state": tether_state,
             "news": picks, "headlines": headlines, "strikes": strikes, "deals": deals,
             "base": seed["base"], "first_case": min(c["date"] for c in seed["cases"]),

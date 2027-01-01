@@ -205,14 +205,16 @@ def validate(reply, heads):
 STRONG = re.compile(r"\b(strong|strongly|stronger|strongest|significant|significantly|major|sharp|sharply|dramatic|dramatically|"
                     r"decisive|decisively|massive|huge|serious|seriously)\b", re.I)
 NAME = re.compile(r"\b[A-Z][A-Za-z\-]*")
-SCOPE_NAMES = {"iran", "iranian", "us", "american", "israel", "israeli"}      # what the sum-up's own scope names
+SCOPE_NAMES = {"iran", "iranian", "iranians", "us", "american", "americans", "israel", "israeli", "israelis"}   # what the scope names
+ABBREVIATIONS = re.compile(r"\b(U)\.(S|N|K)\.(?:(A)\.)?")                        # U.S., U.S.A., U.N., U.K. read as US, USA, UN, UK
 
 
 def _names(text, skip_first=False):
     """The capitalised words of `text` (lower case, without a possessive), the first word of each sentence apart when
     `skip_first`: a sentence's first word is capitalised whatever it is."""
     out = set()
-    for sentence in re.split(r"(?<=[.!?])\s+", " ".join(str(text or "").split())):
+    text = ABBREVIATIONS.sub(lambda m: "".join(g for g in m.groups() if g), " ".join(str(text or "").split()))
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
         for i, m in enumerate(NAME.finditer(sentence)):
             if not (skip_first and m.start() == 0):
                 out.add(m.group(0).lower().rstrip("-"))
@@ -228,7 +230,8 @@ def _read(text, picked, lines=None):
         return None
     if not _numbers(text) <= set().union(*(_numbers(h) for h in picked)):
         return None
-    if lines is not None and not _names(text, skip_first=True) <= (_names(" ".join(lines)) | {w.lower() for l in lines for w in re.findall(r"[A-Za-z]+", l)} | SCOPE_NAMES):
+    if lines is not None and not _names(text, skip_first=True) <= (_names(" ".join(lines)) | SCOPE_NAMES
+                                                                  | {w.lower() for l in lines for w in re.findall(r"[A-Za-z]+", ABBREVIATIONS.sub(lambda m: "".join(g for g in m.groups() if g), l))}):
         return None
     return html.escape(text, quote=False)
 
@@ -498,22 +501,22 @@ def vote(heads, judged, merged=None):
     place = {}
     for i, h in enumerate(heads):
         place.setdefault(h, i)
-    out = {}
-    candidates = {side: sorted(((h, who) for (s, h), who in votes.items() if s == side and len(who) >= VOTE_MIN),
-                               key=lambda item: (-len(item[1]), place.get(item[0], len(heads)))) for side in ("strike", "deal")}
-    chosen = []                                       # (headline, side) printed so far: one story prints once, on either side
-    for side in ("strike", "deal"):
-        out[side] = []
-        for h, who in candidates[side]:
-            if len(out[side]) == PER_SIDE:
-                break
-            twin = next((c for c, _ in chosen if same_story(h, c)), None)
-            if twin is not None:                      # the better-voted, or the earlier in the listing, was printed first
-                if merged is not None:
-                    merged.append([twin, h])
-                continue
-            chosen.append((h, side))
-            out[side].append((h, who[0][1]))
+    # every candidate of both sides in one order, so that of two headlines of one story, on either side, the better voted (then the
+    # earlier in the listing) is the one printed: a strike headline is not printed over its better-voted twin under deal
+    stands = sorted(((side, h, who) for (side, h), who in votes.items() if len(who) >= VOTE_MIN),
+                    key=lambda item: (-len(item[2]), place.get(item[1], len(heads)), item[0] != "strike"))
+    chosen = []                                       # headlines printed so far: one story prints once
+    out = {"strike": [], "deal": []}
+    for side, h, who in stands:
+        if len(out[side]) == PER_SIDE:
+            continue
+        twin = next((c for c in chosen if same_story(h, c)), None)
+        if twin is not None:
+            if merged is not None:
+                merged.append([twin, h])
+            continue
+        chosen.append(h)
+        out[side].append((h, who[0][1]))
     return out, {k: [m for m, _ in who] for k, who in votes.items()}
 
 

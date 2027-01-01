@@ -183,5 +183,65 @@ class TheShadowKeepsBothKinds(unittest.TestCase):
             self.assertIn('"prompt_version": news_lens.PROMPT_VERSION', f.read())
 
 
+class TheReview(unittest.TestCase):
+    """The master's review of 2027-01-01."""
+    LINES = ["US says Iran talks at deadlock", "Israelis and Americans weigh a strike, Reuters says"]
+
+    def read(self, text):
+        return news_lens._read(text, ["x"], self.LINES)
+
+    def test_abbreviations_and_peoples_are_not_unknown_names(self):
+        self.assertIsNotNone(self.read("The U.S. sees a deadlock; Americans and Israelis weigh a strike, says Reuters."))
+        self.assertIsNotNone(self.read("Mixed: the U.S. and Iranians are at a deadlock and Israelis weigh a strike."))
+        self.assertEqual(news_lens._names("The U.S. and the U.N. met", skip_first=True), {"us", "un"})
+
+    def test_a_real_unknown_name_is_still_dropped(self):
+        self.assertIsNone(self.read("The U.S. sees a deadlock; Lavrov weighs a strike, says Reuters."))
+
+    def test_of_two_headlines_of_one_story_on_two_sides_the_better_voted_is_printed(self):
+        heads = [ULIANOV_1, TRUMP_VETO, ULIANOV_2, QATAR_OMAN]
+        q, g, n, d = TheOnceRule.MODELS
+        # the strike twin (#1) has three votes, its deal twin (#3) has four: the deal one prints, the strike one is left out
+        judged = judged_for(heads, {q: {"strike": [1], "deal": [3]}, g: {"strike": [1], "deal": [3]}, n: {"strike": [1], "deal": [3]},
+                                    d: {"deal": [3]}})
+        merged = []
+        out, _ = news_lens.vote(heads, judged, merged)
+        self.assertEqual(([h for h, _ in out["strike"]], [h for h, _ in out["deal"]]), ([], [ULIANOV_2]))
+        self.assertEqual(merged, [[ULIANOV_2, ULIANOV_1]])
+
+    def test_the_tie_on_two_sides_goes_to_the_earlier_headline_then_strike(self):
+        heads = [ULIANOV_1, TRUMP_VETO, ULIANOV_2]
+        q, g, n, d = TheOnceRule.MODELS
+        judged = judged_for(heads, {q: {"strike": [1], "deal": [3]}, g: {"strike": [1], "deal": [3]}, n: {"strike": [1], "deal": [3]}})
+        out, _ = news_lens.vote(heads, judged, [])
+        self.assertEqual(([h for h, _ in out["strike"]], [h for h, _ in out["deal"]]), ([ULIANOV_1], []))
+
+    def test_the_per_side_cap_and_the_order_inside_a_side_are_as_before(self):
+        heads = [f"{w} {w}a {w}b {w}c" for w in ("alpha", "bravo", "charlie", "delta", "echo")]
+        q, g, n, d = TheOnceRule.MODELS
+        judged = judged_for(heads, {q: {"strike": [1, 2, 3, 4]}, g: {"strike": [2, 3, 4, 1]}, n: {"strike": [4, 3, 2, 5]}, d: {"strike": [4, 5]}})
+        out, _ = news_lens.vote(heads, judged, [])
+        self.assertEqual([h for h, _ in out["strike"]], [heads[3], heads[1], heads[2]], "4 votes, then 3 and 3 by the listing, 3 a side")
+
+
+class TheOddsWords(unittest.TestCase):
+    def test_only_none_says_no_market_priced_it(self):
+        from alerts import telegram_lens
+        lines = {state: telegram_lens._event({"odds": [], "odds_read": state, "news": None, "headlines": 0})[1]
+                 for state in ("none", "unread", "unparsed", "near", None)}
+        priced = [s for s, line in lines.items() if "No market priced the ceasefire" in line]
+        self.assertEqual(sorted(priced, key=str), [None, "none"])
+        self.assertEqual(len({lines["unread"], lines["unparsed"], lines["near"], lines["none"]}), 4)
+        self.assertIn("could not be read", lines["unread"])
+        self.assertIn("not recognised", lines["unparsed"])
+
+    def test_odds_shown_say_nothing_of_the_read(self):
+        from datetime import date
+        from alerts import telegram_lens
+        text = "\n".join(telegram_lens._event({"odds": [(date(2027, 1, 3), 0.82, None)], "odds_read": "ok", "news": None, "headlines": 0}))
+        self.assertIn("Ceasefire holds to", text)
+        self.assertNotIn("No market", text)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -139,5 +139,41 @@ class TheOldPathStays(unittest.TestCase):
         self.assertIn("tgju's close of", "\n".join(tn._now(dict(v, discount=None))))
 
 
+class TheNightOf0101(unittest.TestCase):
+    """2027-01-01's NIGHT printed Tether 301,496 at -0.2%; last night's message read 303,666: -0.7%."""
+    TICK, LAST, CLOSE = 3_014_960.0, 3_036_660.0, 3_021_000.0
+
+    def test_the_change_is_against_last_nights_message(self):
+        kept = {"day": DAY, "price": self.LAST, "src": "tgju"}
+        v, _ = view(kept, tick=self.TICK, candles_=candles(close_of_day=self.CLOSE))
+        self.assertAlmostEqual(v["market"]["tether_pct"], -0.71, places=2)
+        self.assertNotAlmostEqual(v["market"]["tether_pct"], (self.TICK / self.CLOSE - 1) * 100, places=1, msg="the old -0.2%")
+        self.assertIn("Tether 301,496: −0.7%", "\n".join(tn._now(dict(v, discount=None))))
+
+
+class TheTwoNightsKept(unittest.TestCase):
+    def test_a_pull_after_nights_message_reads_last_nights_from_the_older_of_the_two(self):
+        tonight = {"day": "2026-12-22", "price": 3_000_000.0, "src": "tgju"}      # kept by tonight's NIGHT
+        last = {"day": DAY, "price": LAST_NIGHT, "src": "tgju"}                   # kept the night before
+        v, _ = view([tonight, last])
+        self.assertAlmostEqual(v["market"]["tether_pct"], (TICK / LAST_NIGHT - 1) * 100)
+        v, _ = view([tonight])
+        self.assertIsNone(v["market"]["tether"], "with only tonight's kept, and no phone, there is no line")
+
+    def test_the_lookup_takes_a_single_reading_a_list_or_nothing(self):
+        ref = {"day": DAY}
+        one = {"day": DAY, "price": 5.0, "src": "tgju"}
+        self.assertEqual(lens.kept_tether(one, ref, "tgju")["price"], 5.0)
+        self.assertEqual(lens.kept_tether([None, one], ref, "tgju")["price"], 5.0)
+        self.assertIsNone(lens.kept_tether([None, None], ref, "tgju"))
+        self.assertIsNone(lens.kept_tether(None, ref, "tgju"))
+        self.assertIsNone(lens.kept_tether([dict(one, price="x")], ref, "tgju"))
+
+    def test_the_night_keeps_tonights_and_the_one_before_in_state(self):
+        with open(os.path.join("src", "main.py"), encoding="utf-8") as f:
+            src = f.read()
+        self.assertIn('state["lens"]["tether_prev"] = kept["tether"]', src)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

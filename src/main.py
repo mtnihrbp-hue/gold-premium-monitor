@@ -1915,7 +1915,7 @@ def _nightly_run(markets, world, usd, now, state, config=None, night_chart=None)
         kept = (state or {}).get("lens") or {}
         if kept.get("date") == day:
             return
-        view = _nightly_view(markets, world, usd, now, previous_odds=kept.get("odds"), previous_tether=kept.get("tether"))
+        view = _nightly_view(markets, world, usd, now, previous_odds=kept.get("odds"), previous_tether=[kept.get("tether"), kept.get("tether_prev")])
         if night_chart:
             drawn, chart = True, night_chart((view.get("market") or {}).get("price"))
         text = build_nightly_message(view)
@@ -1929,6 +1929,8 @@ def _nightly_run(markets, world, usd, now, state, config=None, night_chart=None)
             state["lens"] = {"date": day, "odds": view["odds_state"]}
             if view.get("tether_state"):         # tomorrow's Tether change is read against this one (130.21)
                 state["lens"]["tether"] = view["tether_state"]
+            if kept.get("tether"):               # and the night before's stays one more night, for a pull after 21:00
+                state["lens"]["tether_prev"] = kept["tether"]
             from analysis import funds_followup
             if funds_followup.note(state, view.get("funds"), now):
                 print(f"FUNDS follow-up: tonight's report lacks {view['funds']['today']:%A}'s session; its figures follow tomorrow morning")
@@ -1980,7 +1982,8 @@ def _send_nightly_pull(state):
     try:
         world, usd, markets = _collect_read_only(now, state)
         view = _nightly_view(markets, world, usd, now, previous_odds=(state.get("lens") or {}).get("odds"), pull=True,
-                              previous_tether=(state.get("lens") or {}).get("tether"))
+                              previous_tether=[(state.get("lens") or {}).get("tether"),
+                                              (state.get("lens") or {}).get("tether_prev")])
         if not send_nightly(tagged(build_nightly_message(view), "analyze")):
             print("::warning title=PULL::the message was not accepted by Telegram")
             return

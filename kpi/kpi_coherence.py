@@ -3622,8 +3622,8 @@ class KPICoherence(unittest.TestCase):
         self.assertIn("vs our reading of", text)
         self.assertIn("Tether 295,000: +1.2%", text, "against last night's, not +0.5% against tgju's close")
         main_src = _read(SRC / "main.py")
-        self.assertIn('previous_tether=kept.get("tether")', main_src)
-        self.assertIn('previous_tether=(state.get("lens") or {}).get("tether")', main_src)
+        self.assertIn('previous_tether=[kept.get("tether"), kept.get("tether_prev")]', main_src)
+        self.assertIn('(state.get("lens") or {}).get("tether_prev")', main_src)
         self.assertEqual(main_src.count('state["lens"]["tether"] = view["tether_state"]'), 1, "only the night's own run keeps it")
 
 
