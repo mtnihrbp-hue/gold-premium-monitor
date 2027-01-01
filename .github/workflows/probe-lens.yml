@@ -1,5 +1,5 @@
-# Temporary (SP-D 130.21): the lens's new prompt on stored nights of the shadow, against the old prompt's record. Ids and flags
-# only in the artifact, never a headline or a line of text. Sends nothing (no Telegram token, no database). Deleted with its branch.
+# Temporary (SP-D 130.23): up to five a side and the friendlier sum-up on stored nights of the shadow. Text leaves encrypted only.
+# Sends nothing (no Telegram token, no database). Deleted with its branch.
 name: probe-lens
 on:
   push:
@@ -7,16 +7,25 @@ on:
 jobs:
   preview:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: The two reviewers on the proposed lines
-        timeout-minutes: 14
+      - name: Five a side and the sum-up's tone
+        timeout-minutes: 40
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python research/probe_words.py
+          TMP_PROBE_KEY: ${{ secrets.TMP_PROBE_KEY }}
+        run: python research/probe_polish.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe-polish
+          path: |
+            probe_polish.json
+            probe_polish_reviews.json
+            polish.enc
+          retention-days: 1
