@@ -187,9 +187,34 @@ class TestPreSPC4(unittest.TestCase):
         self.assertIsNotNone(latest.source_run_id)
         self.assertIsNotNone(latest.analysis_timestamp)
 
+    @staticmethod
+    def _invi_page(body):
+        """A canned Invi page: these tests checked the collector against the live site, which made them fail whenever it was
+        unreachable (2027-01-02). What they check -- the contract, the registration, the isolation -- needs no network."""
+        class Page:
+            text = body
+
+            @staticmethod
+            def raise_for_status():
+                return None
+        return lambda *args, **kwargs: Page
+
     def test_invi_collector_contract(self):
+        from unittest import mock
+        from collector import invi
         from collector.invi import get_invi_price
-        result = get_invi_price()
+        page = ('<html><script id="__NEXT_DATA__" type="application/json">'
+                '{"props": {"pageProps": {"success": {"result": {"summary": {"current_price": "251900"}}}}}}'
+                '</script></html>')
+        with mock.patch.object(invi.requests, "get", self._invi_page(page)):
+            result = get_invi_price()
+        self.assertEqual(result["price"], 251900000.0, "the source's unit is 1/1000 of the monitor's")
+        with mock.patch.object(invi.requests, "get", self._invi_page('<html>"current_price":"251900"</html>')):
+            result = get_invi_price()
+        self.assertEqual(result["price"], 251900000.0, "the regex fallback reads the same price")
+        with mock.patch.object(invi.requests, "get", self._invi_page("<html>no price</html>")):
+            with self.assertRaises(ValueError):
+                get_invi_price()
         self.assertIn("platform", result)
         self.assertIn("price", result)
         self.assertIn("status", result)
@@ -203,12 +228,23 @@ class TestPreSPC4(unittest.TestCase):
         self.assertIn(get_invi_price, COLLECTORS)
 
     def test_invi_failure_isolated(self):
-        from collector.iran import get_market_prices
-        try:
-            markets = get_market_prices()
-            self.assertIsInstance(markets, dict)
-        except Exception as e:
-            self.fail(f"get_market_prices crashed: {e}")
+        from unittest import mock
+        from collector import iran
+
+        def get_invi_price():
+            raise ConnectionError("Invi unreachable")
+
+        def get_milli_price():
+            return {"platform": "Milli", "price": 2.5e8}
+        with mock.patch.object(iran, "COLLECTORS", [get_milli_price, get_invi_price]):
+            try:
+                markets = iran.get_market_prices()
+            except Exception as e:
+                self.fail(f"get_market_prices crashed: {e}")
+        self.assertIsInstance(markets, dict)
+        self.assertEqual(markets["Milli"], {"price": 2.5e8, "status": "OK"}, "one platform failing costs only that platform")
+        self.assertIsNone(markets["Invi"]["price"])
+        self.assertTrue(markets["Invi"]["status"].startswith("ERROR"))
 
     def test_invi_does_not_alter_fallback(self):
         from analysis.representative_price import FALLBACK_CHAIN
