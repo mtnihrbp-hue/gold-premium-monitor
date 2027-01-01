@@ -1,5 +1,5 @@
-# Temporary (SP-D 86, 98): the LENS's headlines sorted by several Groq models and two prompts, three rounds each,
-# sending nothing (no Telegram token, no database). The result is the run's artifact. Deleted with its branch.
+# Temporary (SP-D 130.21): the lens's new prompt on stored nights of the shadow, against the old prompt's record. Ids and flags
+# only in the artifact, never a headline or a line of text. Sends nothing (no Telegram token, no database). Deleted with its branch.
 name: probe-lens
 on:
   push:
@@ -14,17 +14,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Two models review a week of saved messages
-        timeout-minutes: 16
+      - name: The new prompt on seven stored nights
+        timeout-minutes: 35
         env:
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          TMP_REVIEW_TEXT: ${{ secrets.TMP_REVIEW_TEXT }}
-          TMP_REVIEW_KEY: ${{ secrets.TMP_REVIEW_KEY }}
-        run: python research/probe_review.py nvidia/nemotron-3.5-super-vl:free
+        run: python research/probe_scope.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: probe-review
-          path: review.enc
+          name: probe-scope
+          path: probe_scope.json
           retention-days: 1
