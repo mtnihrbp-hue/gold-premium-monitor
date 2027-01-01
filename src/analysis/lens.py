@@ -185,8 +185,14 @@ def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None,
             tick = fetch_live_tick("crypto-tether-irr", now)
             print("LENS: tgju's Tether tick " + (f"{tick['price']:,.0f} at {tick['at']:%H:%M}Z" if tick else "none recent"))
             return tick["price"] if tick else None
+    odds_read = {}
     if fetch_odds is None:
-        from collector.polymarket import ceasefire_odds as fetch_odds
+        from collector.polymarket import read as read_odds
+
+        def fetch_odds(when):                    # the state of the read is kept beside the odds (130.21)
+            got = read_odds(when)
+            odds_read.update(state=got["state"], unparsed=len(got["unparsed"]))
+            return got["odds"]
     if news is None:
         from intelligence import news_lens
 
@@ -216,7 +222,7 @@ def build_view(markets, world, usd, now, previous_odds=None, fetch_candles=None,
     picks, headlines = news()
     seed = case_library.load()
     strikes, deals = case_library.summary(seed, "strike"), case_library.summary(seed, "deal")
-    return {"at": local_now(now), "market": market, "odds": odds_shown, "odds_state": odds_state,
+    return {"at": local_now(now), "market": market, "odds": odds_shown, "odds_state": odds_state, "odds_read": odds_read.get("state"),
             "news": picks, "headlines": headlines, "strikes": strikes, "deals": deals,
             "base": seed["base"], "first_case": min(c["date"] for c in seed["cases"]),
             "flags": read_flags(market, odds_shown, strikes)}

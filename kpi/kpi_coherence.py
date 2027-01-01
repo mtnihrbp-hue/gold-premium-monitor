@@ -3583,6 +3583,21 @@ class KPICoherence(unittest.TestCase):
                           "TELEGRAM_CHAT_ID"])
 
 
+    def test_108_the_ceasefire_odds_are_read_in_one_place_and_the_lens_keeps_the_state_of_the_read(self):
+        """130.21: NIGHT said "No market priced the ceasefire tonight" on 21 nights while the markets were open: the reader's
+        wording was a year old. The reader says four things (ok / none / unread / unparsed) and the lens keeps which; an
+        unread question is printed by the collector, the same night, and Israel's market is named only to be left out."""
+        poly = _read(SRC / "collector" / "polymarket.py")
+        for word in ('"none"', '"unread"', '"unparsed"', "UNPARSED", "ISRAEL", "public-search"):
+            self.assertIn(word, poly)
+        self.assertIn("effective", poly, "the wording of the day")
+        lens_src = _read(SRC / "analysis" / "lens.py")
+        self.assertIn("read_odds", lens_src)
+        self.assertIn('"odds_read"', lens_src)
+        for path in ("alerts/telegram_lens.py", "alerts/telegram_nightly.py"):
+            self.assertNotIn("collector.polymarket", _read(SRC / path), f"{path} reads the odds itself")
+
+
 if __name__ == "__main__":
     print("=" * 55)
     print("CROSS-CUTTING COHERENCE")
