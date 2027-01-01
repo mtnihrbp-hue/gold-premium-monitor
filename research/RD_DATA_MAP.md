@@ -1332,3 +1332,32 @@ PAPER (9.5), SERVICE (9.6), /Analyze (9.7).
 - /Analyze's close-to-close rates printed on an intraday base, and its failure message (9.7).
 
 All of it was reported to the main session for the owner. Nothing in production was changed.
+
+### 9.9 NIGHT's 3-day line against its record (2027-01-01; `rd_dm_three_day_record.py`)
+
+Owner-approved recheck of "60% to close higher; 90% to close above X" and the funds' week line, on production's 52
+`three_day` rows (49 resolved, 2026-11-10 to 12-28) and 23 `funds_week` rows (7 resolved weeks), against production's tgju
+fetch on true dates refetched to 2026-12-31. Output `data/rd_dm/three_day_record.txt`, sha256 26fd6acf…1efa84. Research only:
+no constant, claim or freeze touched.
+
+- **The figures reproduce.** The rates are 59.6% higher and 90.0% above the floor on tgju's labels (2,317 bases). Production's fetch on true dates gives 60.1% and 89.5%.
+- **The measurement matches closely enough.**
+  - The history counts 3 tgju rows ahead, which spans 3 to 17 calendar days, because tgju has almost no Friday rows and few Saturday rows.
+  - Measured the forecast's way (3 nights, Friday out) the rates are 59.0% and 91.4%. At 4 nights they are 60.2% and 89.4%.
+  - On the record's dates, NOW's 21:00 base sits a median -0.04% from tgju's close. "Higher" on the two series agrees on 38 of 41 nights.
+  - The record's 4-night rows did worse (5 of 21) than its 3-night rows (13 of 28). History shows no such gap, so this is sampling.
+- **The record is unusual, not unprecedented.**
+  - 18 of 49 higher. Every third night gives 6/17, 6/16 and 6/16, with P 0.035-0.058 at 60%.
+  - Of 2,228 overlapping 49-base stretches since 2018, 3.3% had 18 or fewer higher. Such stretches came in 6 separate episodes: 2018-09, 2021-02, 2023-05, 2024-04, 2025-03 and 2026-04.
+  - A block bootstrap (blocks of 10) puts P at 0.023.
+- **The 60% is not steady, and it is mostly the dollar.**
+  - By year the rate runs 48-64%; 2026 is 55%. 31% of rolling 250-base windows sit under 55%.
+  - 18K closes higher 80.2% of the time when the dollar rose over the 3 nights, and 27.9% when it did not. In dollar terms 18K is higher 54.2% of the time.
+  - By the trailing 20-base trend, the rate is 54.6% falling, 61.9% flat and 57.4% rising. The record's bases were falling (24) or flat (17), never rising.
+  - By the last finished fund week's zone the rate is BUYERS 61.8%, CROWDED 56.0% and SELLERS 55.2%, with roughly 110-240 bases per zone once overlap is removed. The spread is about 2 standard errors: not enough to print.
+- **The floor holds on average but is narrow in fast markets.**
+  - 42 of 49 held. 31% of past 49-base stretches held 42 or fewer, so this is ordinary.
+  - The 7 breaks are 3 episodes: 11-11, 11-17 to 18, and 12-09 to 12.
+  - By the last 5 days' realized volatility over the calm sigma, the floor held 93.6%, 92.2%, 93.6%, 87.7% and 80.7% across the quintiles, calm to fast.
+  - The record's moves, in units of sigma x root 3, have sd 1.50 against history's 1.38.
+- **The funds' week line is consistent but too short to judge.** Taking the first row of each week: 4 of 7 closed lower (printed 46-48%) and 1 of 7 reached the level (printed 23-30%).
