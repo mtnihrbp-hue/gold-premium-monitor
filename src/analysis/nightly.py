@@ -20,11 +20,14 @@ import math
 import statistics as st
 from datetime import timedelta
 
-VERSION = "v1"
+VERSION = "v1"                            # the funds' week rows
+# The 3-day rows are "v2" from 2027-01-01: "to close higher" (60%, a correct long-run rate of 59.6% that says little on a given
+# night) is no longer printed, so no longer committed to and no longer recorded (the owner, 2027-01-01; SP_D_HANDOFF.md 130.21).
+# The rows already written, "v1", are never rewritten; the floor's record goes on in both.
+THREE_DAY_VERSION = "v2"
 HORIZON_NIGHTS = 3
 Q_LOW, Q_HIGH = -1.11, 1.89               # the 3-day range's edges, in units of the calm daily volatility x root 3
 CHANCE_ABOVE_FLOOR = 90                   # the low edge holds 9 days in 10 by construction (102.1)
-CHANCE_HIGHER = 60                        # 3-day close higher, 2018-2026: 59.6% of 2,317 days (102.1, 111.2)
 # Ended the next week lower, and the record's chance of reaching the level the line names (100.3), on production's
 # own fetch of tgju with its true dates (SP_D_HANDOFF.md 120.1, 124)
 WEEK_RECORD = {"SELLERS": (48, "drop", 23), "BUYERS": (35, "rise", 30), "CROWDED": (39, "drop", 19)}
@@ -60,7 +63,7 @@ def three_day_line(base, sigma, zone):
         return None
     root = math.sqrt(3)
     floor, high = base * math.exp(Q_LOW * sigma * root), base * math.exp(Q_HIGH * sigma * root)
-    return {"base": base, "sigma": sigma, "zone": zone, "chance_higher": CHANCE_HIGHER,
+    return {"base": base, "sigma": sigma, "zone": zone,
             "chance_above": CHANCE_ABOVE_FLOOR, "floor": floor, "floor_pct": (floor / base - 1) * 100,
             "high": high, "high_pct": (high / base - 1) * 100}
 
@@ -180,8 +183,8 @@ def forecast_rows(day, view, recorded_at):
     if not three:
         return []
     common = {"local_date": day, "version": VERSION, "recorded_at": recorded_at, "base_price": three["base"]}
-    rows = [dict(common, forecaster="three_day", due_date=trading_nights_after(day, HORIZON_NIGHTS),
-                 forecast={k: three[k] for k in ("chance_higher", "chance_above", "floor", "high", "sigma", "zone")})]
+    rows = [dict(common, forecaster="three_day", version=THREE_DAY_VERSION, due_date=trading_nights_after(day, HORIZON_NIGHTS),
+                 forecast={k: three[k] for k in ("chance_above", "floor", "high", "sigma", "zone")})]
     line = view.get("funds_line")
     if line:
         funds = view["funds"]
@@ -198,7 +201,9 @@ def score(forecaster, base, forecast, price, nights):
     base = float(base)
     out = {"price": price, "change_pct": (price / base - 1) * 100, "nights": len(nights)}
     if forecaster == "three_day":
-        out.update(higher=price > base, above_floor=price > forecast["floor"])
+        out.update(above_floor=price > forecast["floor"])
+        if "chance_higher" in forecast:               # a "v1" row: it committed to the close's direction too
+            out.update(higher=price > base)
     elif forecaster == "funds_week":
         seen = list(nights.values()) or [price]
         out.update(lower=price < base, reached=min(seen) <= forecast["level"] if forecast["side"] == "drop"

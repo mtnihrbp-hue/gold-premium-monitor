@@ -84,7 +84,7 @@ def _next(v):
     if not t:
         return ["<b>NEXT 3 DAYS</b>", UNKNOWN]
     lines = ["<b>NEXT 3 DAYS</b>",
-             f"18K, 3 days from now vs {_base_words(t['base'], v.get('pull'))}: {t['chance_higher']}% to close higher; "
+             f"18K, 3 days from now vs {_base_words(t['base'], v.get('pull'))}: "
              f"{t['chance_above']}% to close above {_m(t['floor'])} ({_signed(t['floor_pct'])})."]
     if v.get("pull") and v["at"].hour != REPORT_AT:
         # pulled at another hour: the rates were measured from the 21:00 close (SP_D_HANDOFF.md 128.13, 129.8 #11)

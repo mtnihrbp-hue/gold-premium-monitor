@@ -13024,4 +13024,19 @@ in a temporary secret and the replies came back encrypted, since the repository 
   1,083B for both 4 and 5 sessions was recomputed and holds (1,082.99 and 1,083.15).
 - Kimi K3.1 Pro did not answer a third time (100 s): dropped.
 
-**Nothing is changed yet:** the corrections wait for the owner.
+**Nothing is changed yet:** the corrections wait for the owner.
+
+### 130.21 NIGHT's corrections of 2027-01-01 (branch sp-e-night-fixes; the merge is not approved)
+
+Approved by the owner on 2027-01-01 after 130.20; the preview, the replays and what could not be verified are in the report
+to the main session, not in this file.
+
+- **The ceasefire's odds:** `collector/polymarket.read` says "ok", "none", "unread" or "unparsed"; only "none" may print "No
+  market priced the ceasefire tonight". A rename is printed as `POLYMARKET: UNPARSED` the same night.
+- **Tether's change** is tonight's Tether against the one last night's message read, one source at both ends, kept in
+  `state.json` (`lens.tether`, `lens.tether_prev`); without it there is no Tether line.
+- **The headlines:** one scope for all four judges; one story prints once; "In short" says only what the printed lines say;
+  the shadow's lines carry `prompt_version` (2; a line without it is 1).
+- **Retired:** "to close higher" (the claim `three_day_close_higher`; the owner, 2027-01-01: a correct long-run rate of 59.6%
+  that says little on a given night). The floor's 90% stays (`three_day_chances`, R&D 9.9, rd-orderflow f152c99). The 3-day rows of
+  `nightly_forecasts` written from 2027-01-01 are version "v2" without `chance_higher`; the "v1" rows are not rewritten.

@@ -15,11 +15,11 @@
     {
       "id": "three_day_chances",
       "surface": "NIGHT, /Analyze",
-      "printed": "18K, 3 days from now: 60% to close higher; 90% to close above X",
-      "map_ref": "9.1",
+      "printed": "18K, 3 days from now: 90% to close above X",
+      "map_ref": "9.1, 9.9",
       "verdict": "holds",
-      "verdict_note": "59.6% -> 60.1% from 2018 over 2,182 days; the floor 89.5% from 2018, out of sample 90.7%. Re-verified 2026-12-12 against main 555495c: HOLDS (SP-D 129.13).",
-      "verdict_date": "2026-12-12",
+      "verdict_note": "the floor 89.5% from 2018, out of sample 90.7% (59.6% -> 60.1% for the close higher, 2018, 2,182 days, a correct long-run rate that says little on a given night: that half is retired, SP-D 130.21). Re-verified 2026-12-12 against main 555495c: HOLDS (SP-D 129.13); re-verified 2027-01-01 (rd-orderflow f152c99, RD_DATA_MAP 9.9): the floor's 90% holds.",
+      "verdict_date": "2027-01-01",
       "verdict_by": "R&D",
       "status": "closed",
       "evidence": {
@@ -72,27 +72,20 @@
           "file": "src/alerts/telegram_nightly.py",
           "function": "_next",
           "contains": [
-            "to close higher",
             "to close above"
           ],
-          "sha256": "699b745a05d09d9618a4088ecd7fba93a98c6c38d248099734dbf1de03160e6c"
+          "sha256": "28a3da84aeb7bf77629f9f86d0cb91b60449a8740fe6c2d5b7f4b671a0a10813"
         },
         {
           "file": "src/analysis/nightly.py",
           "function": "three_day_line",
           "contains": [
-            "chance_higher",
             "chance_above"
           ],
-          "sha256": "6598c07f4f8017c02724b37509099d66afe28273c25daeee76ee42a21160cf7c"
+          "sha256": "b0787d9a7a7a9d69d1ac76dec8dc33dc5188c1780dda88d5cd0d405e6aff4d13"
         }
       ],
       "constants": [
-        {
-          "module": "analysis.nightly",
-          "name": "CHANCE_HIGHER",
-          "value": 60
-        },
         {
           "module": "analysis.nightly",
           "name": "CHANCE_ABOVE_FLOOR",
@@ -109,7 +102,7 @@
           "value": 1.89
         }
       ],
-      "frozen_on": "2026-12-12",
+      "frozen_on": "2027-01-01",
       "freeze_log": [
         {
           "on": "2026-12-12",
@@ -118,6 +111,10 @@
         {
           "on": "2026-12-12",
           "note": "R&D 12-12, rd_dm_claims_12911.py 302d176/4e6075b, HOLDS (SP-D 129.13)"
+        },
+        {
+          "on": "2027-01-01",
+          "note": "the owner, 2027-01-01: 'to close higher' retired (130.21); R&D re-verified the floor's 90% HOLDS (rd-orderflow f152c99, RD_DATA_MAP 9.9)"
         }
       ]
     },
@@ -872,6 +869,95 @@
       "retired_on": "2026-12-12",
       "retired_in": "129.8",
       "retired_note": "the owner's sheet, #10: bullish / bearish are no longer printed"
+    },
+    {
+      "id": "three_day_close_higher",
+      "surface": "NIGHT, /Analyze",
+      "printed": "18K, 3 days from now: 60% to close higher",
+      "map_ref": "9.1",
+      "verdict": "holds",
+      "verdict_note": "59.6% -> 60.1% from 2018 over 2,182 days: a correct long-run rate (R&D 9.1, re-verified 2026-12-12 against main 555495c, SP-D 129.13).",
+      "verdict_date": "2026-12-12",
+      "verdict_by": "R&D",
+      "status": "closed",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_dm_recheck_three_day.py",
+            "commit": "6719b66"
+          },
+          {
+            "path": "research/rd_dm_claims_12911.py",
+            "commit": "4e6075b",
+            "role": "re-verification after SP-D 129.8: marks registered at 302d176, 4e6075b changes output only"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/rd_dm/recheck_three_day.txt",
+            "sha256": "5549b46587efcc604913623dadc95de06057cbe0f9394d3cfce4db209472860a"
+          },
+          {
+            "path": "data/rd_dm/claims_12911.txt",
+            "sha256": "e0d24651454590b10e272287b82cc143c0933ec7e2e368499780eabbef4532cb"
+          }
+        ],
+        "inputs": [
+          {
+            "path": "data/rd_dm/tgju_prod_corrected.json",
+            "sha256": "8f4eb7fa0d81ce3db72a3ab16894cbff6748c250b03700dfd8f997269fc3e556"
+          },
+          {
+            "path": "data/rd_dm/tgju_more_corrected.json",
+            "sha256": "05fa75757f682caea7afcb89d370ed5478d0cf56465ae7433aabb14a8225f369"
+          },
+          {
+            "path": "data/calm_forecasts_b.json",
+            "sha256": "ebfecb3e8bc84ce25047f84197ef2f0de7418a42a0dc83d333605fcf6e65724d"
+          },
+          {
+            "path": "data/tgju_history.json",
+            "sha256": "0c660cf8b723d8972f2b69d279320076ba3826af3de8c4b8af7b233d12c7cea9"
+          },
+          {
+            "path": "data/tgju_more.json",
+            "sha256": "58d96748e2e351178926d437f17b3b613d0807024c6229ff59a1e7d1456f730d"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_nightly.py",
+          "function": "_next",
+          "contains": [
+            "to close higher"
+          ],
+          "sha256": "699b745a05d09d9618a4088ecd7fba93a98c6c38d248099734dbf1de03160e6c"
+        },
+        {
+          "file": "src/analysis/nightly.py",
+          "function": "three_day_line",
+          "contains": [
+            "chance_higher"
+          ],
+          "sha256": "6598c07f4f8017c02724b37509099d66afe28273c25daeee76ee42a21160cf7c"
+        }
+      ],
+      "constants": [],
+      "frozen_on": "2026-12-12",
+      "freeze_log": [
+        {
+          "on": "2026-12-12",
+          "note": "first freeze: the current sp-de code against R&D's 9.8"
+        },
+        {
+          "on": "2026-12-12",
+          "note": "R&D 12-12, rd_dm_claims_12911.py 302d176/4e6075b, HOLDS (SP-D 129.13)"
+        }
+      ],
+      "retired_on": "2027-01-01",
+      "retired_in": "130.21",
+      "retired_note": "the owner, 2027-01-01: the long-run rate is right but says little on a given night; the line keeps the floor's 90% (R&D 9.9, rd-orderflow f152c99)"
     }
   ]
 }

@@ -87,7 +87,7 @@ class TheNumbers(unittest.TestCase):
     def test_03_the_chance_is_one_rate_every_night(self):
         """The zones barely moved it, and a month of 58% saw 38% (SP_D_HANDOFF.md 111.2, 113.5, 115)."""
         for zone in ("SELLERS", "BUYERS", "CROWDED", None):
-            self.assertEqual(nightly.three_day_line(1e8, SIGMA, zone)["chance_higher"], 60)
+            self.assertNotIn("chance_higher", nightly.three_day_line(1e8, SIGMA, zone), "no longer printed, so no longer made")
             self.assertEqual(nightly.three_day_line(1e8, SIGMA, zone)["chance_above"], 90)
 
     def test_04_no_base_or_volatility_no_line(self):
@@ -265,7 +265,8 @@ class TheWords(unittest.TestCase):
     def test_17c_the_note_says_the_chances_are_past_rates(self):
         tuesday = tn.build_nightly_message(view(nightly.funds_view(flows_for(TUESDAY, (1000, 400, 4000, 100)), TUESDAY)))
         self.assertIn("The chances above are historical rates (since 2018), not tonight's forecast.", tuesday)
-        self.assertIn("60% to close higher", tuesday)
+        self.assertNotIn("to close higher", tuesday)
+        self.assertIn("90% to close above", tuesday)
         self.assertLess(tuesday.index("Too early to call"), tuesday.index("The chances above"))
         self.assertLess(tuesday.index("The chances above"), tuesday.index("<b>THE EVENT</b>"))
         thursday = tn.build_nightly_message(view(nightly.funds_view(flows_for(THURSDAY, (1000, 400, 4000, 100)), THURSDAY)))
@@ -285,6 +286,12 @@ class TheRecord(unittest.TestCase):
         self.assertEqual([r["forecaster"] for r in rows], ["three_day", "funds_week"])
         self.assertEqual(rows[0]["due_date"], date(2026, 11, 16))         # over the Friday (106.3)
         self.assertEqual(rows[1]["due_date"], date(2026, 11, 18))         # 7 days after the week's last session (100.3)
+
+    def test_18a_the_three_day_rows_are_v2_without_the_higher_chance_and_the_funds_week_is_v1(self):
+        rows = self.rows()
+        self.assertEqual([(r["forecaster"], r["version"]) for r in rows], [("three_day", "v2"), ("funds_week", "v1")])
+        self.assertEqual(sorted(rows[0]["forecast"]), ["chance_above", "floor", "high", "sigma", "zone"])
+        self.assertEqual(rows[0]["forecast"]["chance_above"], 90, "the floor's record goes on")
 
     def test_18b_a_week_not_yet_closed_commits_only_to_the_three_days(self):
         f = nightly.funds_view(flows_for(TUESDAY, (1000, 400, 4000, 100)), TUESDAY)
@@ -323,13 +330,17 @@ class TheRecord(unittest.TestCase):
         self.assertEqual(repo.due_nightly_forecasts(s, date(2026, 11, 16)), [])
 
     def test_22_judged_on_the_same_series(self):
-        out = nightly.score("three_day", 100.0, {"floor": 97.0}, 101.0, {date(2026, 11, 14): 101.0})
+        v1 = {"floor": 97.0, "chance_higher": 60}                               # a row written before 2027-01-01
+        out = nightly.score("three_day", 100.0, v1, 101.0, {date(2026, 11, 14): 101.0})
         self.assertTrue(out["higher"] and out["above_floor"])
         self.assertAlmostEqual(out["change_pct"], 1.0)
-        out = nightly.score("three_day", 100.0, {"floor": 97.0}, 96.0, {})
+        out = nightly.score("three_day", 100.0, v1, 96.0, {})
         self.assertFalse(out["higher"] or out["above_floor"])
-        out = nightly.score("three_day", 100.0, {"floor": 97.0}, 98.0, {})      # between the floor and the base
+        out = nightly.score("three_day", 100.0, v1, 98.0, {})      # between the floor and the base
         self.assertFalse(out["higher"])
+        self.assertTrue(out["above_floor"])
+        out = nightly.score("three_day", 100.0, {"floor": 97.0}, 101.0, {})    # a "v2" row committed to the floor alone
+        self.assertNotIn("higher", out)
         self.assertTrue(out["above_floor"])
 
     def test_22b_a_line_judged_late_says_so(self):
