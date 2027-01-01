@@ -13024,7 +13024,7 @@ in a temporary secret and the replies came back encrypted, since the repository 
   1,083B for both 4 and 5 sessions was recomputed and holds (1,082.99 and 1,083.15).
 - Kimi K3.1 Pro did not answer a third time (100 s): dropped.
 
-**Nothing is changed yet:** the corrections wait for the owner.
+**Nothing is changed yet:** the corrections wait for the owner.
 
 ### 130.21 NIGHT's corrections of 2027-01-01 (branch sp-e-night-fixes; the merge is not approved)
 
