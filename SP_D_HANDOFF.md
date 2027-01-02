@@ -13071,7 +13071,11 @@ to the main session, not in this file.
   speed failed out of sample. The dollar's last three days and world gold's unfollowed move both failed: nothing known at 21:00
   was found to move the chance of a higher close.
 
-### 130.23 The polish: five a side, the friendlier sum-up, the range (branch sp-e-event-polish; the merge is not approved)
+### 130.23 The polish: five a side, the friendlier sum-up, the range (merged 2027-01-02, v1.73safe before it)
+
+**The owner:** the plain 90% line "is bad ... doesnt give a clue to the reader. no value added so far"; "for the headlines, you can
+add up to 5 from each side. for AI conclusion, be more human toned ... go ahead and implement and merge safe" (2027-01-01); "keep 3
+of 4, merge batch 2 once engineering reports" (2027-01-02).
 
 - **Up to five headlines a side** (`news_lens.PER_SIDE` 5, the decider's `DECIDER_TOP` 5; the owner: "you can add up to 5 from each
   side"): a ceiling. A pick still needs 3 votes of 4, which is the filter; one story still prints once. The prompt first asked for
@@ -13138,3 +13142,45 @@ to the main session, not in this file.
   with Iran" and **3 of 3 passed** (before: 0 of 3); all three still close with "... points toward both a strike and a deal".
 - **The reviewers on the 3-day words** (final text): both answered no to "would the reader take it as a forecast of a rise"; both found
   "usually lands" and "fast weeks" unclear; Nemotron found the second line's warning only implied. No wording changed for that.
+
+### 130.24 R&D on 2027-01-02: untried ways to guess 18K, the standstills of 2026, the extra inputs in shocks
+
+**The owner's question:** "with all the data we have accumulated so far, is there a method, formula or anything that could guess the
+gold price in Iran market, and we havent applied." **The answer: nothing held does it better than what NIGHT prints.** R&D's record is
+`research/RD_PREDICTION.md` 10 and 11 on `rd-orderflow` (400cc92 to 7fa17db); every script was committed before its run.
+
+- **Three new tests, registered, one run each, all failed** (10.12):
+  - S1, the 3-day range scaled by intraday volatility (Tether by the hour, world gold by 15 minutes, the two funds by 5): +0.00% in each
+    period, because every training year chose no scaling. The main session checked the zero: the input's rank correlation with the size
+    of the next move is +0.04 (S2's -0.03), and a planted input passes the same code at +5 to +7%.
+  - S2, the same range scaled by the count of news posts: +0.00%.
+  - S3, the calendar (Muharram and Safar, Esfand, the month's last days): -0.64 / +0.46 / +0.29%. **The month's end is a lead only:** 63.8%
+    higher three days on against 56.5% on unmarked days, +0.42 points, under the 0.5% fee. It is not printed.
+- **Left out, with reasons** (10.2): the evening's fair value (no evening 18K price is held before 2026-08-04; Track E asks it on
+  tradable prices on 2027-01-15), gaps of 3% and more (79 days, already seen), Chronos and TimesFM (they read only 18K's past; their
+  training may hold the test years).
+- **Not held, and could matter:** options on the gold funds first (the market's own forecast of size), then gold futures and bullion
+  certificates, the free dollar by the hour, the central bank's auctions, Polymarket's odds history.
+- **tgju's 18K stood still three times in 2026** (10.12, 10.13): 01-10 to 01-22 (12 rows), 02-28 to 03-14 (13), 03-26 to 04-04 (8); the
+  closes after them +3.1%, -15.9%, +2.3%.
+  - The printed "8 times in 10" holds without them (83.2% since 2018, 81.1% on 2024-2026). NIGHT's range of 12-31 would move from
+    -2.8% / +4.9% to -2.6% / +4.6%. Nothing is changed.
+  - **R3's pass rests largely on the fall of 2026-03-15:** its P3 skill is +13.3% as registered, +4.3% without those rows and the first
+    moves after them, and it would pass 1 of 3 periods. R3 is printed nowhere; forward test v3 goes on.
+  - **Production would not notice a new standstill:** the flat-candle filter needs open = high = low = close, and these jitter by 0.01%. A
+    check for four closes in a row within 0.05% would have fired on these three stretches only since 2018. For SP-E's source health.
+- **The calm model** (10.14): 18K's own volatility (H) passes with or without those rows. The extra inputs (X over H) fail without them
+  (E-1 -6.1%, E-1b +3.5% in P3), because of the days whose windows reach the gap. The printed range does not lean on them: 81.0% inside
+  with X, 80.2% with H.
+- **The owner's idea, the extra inputs off in a volatile time such as war or unrest** (11, 11.5): tested with the market's own speed as the
+  switch (1.635198, and the 20 rows after the last fast day). **It fails:** X beats H by more in shocks (+31.6 and +23.4% in P2 and P3) than
+  on other days (+23.6 and +15.1%), and the switch loses 23.9 and 20.0% to X there. 32 episodes since 2018: it helped in 10. The inputs stay
+  on. Its limit: this "shock" covers 65% of days, so a rare-event switch was not tested.
+- **A switch set by the AI models' reading of the news was not built:** it would let a model change a market calculation (LLM ≠ MARKET
+  CALCULATION), and it cannot be tested fairly on years the models already know.
+- **Kimi** was never used for the price; for the headlines it answered 0 of 3 (2026-11) and 0 of 4 (2026-12).
+- **Groq's free limit for gpt-oss-120b,** read from its headers: 100 requests a day, which refill at about one every 14 minutes (an
+  inference from 85 used and about 20 h to the reset), and 8,000 tokens a minute. Probes space their calls by 15 s and leave room for
+  NIGHT.
+- **A mishap:** on 2027-01-01 a probe's script error left the sum-up test texts unencrypted in an artifact of this public repository for
+  under half an hour. It was deleted; the script now strips the text whatever fails.
