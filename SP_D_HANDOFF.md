@@ -13185,10 +13185,11 @@ gold price in Iran market, and we havent applied." **The answer: nothing held do
 - **A mishap:** on 2027-01-01 a probe's script error left the sum-up test texts unencrypted in an artifact of this public repository for
   under half an hour. It was deleted; the script now strips the text whatever fails.
 
-### 130.25 NIGHT in wartime: three wording changes (branch sp-e-war-wording; the merge is not approved; owner, 2027-01-02)
+### 130.25 NIGHT in wartime: three wording changes (merged 2027-01-02, v1.74safe before it)
 
 The US and Israel began striking Iran at about 02:14 Tehran on 2027-01-02. As built, NIGHT would have said "No market priced a US
-strike on Iran tonight." and filed the news under "Toward a strike:". The owner approved three changes, to be seen in a preview first:
+strike on Iran tonight." and filed the news under "Toward a strike:". The owner approved three changes, saw the preview, and approved the
+merge ("yes, merge with v1.74safe first"):
 
 - **NEXT 3 DAYS is no longer printed** (`telegram_nightly._next` is gone, and with it the speed line and the pull's "The rates are for
   the 21:00 close.", which 128.13 measured for the 3-day rates and not for the funds' chances). The range, the speed and the v3 row
@@ -13208,3 +13209,30 @@ strike on Iran tonight." and filed the news under "Toward a strike:". The owner 
   directly describe a military noun (the model copied "major" from "US and Israel launch major strikes", and STRONG then dropped its
   sum-up; STRONG itself is unchanged, the printed line never changes; "Iran is serious about talks" stays whole); a record made with
   the switch on says `"war": true` beside `prompt_version` (the stored news record and the shadow's line); `PROMPT_VERSION` stays 3.
+
+**Why the range went.** The owner: "that data, even probability doesnt show the direction ... this information costs us, but doesnt
+add value", and asked for a third party's view. Five outside models were asked with the options in rotated order; three answered
+(Qwen4 35B, GLM-5.3 Flash, Nemotron 3.5 Super; MiniMax and Step timed out). All three: no trade can be made on the line; its uses are
+a limit price or the timing of a forced sale. None would keep it as it was: two would print the cost of waiting instead, one only
+unusual nights. The cost-of-waiting line (Direction's `wait_for_a_dip`) is not added: its figures do not set war days apart.
+The range's lower edge still prints in the funds' line ("to drop to ...") and is still computed from the calm model.
+
+**The review.** Two headings on invented headlines, three models: all find the new ones more accurate and the silence on the closed
+market right; Nemotron finds that "toward" reads as a forecast. The sum-up's wartime prompt on production's own model (Groq's
+gpt-oss-120b, four calls, invented headlines): 3 of 4 pass every check, the fourth was dropped for "major", which the input now loses;
+that last fix is held by unit tests and was not run again on the model. Not measured: how the judges sort war headlines.
+
+**What the strikes did to the readings (2027-01-02, morning).**
+- WallGold, by the phone: 25.02M at 21:00, 24.29M at 02:45 (-2.9%). Read from Iran at 10:05: WallGold 24.68M, Daric 24.58M, Invi
+  24.65M, Goldika 24.92M, Milli 24.01M, Ayyareh 25.15M.
+- GitHub's runner read 2 of 8 platforms at 07:00 and 10:00, Milli and Goldika; five timed out, Daric answered 403. Goldika's figure was
+  the same at both runs (24.12M): an old copy, under the six-hour limit at 10:00. The premium stored by both runs (-5.9%, -6.0%)
+  rests on Milli, which sat 2.7% under WallGold, and is not the market's.
+- The phone is silent since 02:45. 18K in NOW is the median of the platforms read: at the morning's prices about 24.85M with all
+  eight, 24.7M with the phone's three, 24.1M with Milli alone. Nothing says on how many platforms the figure rests: for the
+  owner, not built.
+- A BUY candidate was held at both runs (the dollar not today's). Nothing is sent: the alert is parked (50.1).
+- Past strikes (`src/seed/cases.json`, 8): 18K higher five trading days later in 5, 40 days later in 6. The market shut for 14 and 15
+  days in the wars of June 2025 and February 2026.
+
+**To switch back** when the owner says the war is over: `lens.war` false. NEXT 3 DAYS does not come back with it.
