@@ -13111,15 +13111,30 @@ to the main session, not in this file.
   Tehran on 2027-01-02, 8,000 tokens a minute) on the lines kept on 12-31, 12-28, 12-25 and 12-30, with the final prompt (no "fewer is
   better", the lean as a full sentence, "never should"): **12-28 3 of 3 passed, 12-30 3 of 3, 12-31 0 of 3** (dropped by the ADVICE rule
   all three times: the model copied the printed line's own "Trump should back away from war", the new "never should" did not stop a
-  "should" that is in the line itself), 12-25 is one line, so the fixed sentence and no call. Stock phrases: none in the 6 that passed; the
+  "should" that is in the line itself), 12-25 is one line, so no call. Stock phrases: none in the 6 that passed; the
   closer is still a stock sentence ("The statements lean toward a strike", "Together they point toward a strike"). The old prompt,
-  once each, passed 3 of 3. Unresolved: a line that itself says "should" silences "In short" that night; the printed line would have to
-  be translated without "should" ("urges"), which is a change of the translation rules and was not made.
+  once each, passed 3 of 3. A line that itself says "should" silenced "In short" that night; see the fix below.
 - **The tone reviews of the third run** (the texts stay out of git): gpt-oss: NEW is the more human on 12-28 and 12-30, but its closing
   "lean toward / point toward a strike" says something the lines do not say and can be read as a forecast; it would drop the closer.
   Nemotron: NEW better on 12-28 and 12-30 (who said what, plainly), OLD better on 12-31 (NEW invented "both a strike and a deal" and
   repeated "should"); the closer is stock phrasing and "an unsupported strike lean". **Both reviewers, on the two fixed sentences of a
   lone line, say the same: the sentence adds a "lean" the line does not state and can be read as a forecast; print the line alone.**
-  This is reported to the master, who ordered the fixed sentence; it is printed as ordered.
+  The master then took the fixed sentence out (below).
+- **Fixes to "In short" (the master, 2027-01-02).** (1) The model is told never to write "should" and to report such a line with
+  "urges", "calls for" or "wants" (`READ_HOW`); the ADVICE rule is unchanged and quoted speech does not pass it. Because the model
+  copies a word from its input, the input of the sum-up call says "is urged to" (or "is urged not to") where a printed line says
+  "should", "should not" or "shouldn't" after a word (`news_lens._sum_input`, used by both SUM_UP calls); the printed line is never
+  changed, a line that starts with "Should" stays as it is, and the name, number and first-word checks read the printed lines. (2)
+  **A lone headline stands alone**: with exactly one strike or deal line printed no model is called and `read` is None on every path (the
+  vote, the two judges' rule, one judge alone, `validate`): no "In short" and no line under it. A fixed sentence ("Only one headline
+  stood out tonight, and it leans toward a strike") was built first and taken out the same day: both reviewers said it added a lean the
+  line does not state and could be read as a forecast. (3) **The log**: a dropped sum-up prints one line with the rule's name only,
+  never text ("LENS NEWS: the sum-up was dropped (advice)"; names: none_picked, empty, length, advice, strong, number, name,
+  first_word), on the vote and on the two judges' rule; the one-judge-alone path does not log. (4) The closing sentence ("... point
+  toward a strike") stays: the owner asked for a conclusion in a more human tone, and the prompt lets the model leave it out; both
+  reviewers would drop it. (5) `VOTE_MIN` stays 3 (the owner, 2027-01-02: "keep 3 of 4").
+- **12-31 again with the final code** (Groq, three runs 15 s apart, HTTP 200 each; 12 of gpt-oss-120b's 100 daily requests were left afterwards):
+  the model's input said "Joe Kent: Trump is urged to back away ...", the sum-ups said "Joe Kent urges Trump to back away from war
+  with Iran" and **3 of 3 passed** (before: 0 of 3); all three still close with "... points toward both a strike and a deal".
 - **The reviewers on the 3-day words** (final text): both answered no to "would the reader take it as a forecast of a rise"; both found
   "usually lands" and "fast weeks" unclear; Nemotron found the second line's warning only implied. No wording changed for that.
