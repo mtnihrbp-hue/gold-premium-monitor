@@ -398,14 +398,28 @@ class TheBaselineIsUnchanged(unittest.TestCase):
     """tests/fixtures/shadow_baseline.json was written by the shadow before the extended record: the same night, the same
     fake answers, must come out the same, request for request and byte for byte."""
 
-    def test_the_baseline_record_and_its_requests_equal_the_fixture(self):
-        with open(os.path.join(HERE, "fixtures", "shadow_baseline.json"), encoding="utf-8") as f:
-            expected = f.read()
-        got = json.dumps(scenario.snapshot(shadow), ensure_ascii=False, sort_keys=True, indent=1)
-        self.assertEqual(got, expected.rstrip("\n"))
+    def test_the_baseline_record_and_its_requests_equal_the_fixture_in_both_modes(self):
+        """Peace: shadow_baseline.json, unchanged by the war switch (2027-01-02). War: shadow_baseline_war.json, which differs by the
+        prompts' sha256 (the SYSTEM and SUM_UP of wartime), the sum-up request's order that follows from them, and `"war": true`
+        beside the prompt version of the night's record and of the vote's. The module is reloaded under each mode and then as it was."""
+        import importlib
+        from unittest import mock
+        import war
+        try:
+            for on, name in ((False, "shadow_baseline.json"), (True, "shadow_baseline_war.json")):
+                with open(os.path.join(HERE, "fixtures", name), encoding="utf-8") as f:
+                    expected = f.read()
+                with mock.patch.object(war, "on", lambda on=on: on):
+                    importlib.reload(news_lens)
+                    got = json.dumps(scenario.snapshot(shadow), ensure_ascii=False, sort_keys=True, indent=1)
+                self.assertEqual(got, expected.rstrip("\n"), name)
+                self.assertEqual('"war": true' in got, on, "only a night made with the switch on says so")
+        finally:
+            importlib.reload(news_lens)
 
     def test_production_reads_its_own_prompt_and_its_own_listing(self):
-        with open(os.path.join(HERE, "fixtures", "shadow_baseline.json"), encoding="utf-8") as f:
+        import war
+        with open(os.path.join(HERE, "fixtures", "shadow_baseline_war.json" if war.on() else "shadow_baseline.json"), encoding="utf-8") as f:
             expected = json.load(f)
         system_sha = hashlib.sha256(news_lens.SYSTEM.encode("utf-8")).hexdigest()
         judging = [r for r in expected["requests"] if not r[2].startswith("- ") and r[0] != news_lens.DECIDER]

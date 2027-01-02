@@ -13184,3 +13184,27 @@ gold price in Iran market, and we havent applied." **The answer: nothing held do
   NIGHT.
 - **A mishap:** on 2027-01-01 a probe's script error left the sum-up test texts unencrypted in an artifact of this public repository for
   under half an hour. It was deleted; the script now strips the text whatever fails.
+
+### 130.25 NIGHT in wartime: three wording changes (branch sp-e-war-wording; the merge is not approved; owner, 2027-01-02)
+
+The US and Israel began striking Iran at about 02:14 Tehran on 2027-01-02. As built, NIGHT would have said "No market priced a US
+strike on Iran tonight." and filed the news under "Toward a strike:". The owner approved three changes, to be seen in a preview first:
+
+- **NEXT 3 DAYS is no longer printed** (`telegram_nightly._next` is gone, and with it the speed line and the pull's "The rates are for
+  the 21:00 close.", which 128.13 measured for the 3-day rates and not for the funds' chances). The range, the speed and the v3 row
+  are still computed, stored and scored (`three["base"]` also feeds the funds line). The claims `next3_range` and `next3_fast` are
+  retired (`kpi/claims_register.json`, `retired_in` 130.25), nothing re-frozen; the suite checks their words are not in `src/alerts`.
+  The note "The chances above are historical rates (since 2018), not tonight's forecast." stays only where the funds' chances print
+  (a closed week with a call; `_chances_printed` gates `_note`, which is untouched and frozen under `since_2018`).
+- **The odds line**: when the read's state is "none" (the API was read, no open market) no line is printed; "unread", "unparsed" and
+  "near" keep the owner's words; a real ladder prints as before. "none" is not in `NO_ODDS`. The POLYMARKET log lines stay.
+- **Headings in wartime** (`config/config.json` `lens.war`, true, owner 2027-01-02; `src/war.py`): "Toward a longer war:" in place of
+  "Toward a strike:", "Toward a ceasefire or deal:" in place of "Toward a deal:". The "In short" instructions use the same two
+  directions (READ_HOW's lean wording, the opening of SUM_UP, the last sentence of READ_EXAMPLE); with `war` false every text and
+  prompt is byte for byte the one of before (`SYSTEM_PEACE` 4c3bed42..., `SUM_UP_PEACE` ad56af7c..., `READ_HOW_PEACE` 94929c24...,
+  `READ_EXAMPLE_PEACE` fc7acc94..., held by tests). The judges' definitions (SCOPE_*, DECIDER_CRITERIA, the sides of SYSTEM) are
+  unchanged: that needs a measurement. In war mode only: the first-word check also accepts "taken" and "longer"; the input of the
+  sum-up call loses "major", "massive", "huge", "significant", "serious", "strong", "sharp", "dramatic" and "decisive" where they
+  directly describe a military noun (the model copied "major" from "US and Israel launch major strikes", and STRONG then dropped its
+  sum-up; STRONG itself is unchanged, the printed line never changes; "Iran is serious about talks" stays whole); a record made with
+  the switch on says `"war": true` beside `prompt_version` (the stored news record and the shadow's line); `PROMPT_VERSION` stays 3.

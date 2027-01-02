@@ -227,6 +227,8 @@ def run(folder, trigger, now=None, post=None, fetch=None, sleep=time.sleep, axio
     line = {"date": date, "recorded_at": now.isoformat(timespec="seconds") + "Z", "trigger": trigger,
             "prompt_version": news_lens.PROMPT_VERSION,          # 2 from 2027-01-01 (the scope); a line without it is version 1
             "headlines": heads, "judges": judges, "pairs": pairs}
+    if news_lens.war.on():
+        line["war"] = True                                 # beside prompt_version: the wartime prompts (2027-01-02); peace lines are unchanged
     try:
         line["extended"] = extended(heads, pairs, now, groq_key, openrouter_key, post, fetch, axios_get, sleep)
     except Exception as e:  # noqa: BLE001 -- the baseline is the night's line whatever happens to the extra run

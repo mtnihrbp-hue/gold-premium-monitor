@@ -173,13 +173,12 @@ class TheNumbers(unittest.TestCase):
 class TheWords(unittest.TestCase):
     def test_11_the_locked_shape(self):
         text = tn.build_nightly_message(view(nightly.funds_view(flows_for(TUESDAY, (1000, 400, 4000, 100)), TUESDAY)))
-        order = [text.index(x) for x in ("GOLDPremium: NIGHT", "<b>NOW</b> vs tgju's close of 18 Aban", "<b>NEXT 3 DAYS</b>",
+        order = [text.index(x) for x in ("GOLDPremium: NIGHT", "<b>NOW</b> vs tgju's close of 18 Aban",
                                          "<b>GOLD FUNDS</b>", "<b>THE EVENT</b>", "<b>THE ROOM</b> (PAPER)", "Decision support")]
         self.assertEqual(order, sorted(order))
         self.assertIn("18K 25.16M (market, tgju): −1.5%", text)
-        self.assertIn("From tonight's 25.16M, 18K usually lands between 24.", text)
-        self.assertIn("8 times in 10 since 2018.", text)
-        self.assertNotIn("to close above", text)
+        for gone in ("NEXT 3 DAYS", "usually lands between", "times in 10 since 2018", "to close above", "to close higher"):
+            self.assertNotIn(gone, text, "the block left the message (the owner, 2027-01-02, war)")
         self.assertIn("Discount 2.1% below world price (was 3.1% below at the close of 18 Aban)", text)
         # 75.2 + 52.4 is 127.6 on what is printed, not the 127.7 total: the gold prints as the residual, 75.3
         self.assertIn("75.3M toman in gold (3 g), 52.4M in Afran (fixed income) since 10 Aban · total 127.7M", text)
@@ -188,7 +187,8 @@ class TheWords(unittest.TestCase):
     def test_12_a_pull_says_so_and_now(self):
         early = tn.build_nightly_message(view(pull=True, at=datetime(2026, 11, 10, 17, 5)))
         self.assertIn(tn.EARLY.replace("<i>", "").replace("</i>", ""), early)
-        self.assertIn("From 25.16M now, 18K usually lands", early)
+        self.assertNotIn("usually lands", early)
+        self.assertNotIn("The rates are for the 21:00 close.", early, "it went with the block it was written for")
         late = tn.build_nightly_message(view(pull=True, at=datetime(2026, 11, 10, 22, 5)))
         self.assertIn("These numbers are from now.", late)
 
@@ -196,7 +196,7 @@ class TheWords(unittest.TestCase):
         v = view(three=False)
         v["room"] = None
         text = tn.build_nightly_message(v)
-        self.assertEqual(text.count("Unknown tonight."), 3)            # the 3-day line, the funds, the room
+        self.assertEqual(text.count("Unknown tonight."), 2)            # the funds, the room (NEXT 3 DAYS is no longer printed)
 
     def test_14_no_index_no_discount(self):
         v = view()
@@ -269,13 +269,13 @@ class TheWords(unittest.TestCase):
 
     def test_17c_the_note_says_the_chances_are_past_rates(self):
         tuesday = tn.build_nightly_message(view(nightly.funds_view(flows_for(TUESDAY, (1000, 400, 4000, 100)), TUESDAY)))
-        self.assertIn("The chances above are historical rates (since 2018), not tonight's forecast.", tuesday)
         self.assertNotIn("to close higher", tuesday)
-        self.assertIn("8 times in 10 since 2018", tuesday)
-        self.assertLess(tuesday.index("Too early to call"), tuesday.index("The chances above"))
-        self.assertLess(tuesday.index("The chances above"), tuesday.index("<b>THE EVENT</b>"))
+        self.assertNotIn("The chances above", tuesday, "no chance is printed on an early week, so no note (2027-01-02)")
         thursday = tn.build_nightly_message(view(nightly.funds_view(flows_for(THURSDAY, (1000, 400, 4000, 100)), THURSDAY)))
-        self.assertIn("The chances above are historical rates (since 2018), not tonight's forecast.", thursday)
+        if "Next trade week" in thursday:                       # a closed week with a call: its chances print, and the note stands under them
+            self.assertIn("The chances above are historical rates (since 2018), not tonight's forecast.", thursday)
+            self.assertLess(thursday.index("Next trade week"), thursday.index("The chances above"))
+            self.assertLess(thursday.index("The chances above"), thursday.index("<b>THE EVENT</b>"))
         self.assertNotIn("since 2017", thursday)
         none = view(three=False)
         self.assertNotIn("The chances above", tn.build_nightly_message(none))
@@ -724,27 +724,34 @@ class TheRange(unittest.TestCase):
 
     def test_41_the_fast_line_prints_only_when_the_market_is_fast(self):
         closes = lambda night: nightly.recent_closes(self.checks["nights"][night]["closes"], night)
-        fast = tn.build_nightly_message(view(closes=None))
-        self.assertNotIn("moving faster", fast)
         c = self.checks["nights"]["2026-12-14"]
+        t = nightly.three_day_line(c["base"], c["sigma"], None, closes("2026-12-14"))
+        self.assertTrue(t["fast"] and t["chance_inside_fast"] == 70, "the fast week is still found and recorded")
         v = view()
-        v["three_day"] = nightly.three_day_line(c["base"], c["sigma"], None, closes("2026-12-14"))
-        text = "\n".join(tn._next(v))
-        self.assertIn("18K is moving faster than usual this week. In weeks like this it stayed inside this range only 7 times in 10.", text)
-        self.assertIn("From tonight's 24.46M, 18K usually lands between 23.80M (−2.7%) and 25.64M (+4.8%) in 3 days: 8 times in 10 since 2018.", text)
-        v["three_day"] = nightly.three_day_line(c["base"], c["sigma"], None, closes("2026-12-27")[:4] * 2)
-        self.assertNotIn("moving faster", "\n".join(tn._next(v)))
+        v["three_day"] = t
+        text = tn.build_nightly_message(v)
+        for gone in ("moving faster", "stayed inside this range", "usually lands"):
+            self.assertNotIn(gone, text, "the speed line is no longer printed either (2027-01-02, war)")
+        self.assertFalse(hasattr(tn, "_next"), "NEXT 3 DAYS is gone from the surface")
 
-    def test_42_tonights_words_and_a_pull_names_the_base_as_it_always_did(self):
+    def test_42_the_three_day_line_is_still_computed_stored_and_scored_and_the_words_never_print(self):
         c = self.checks["nights"]["2027-01-01"]
+        t = nightly.three_day_line(c["base"], c["sigma"], None, nightly.recent_closes(c["closes"], "2027-01-01"))
+        self.assertEqual((round(t["floor"] / 1e7, 2), round(t["high"] / 1e7, 2), t["chance_inside"]), (24.49, 26.43, 80))
         v = view()
-        v["three_day"] = nightly.three_day_line(c["base"], c["sigma"], None, nightly.recent_closes(c["closes"], "2027-01-01"))
-        self.assertEqual(tn._next(v)[1], "From tonight's 25.19M, 18K usually lands between 24.49M (−2.8%) and 26.43M (+4.9%) in 3 days: "
-                                         "8 times in 10 since 2018.")
-        self.assertEqual(len(tn._next(v)), 2, "the heading and the line: not fast tonight")
+        v["three_day"] = t
+        rows = nightly.forecast_rows(THURSDAY, v, datetime(2026, 11, 12, 17, 30))
+        self.assertEqual([(r["forecaster"], r["version"]) for r in rows][:1], [("three_day", "v3")], "the record goes on")
         v["pull"], v["at"] = True, datetime(2027, 1, 2, 17, 5)
-        self.assertIn("From 25.19M now, 18K usually lands between", tn._next(v)[1])
-        self.assertEqual(tn._next(v)[-1], "The rates are for the 21:00 close.")
+        self.assertNotIn("usually lands", tn.build_nightly_message(v))
+        src_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
+        for folder, _, files in os.walk(os.path.join(src_dir, "alerts")):
+            for name in files:
+                if name.endswith(".py"):
+                    with open(os.path.join(folder, name), encoding="utf-8") as f:
+                        source = f.read()
+                    for words in ("usually lands between", "times in 10 since 2018", "moving faster than usual this week"):
+                        self.assertNotIn(words, source, f"{name} prints a retired claim's words")
 
     def test_43_a_close_that_is_missing_is_no_speed_never_a_guess(self):
         rows = self.checks["nights"]["2027-01-01"]["closes"]

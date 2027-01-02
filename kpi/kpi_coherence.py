@@ -3087,7 +3087,7 @@ class KPICoherence(unittest.TestCase):
         self.assertIsNone(view["room"])
         self.assertIsNotNone(view["three_day"], "the 3-day line does not need the database")
         self.assertIn("<b>NOW</b>", text)
-        self.assertIn("<b>NEXT 3 DAYS</b>", text)
+        self.assertNotIn("NEXT 3 DAYS", text, "the block left the message (2027-01-02, war)")
         self.assertIn("<b>GOLD FUNDS</b>", text)
         for header in ("<b>GOLD FUNDS</b>", "<b>THE ROOM</b>"):
             block = text[text.index(header):]
@@ -3312,22 +3312,18 @@ class KPICoherence(unittest.TestCase):
             self.assertRegex(line, rf"^20D EMA 1\.2% {side} the 50D EMA since [^.]+$")
             self.assertNotRegex(line, "bullish|bearish")
 
-    def test_100_a_pull_at_another_hour_says_the_rates_are_for_the_close(self):
-        """#11: the three-day rates were measured from the 21:00 close (128.13). NIGHT is unchanged."""
+    def test_100_the_three_day_rates_and_their_close_line_left_the_message_together(self):
+        """#11 (128.13) wrote "The rates are for the 21:00 close." for the 3-day block; the block left NIGHT on 2027-01-02 (the owner, war)
+        and the line went with it: the funds' chances name their own base ("Next trade week vs ... now")."""
         from alerts import telegram_nightly as night
         from analysis import paper
-        note = "The rates are for the 21:00 close."
         from analysis import nightly as nightly_module
         three = nightly_module.three_day_line(2e8, 0.02, None)
-
-        def lines(hour, pull, three_day=three):
-            return night._next({"three_day": three_day, "pull": pull, "at": datetime(2026, 11, 10, hour, 5)})
-        for hour in (0, 10, 20, 22):
-            self.assertEqual(lines(hour, True)[-1], note, hour)
-            self.assertIn("18K usually lands between", lines(hour, True)[-2], "directly under the three-day line")
-        self.assertNotIn(note, lines(21, True))
-        self.assertNotIn(note, lines(21, False))
-        self.assertNotIn(note, lines(10, True, None), "no rates, no note")
+        for hour in (0, 10, 20, 21, 22):
+            text = night.build_nightly_message({"three_day": three, "pull": True, "at": datetime(2026, 11, 10, hour, 5), "market": None,
+                                                "funds": None, "odds": [], "news": None, "headlines": 0})
+            self.assertNotIn("The rates are for the 21:00 close.", text, hour)
+            self.assertNotIn("NEXT 3 DAYS", text, hour)
         self.assertEqual(night.REPORT_AT, paper.REPORT_HOUR, "one hour for the recorded report")
 
     def test_101_the_buyers_zone_says_near_or_a_little_below_usual(self):

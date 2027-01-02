@@ -21,6 +21,8 @@ from datetime import datetime, timedelta
 
 import requests
 
+import war
+
 CHANNELS = ("khabarfouri", "betasahm1", "bourse24ir", "bidarbourse")
 MAX_HEADLINES = 70
 RELEVANT = re.compile(r"دلار|ارز|ریال|بانک مرکزی|فرزین|مرکز مبادله|نرخ|تورم|مذاکر|توافق|تفاهم|آتش‌بس|آتش بس|جنگ|حمله|"
@@ -112,6 +114,14 @@ READ_EXAMPLE = """An invented example, for the tone only; its names and facts be
 - Freedonia's navy says it will escort tankers through the strait
 - Ruritania's envoy says the talks restart next week
 {"read": "Freedonia says its navy will escort tankers through the strait. Ruritania's envoy says the talks restart next week. Taken together, one step points toward a strike and one toward a deal."}"""
+# Wartime (the owner, 2027-01-02; src/war.py, config lens.war): the two directions are "a longer war" and "a ceasefire or deal". The
+# judges' definitions (SCOPE_*, DECIDER_CRITERIA, the sides of SYSTEM) are not changed: that would need a measurement.
+READ_HOW_PEACE, READ_EXAMPLE_PEACE = READ_HOW, READ_EXAMPLE
+READ_HOW_WAR = READ_HOW.replace("(toward a strike, toward a deal, or both)", "(toward a longer war, toward a ceasefire or deal, or both)")
+READ_EXAMPLE_WAR = READ_EXAMPLE.replace("one step points toward a strike and one toward a deal.",
+                                        "one step points toward a longer war and one toward a ceasefire or deal.")
+assert READ_HOW_WAR != READ_HOW and READ_EXAMPLE_WAR != READ_EXAMPLE
+READ_HOW, READ_EXAMPLE = (READ_HOW_WAR, READ_EXAMPLE_WAR) if war.on() else (READ_HOW_PEACE, READ_EXAMPLE_PEACE)
 # One headline alone (the master, 2027-01-02: the sum-up repeated the only headline word for word; both reviewers: print the line alone):
 # no model call and no "In short": the headline stands by itself.
 def _lone(sides):
@@ -126,9 +136,32 @@ SHOULD_NOT = re.compile(r"(?<=\S)\s+(?:should\s+not|shouldn't|shouldn\u2019t)\b"
 SHOULD = re.compile(r"(?<=\S)\s+should\b", re.I)
 
 
+# Wartime only (the master, 2027-01-02): the model copies "major" from "US and Israel launch major strikes on Iran" and STRONG then drops
+# its sum-up, so the input of the sum-up call loses the intensifier where it directly describes a military noun ("Iran is serious
+# about talks" stays whole). STRONG itself is unchanged: the model's own "major" is still dropped. The printed line is never changed.
+_INTENSE = r"(?:major|massive|huge|significant|serious|strong|sharp|dramatic|decisive)"
+_BETWEEN = (r"(?:(?:new|joint|air|missile|naval|ground|aerial|military|coordinated|combined|fresh|further|first|second|initial|"
+            r"US|Israeli|American|Iranian)\s+)")
+_MILITARY = r"(?:strikes?|attacks?|waves?|blasts?|explosions?|assaults?|offensives?|operations?|barrages?|bombings?|raids?|combat)"
+WAR_INTENSE = re.compile(rf"(?:\b(?P<art>an?)\s+)?\b(?P<adj>{_INTENSE})\s+(?P<rest>{_BETWEEN}{{0,2}}{_MILITARY})\b", re.I)
+
+
+def _plain_intensity(m):
+    rest, art = m.group("rest"), m.group("art")
+    if art:
+        vowel = rest[0].lower() in "aeiou" and not rest.lower().startswith("us ")
+        new = "an" if vowel else "a"
+        return f"{new.capitalize() if art[0].isupper() else new} {rest}"
+    return rest[0].upper() + rest[1:] if m.group("adj")[0].isupper() else rest
+
+
 def _sum_input(lines):
-    """What the sum-up call is given: the printed lines, a "should" after a word turned into "is urged to"."""
-    return "\n".join("- " + SHOULD.sub(" is urged to", SHOULD_NOT.sub(" is urged not to", en)) for en in lines)
+    """What the sum-up call is given: the printed lines, a "should" after a word turned into "is urged to", and in wartime an
+    intensifier taken off a military noun."""
+    out = [SHOULD.sub(" is urged to", SHOULD_NOT.sub(" is urged not to", en)) for en in lines]
+    if war.on():
+        out = [WAR_INTENSE.sub(_plain_intensity, en) for en in out]
+    return "\n".join("- " + en for en in out)
 
 
 GOLD_PICKS = 2           # headlines about gold itself (the owner, 2026-11-04; SP_D_HANDOFF.md section 100)
@@ -159,8 +192,10 @@ Then sum up the strike and deal picks in "read". @READ@ Empty when nothing was p
 Answer with JSON only: {"strike": [{"id": <number>, "en": "<line>", "why": "<at most 12 words>"}],
 "deal": [{"id": <number>, "en": "<line>", "why": "<at most 12 words>"}], "gold": [{"id": <number>, "en": "<line>"}],
 "read": "<sentences>"}"""
-SYSTEM = (SYSTEM.replace("@STRIKE@", SCOPE_STRIKE).replace("@DEAL@", SCOPE_DEAL).replace("@NEITHER@", SCOPE_NEITHER)
-          .replace("@READ@", READ_HOW.replace("@LINE@", "headline")))
+SYSTEM_TEMPLATE = SYSTEM
+SYSTEM_PEACE, SYSTEM_WAR = (SYSTEM_TEMPLATE.replace("@STRIKE@", SCOPE_STRIKE).replace("@DEAL@", SCOPE_DEAL).replace("@NEITHER@", SCOPE_NEITHER)
+                            .replace("@READ@", how.replace("@LINE@", "headline")) for how in (READ_HOW_PEACE, READ_HOW_WAR))
+SYSTEM = SYSTEM_WAR if war.on() else SYSTEM_PEACE
 # The sides' definitions as tested on 13 Aban (SP_D_HANDOFF.md section 98), three rounds each on 70 headlines: without
 # them the model put opinion pieces against a war toward a strike in 5 of 6 rounds; with them it left them out, and
 # picked the same four in all three rounds. "why" is asked for the pick's discipline and is not shown.
@@ -265,13 +300,14 @@ on in at to of for from with by if what who which how why where tonight today ye
 mixed toward towards talks strike strikes deal deals war tension tensions pressure news quiet nothing ceasefire sanctions threat threats
 attack attacks warning warnings
 he she they we you i his her their our him them us""".split())     # pronouns carry no fact: "He adds ..." opened a measured sum-up (2027-01-02)
+WAR_FUNCTION_WORDS = frozenset(["taken", "longer"])      # "Taken together, ... a longer war": the wartime example's own words
 FIRST_WORD = re.compile(r"(?:^|(?<=[.!?])\s+)([A-Za-z][A-Za-z'’\-]*)")
 
 
 def _first_words_unknown(text, lines):
     """The first words of the sentences of `text` that are neither a word of the printed lines, a name of the scope nor a function word."""
     known = {w.lower() for l in lines for w in re.findall(r"[A-Za-z]+", ABBREVIATIONS.sub(lambda m: "".join(g for g in m.groups() if g), l))}
-    known |= SCOPE_NAMES | FUNCTION_WORDS
+    known |= SCOPE_NAMES | FUNCTION_WORDS | (WAR_FUNCTION_WORDS if war.on() else frozenset())
     return {w.lower() for w in FIRST_WORD.findall(ABBREVIATIONS.sub(lambda m: "".join(g for g in m.groups() if g), text))
             if re.sub(r"['’]s$", "", w.lower()).rstrip("-") not in known}
 
@@ -313,8 +349,11 @@ def _read(text, picked, lines=None, log=False):
     return html.escape(text, quote=False)
 
 
-SUM_UP = ("You read a few English news lines, sorted toward a US or Israeli strike on Iran or toward a deal with Iran. Sum them up in "
-          '"read". ' + READ_HOW.replace("@LINE@", "line") + "\n" + READ_EXAMPLE + '\nAnswer with JSON only: {"read": "<sentences>"}')
+SUM_UP_PEACE = ("You read a few English news lines, sorted toward a US or Israeli strike on Iran or toward a deal with Iran. Sum them up in "
+                '"read". ' + READ_HOW_PEACE.replace("@LINE@", "line") + "\n" + READ_EXAMPLE_PEACE + '\nAnswer with JSON only: {"read": "<sentences>"}')
+SUM_UP_WAR = ("You read a few English news lines, sorted toward a longer war with Iran or toward a ceasefire or deal with Iran. Sum them up in "
+              '"read". ' + READ_HOW_WAR.replace("@LINE@", "line") + "\n" + READ_EXAMPLE_WAR + '\nAnswer with JSON only: {"read": "<sentences>"}')
+SUM_UP = SUM_UP_WAR if war.on() else SUM_UP_PEACE
 
 
 def _ask(post, key, model, system, content, max_tokens=2500):
@@ -643,6 +682,14 @@ def _voted(heads, judged, key, post):
     return out
 
 
+def _marked(record):
+    """Beside prompt_version, "war": true when the war switch is on, so records made with the wartime prompts can be told from the
+    others later (the master, 2027-01-02); a record made without the switch is unchanged byte for byte."""
+    if war.on():
+        record["war"] = True
+    return record
+
+
 def settle(heads, judged, key, post=None):
     """What the judges' answers come to, or None. At least VOTE_MIN judges answered: the vote. Fewer: the rule of
     2026-11-04 on Groq's two as it was (both agree, or one alone), whatever else answered. A vote that fails falls back to
@@ -650,7 +697,7 @@ def settle(heads, judged, key, post=None):
     post = post or requests.post
     try:
         if len(judged) >= VOTE_MIN:
-            return dict(_voted(heads, judged, key, post), prompt_version=PROMPT_VERSION)
+            return _marked(dict(_voted(heads, judged, key, post), prompt_version=PROMPT_VERSION))
     except Exception as e:  # noqa: BLE001 -- the old rule stands in
         print(f"LENS NEWS: the vote failed ({type(e).__name__}); the two judges' rule instead")
     try:
@@ -660,6 +707,7 @@ def settle(heads, judged, key, post=None):
         return None
     if out is not None:
         out["prompt_version"] = PROMPT_VERSION
+        _marked(out)
         print(f"LENS NEWS: rule {out['rule']}, {len(judged)} judge{'s' if len(judged) != 1 else ''} answered")
     return out
 

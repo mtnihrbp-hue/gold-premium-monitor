@@ -13,200 +13,6 @@
   },
   "claims": [
     {
-      "id": "next3_range",
-      "surface": "NIGHT, /Analyze",
-      "printed": "From tonight's B, 18K usually lands between X (-p%) and Y (+p%) in 3 days: 8 times in 10 since 2018.",
-      "map_ref": "9.1",
-      "verdict": "holds",
-      "verdict_note": "the range (floor -1.11 and high +1.89 calm sigmas of three days) held 83.3% of 2,186 bases since 2018 (84.4% on 2018-2023, 81.6% on 2024-2026, 78.8% walk-forward) and 39 of our 49 nights; printed as 8 times in 10 (RD_PREDICTION 9.1, rd-orderflow 7e7ef80)",
-      "verdict_date": "2027-01-01",
-      "verdict_by": "R&D",
-      "status": "closed",
-      "evidence": {
-        "scripts": [
-          {
-            "path": "research/rd_dm_next3.py",
-            "commit": "7e7ef80",
-            "role": "marks registered at b60218b, before any run"
-          }
-        ],
-        "data": [
-          {
-            "path": "data/rd_dm/next3.txt",
-            "sha256": "af34091960466757e564f7a4ee008604de4ff29b901fe57cf2f96d97feb1367f"
-          }
-        ],
-        "inputs": [
-          {
-            "path": "data/rd_dm/tgju_prod_corrected.json",
-            "sha256": "f9b4ad37df9702dc72fac9b6f481f423554be4bbcfa85f4dab16f1fd7e8767c2"
-          },
-          {
-            "path": "data/calm_forecasts_b.json",
-            "sha256": "ebfecb3e8bc84ce25047f84197ef2f0de7418a42a0dc83d333605fcf6e65724d"
-          },
-          {
-            "path": "data/rd_dm/nightly_forecasts.csv",
-            "sha256": "05c3ea4659271abb0fe98811654d7cb4650cf8023a994201fa3fbb8425b55236"
-          },
-          {
-            "path": "data/rd_dm/panel_prod.json",
-            "sha256": "a9f39faf062b88955c0407a5841307865febe0b4f489b90cbe0ba29423f971d1"
-          }
-        ]
-      },
-      "renderers": [
-        {
-          "file": "src/alerts/telegram_nightly.py",
-          "function": "_next",
-          "contains": [
-            "usually lands between",
-            "times in 10 since 2018"
-          ],
-          "sha256": "15dd2b5bca693a3b2d12328fe48ddbbf2919c8905d099d8fc0d389c95c1ed888"
-        },
-        {
-          "file": "src/analysis/nightly.py",
-          "function": "three_day_line",
-          "contains": [
-            "chance_inside"
-          ],
-          "sha256": "7c1a067324b7da5c0bd3f13da4fb4316b511c8eed56d83a3e29fc8d366be5354"
-        }
-      ],
-      "constants": [
-        {
-          "module": "analysis.nightly",
-          "name": "Q_LOW",
-          "value": -1.11
-        },
-        {
-          "module": "analysis.nightly",
-          "name": "Q_HIGH",
-          "value": 1.89
-        },
-        {
-          "module": "analysis.nightly",
-          "name": "CHANCE_INSIDE",
-          "value": 80
-        }
-      ],
-      "frozen_on": "2027-01-02",
-      "freeze_log": [
-        {
-          "on": "2027-01-01",
-          "note": "R&D 2027-01-01, rd_dm_next3.py 7e7ef80, HOLDS (SP-D 130.23)"
-        },
-        {
-          "on": "2027-01-02",
-          "note": "Wording only (owner/master 2027-01-02): 'From tonight's B, 18K usually lands ... in 3 days' and 'stayed inside this range'; same figures, same verdict (SP-D 130.23)"
-        }
-      ]
-    },
-    {
-      "id": "next3_fast",
-      "surface": "NIGHT, /Analyze",
-      "printed": "18K is moving faster than usual this week. In weeks like this it stayed inside this range only 7 times in 10.",
-      "map_ref": "9.1",
-      "verdict": "no evidence",
-      "verdict_note": "a description, not a registered pass: by speed fifth the production range held 74.0% in the fastest fifth of all days, 75.7% in the training years and 71.0% in the test years (seen in both halves); the registered speed-scaled range failed its marks. Printed as 7 times in 10 (RD_PREDICTION 9.1, rd-orderflow 7e7ef80)",
-      "verdict_date": "2027-01-01",
-      "verdict_by": "R&D",
-      "status": "closed",
-      "evidence": {
-        "scripts": [
-          {
-            "path": "research/rd_dm_next3.py",
-            "commit": "7e7ef80",
-            "role": "marks registered at b60218b, before any run"
-          }
-        ],
-        "data": [
-          {
-            "path": "data/rd_dm/next3.txt",
-            "sha256": "af34091960466757e564f7a4ee008604de4ff29b901fe57cf2f96d97feb1367f"
-          }
-        ],
-        "inputs": [
-          {
-            "path": "data/rd_dm/tgju_prod_corrected.json",
-            "sha256": "f9b4ad37df9702dc72fac9b6f481f423554be4bbcfa85f4dab16f1fd7e8767c2"
-          },
-          {
-            "path": "data/calm_forecasts_b.json",
-            "sha256": "ebfecb3e8bc84ce25047f84197ef2f0de7418a42a0dc83d333605fcf6e65724d"
-          },
-          {
-            "path": "data/rd_dm/nightly_forecasts.csv",
-            "sha256": "05c3ea4659271abb0fe98811654d7cb4650cf8023a994201fa3fbb8425b55236"
-          },
-          {
-            "path": "data/rd_dm/panel_prod.json",
-            "sha256": "a9f39faf062b88955c0407a5841307865febe0b4f489b90cbe0ba29423f971d1"
-          }
-        ]
-      },
-      "renderers": [
-        {
-          "file": "src/alerts/telegram_nightly.py",
-          "function": "_next",
-          "contains": [
-            "moving faster than usual this week"
-          ],
-          "sha256": "15dd2b5bca693a3b2d12328fe48ddbbf2919c8905d099d8fc0d389c95c1ed888"
-        },
-        {
-          "file": "src/analysis/nightly.py",
-          "function": "three_day_line",
-          "contains": [
-            "chance_inside_fast"
-          ],
-          "sha256": "7c1a067324b7da5c0bd3f13da4fb4316b511c8eed56d83a3e29fc8d366be5354"
-        },
-        {
-          "file": "src/analysis/nightly.py",
-          "function": "speed",
-          "contains": [
-            "SPEED_FLOOR"
-          ],
-          "sha256": "f914cafd42f4521562b1b24cd0a2bc6026c197c08e1ce8f6ca0bc6c8340d7c8c"
-        }
-      ],
-      "constants": [
-        {
-          "module": "analysis.nightly",
-          "name": "FAST_AT",
-          "value": 1.635198
-        },
-        {
-          "module": "analysis.nightly",
-          "name": "SPEED_FLOOR",
-          "value": 0.2
-        },
-        {
-          "module": "analysis.nightly",
-          "name": "SPEED_CLOSES",
-          "value": 5
-        },
-        {
-          "module": "analysis.nightly",
-          "name": "CHANCE_INSIDE_FAST",
-          "value": 70
-        }
-      ],
-      "frozen_on": "2027-01-02",
-      "freeze_log": [
-        {
-          "on": "2027-01-01",
-          "note": "R&D 2027-01-01, rd_dm_next3.py 7e7ef80, described in both halves, not a registered pass (SP-D 130.23)"
-        },
-        {
-          "on": "2027-01-02",
-          "note": "Wording only (owner/master 2027-01-02): 'From tonight's B, 18K usually lands ... in 3 days' and 'stayed inside this range'; same figures, same verdict (SP-D 130.23)"
-        }
-      ]
-    },
-    {
       "id": "funds_week_rates",
       "surface": "NIGHT",
       "printed": "The funds' week: 48 / 35 / 39 to close lower, typical 41; 23 / 30 / 19 to reach the level",
@@ -1155,6 +961,182 @@
       "retired_on": "2027-01-02",
       "retired_in": "130.23",
       "retired_note": "R&D's RD_PREDICTION 9.1 (rd-orderflow 7e7ef80): the block prints the range between the floor and the high, 8 times in 10, and the speed line in fast weeks; the floor's own 90% is no longer printed. Its record goes on in the v1 and v2 rows."
+    },
+    {
+      "id": "next3_range",
+      "surface": "NIGHT, /Analyze",
+      "printed": "From tonight's B, 18K usually lands between X (-p%) and Y (+p%) in 3 days: 8 times in 10 since 2018.",
+      "map_ref": "9.1",
+      "verdict": "holds",
+      "verdict_note": "the range (floor -1.11 and high +1.89 calm sigmas of three days) held 83.3% of 2,186 bases since 2018 (84.4% on 2018-2023, 81.6% on 2024-2026, 78.8% walk-forward) and 39 of our 49 nights; printed as 8 times in 10 (RD_PREDICTION 9.1, rd-orderflow 7e7ef80)",
+      "verdict_date": "2027-01-01",
+      "verdict_by": "R&D",
+      "status": "closed",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_dm_next3.py",
+            "commit": "7e7ef80",
+            "role": "marks registered at b60218b, before any run"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/rd_dm/next3.txt",
+            "sha256": "af34091960466757e564f7a4ee008604de4ff29b901fe57cf2f96d97feb1367f"
+          }
+        ],
+        "inputs": [
+          {
+            "path": "data/rd_dm/tgju_prod_corrected.json",
+            "sha256": "f9b4ad37df9702dc72fac9b6f481f423554be4bbcfa85f4dab16f1fd7e8767c2"
+          },
+          {
+            "path": "data/calm_forecasts_b.json",
+            "sha256": "ebfecb3e8bc84ce25047f84197ef2f0de7418a42a0dc83d333605fcf6e65724d"
+          },
+          {
+            "path": "data/rd_dm/nightly_forecasts.csv",
+            "sha256": "05c3ea4659271abb0fe98811654d7cb4650cf8023a994201fa3fbb8425b55236"
+          },
+          {
+            "path": "data/rd_dm/panel_prod.json",
+            "sha256": "a9f39faf062b88955c0407a5841307865febe0b4f489b90cbe0ba29423f971d1"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_nightly.py",
+          "function": "_next",
+          "contains": [
+            "usually lands between",
+            "times in 10 since 2018"
+          ],
+          "sha256": "15dd2b5bca693a3b2d12328fe48ddbbf2919c8905d099d8fc0d389c95c1ed888"
+        }
+      ],
+      "constants": [
+        {
+          "module": "analysis.nightly",
+          "name": "Q_LOW",
+          "value": -1.11
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "Q_HIGH",
+          "value": 1.89
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "CHANCE_INSIDE",
+          "value": 80
+        }
+      ],
+      "frozen_on": "2027-01-02",
+      "freeze_log": [
+        {
+          "on": "2027-01-01",
+          "note": "R&D 2027-01-01, rd_dm_next3.py 7e7ef80, HOLDS (SP-D 130.23)"
+        },
+        {
+          "on": "2027-01-02",
+          "note": "Wording only (owner/master 2027-01-02): 'From tonight's B, 18K usually lands ... in 3 days' and 'stayed inside this range'; same figures, same verdict (SP-D 130.23)"
+        }
+      ],
+      "retired_on": "2027-01-02",
+      "retired_in": "130.25",
+      "retired_note": "the owner, 2027-01-02 (war): NEXT 3 DAYS is no longer printed. The range and the speed are still computed and the v3 row is still stored and scored; the verdict stands as recorded and the words must not be printed again."
+    },
+    {
+      "id": "next3_fast",
+      "surface": "NIGHT, /Analyze",
+      "printed": "18K is moving faster than usual this week. In weeks like this it stayed inside this range only 7 times in 10.",
+      "map_ref": "9.1",
+      "verdict": "no evidence",
+      "verdict_note": "a description, not a registered pass: by speed fifth the production range held 74.0% in the fastest fifth of all days, 75.7% in the training years and 71.0% in the test years (seen in both halves); the registered speed-scaled range failed its marks. Printed as 7 times in 10 (RD_PREDICTION 9.1, rd-orderflow 7e7ef80)",
+      "verdict_date": "2027-01-01",
+      "verdict_by": "R&D",
+      "status": "closed",
+      "evidence": {
+        "scripts": [
+          {
+            "path": "research/rd_dm_next3.py",
+            "commit": "7e7ef80",
+            "role": "marks registered at b60218b, before any run"
+          }
+        ],
+        "data": [
+          {
+            "path": "data/rd_dm/next3.txt",
+            "sha256": "af34091960466757e564f7a4ee008604de4ff29b901fe57cf2f96d97feb1367f"
+          }
+        ],
+        "inputs": [
+          {
+            "path": "data/rd_dm/tgju_prod_corrected.json",
+            "sha256": "f9b4ad37df9702dc72fac9b6f481f423554be4bbcfa85f4dab16f1fd7e8767c2"
+          },
+          {
+            "path": "data/calm_forecasts_b.json",
+            "sha256": "ebfecb3e8bc84ce25047f84197ef2f0de7418a42a0dc83d333605fcf6e65724d"
+          },
+          {
+            "path": "data/rd_dm/nightly_forecasts.csv",
+            "sha256": "05c3ea4659271abb0fe98811654d7cb4650cf8023a994201fa3fbb8425b55236"
+          },
+          {
+            "path": "data/rd_dm/panel_prod.json",
+            "sha256": "a9f39faf062b88955c0407a5841307865febe0b4f489b90cbe0ba29423f971d1"
+          }
+        ]
+      },
+      "renderers": [
+        {
+          "file": "src/alerts/telegram_nightly.py",
+          "function": "_next",
+          "contains": [
+            "moving faster than usual this week"
+          ],
+          "sha256": "15dd2b5bca693a3b2d12328fe48ddbbf2919c8905d099d8fc0d389c95c1ed888"
+        }
+      ],
+      "constants": [
+        {
+          "module": "analysis.nightly",
+          "name": "FAST_AT",
+          "value": 1.635198
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "SPEED_FLOOR",
+          "value": 0.2
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "SPEED_CLOSES",
+          "value": 5
+        },
+        {
+          "module": "analysis.nightly",
+          "name": "CHANCE_INSIDE_FAST",
+          "value": 70
+        }
+      ],
+      "frozen_on": "2027-01-02",
+      "freeze_log": [
+        {
+          "on": "2027-01-01",
+          "note": "R&D 2027-01-01, rd_dm_next3.py 7e7ef80, described in both halves, not a registered pass (SP-D 130.23)"
+        },
+        {
+          "on": "2027-01-02",
+          "note": "Wording only (owner/master 2027-01-02): 'From tonight's B, 18K usually lands ... in 3 days' and 'stayed inside this range'; same figures, same verdict (SP-D 130.23)"
+        }
+      ],
+      "retired_on": "2027-01-02",
+      "retired_in": "130.25",
+      "retired_note": "the owner, 2027-01-02 (war): NEXT 3 DAYS is no longer printed. The range and the speed are still computed and the v3 row is still stored and scored; the verdict stands as recorded and the words must not be printed again."
     }
   ]
 }

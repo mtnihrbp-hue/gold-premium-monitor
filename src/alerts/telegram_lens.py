@@ -10,6 +10,7 @@ from datetime import date
 
 from alerts.helpers import format_m_tomans_short
 from alerts.telegram import _send
+import war
 from timeutil import persian_day
 
 TITLE = "<b>GOLDPremium: LENS</b>"
@@ -67,11 +68,15 @@ def _in100(p):
 # What the odds line says when no odds are shown, by what the read found (collector/polymarket.read; SP_D_HANDOFF.md 130.21):
 # only "none" may say that no market priced it.
 # The words are the owner's (2027-01-01, after the preview). A state the read did not give (None) is not "none": it says unread.
-NO_ODDS = {"none": "No market priced a US strike on Iran tonight.",
-           "unread": "US strike odds for Iran could not be loaded tonight.",
+# 2027-01-02, the owner (war): "none" prints no line at all; it is not in this table, so nothing can print it.
+NO_ODDS = {"unread": "US strike odds for Iran could not be loaded tonight.",
            "unparsed": "US strike market wording not recognised tonight.",
            "near": "No US strike market on Iran ends two or more days ahead."}
 NO_ODDS[None] = NO_ODDS["unread"]
+# The headings of the two sides (the owner, 2027-01-02; src/war.py, config lens.war): in wartime the directions are a longer war
+# and a ceasefire or deal. Keyed by whether the war switch is on.
+SIDES = {False: {"strike": "Toward a strike:", "deal": "Toward a deal:"},
+         True: {"strike": "Toward a longer war:", "deal": "Toward a ceasefire or deal:"}}
 STRIKE_BY = "No US air or missile strike on Iranian soil"     # what the market resolves on; Israel's strikes do not break it
 
 
@@ -82,7 +87,7 @@ def _event(v):
                                                             and _in100(was) != _in100(holds) else "")
                  for end, holds, was in v["odds"]]
         lines += [f"{STRIKE_BY} " + "; ".join(parts), "<i>Real-money odds, Polymarket</i>"]
-    else:
+    elif v.get("odds_read") != "none":
         lines.append(f"<i>{NO_ODDS.get(v.get('odds_read'), NO_ODDS[None])}</i>")
     news = v["news"]
     if news is None:
@@ -90,7 +95,7 @@ def _event(v):
     elif not news.get("strike") and not news.get("deal"):
         lines.append(f"No headline of {v['headlines']} pointed either way.")
     else:
-        for side, label in (("strike", "Toward a strike:"), ("deal", "Toward a deal:")):
+        for side, label in (("strike", SIDES[war.on()]["strike"]), ("deal", SIDES[war.on()]["deal"])):
             if news.get(side):
                 lines.append(label)
                 lines += [f"· {en}" for _, en in news[side]]

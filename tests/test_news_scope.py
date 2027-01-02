@@ -353,13 +353,15 @@ class TheLongestNight(unittest.TestCase):
 class TheOddsWords(unittest.TestCase):
     def test_only_none_says_no_market_priced_it(self):
         from alerts import telegram_lens
-        lines = {state: telegram_lens._event({"odds": [], "odds_read": state, "news": None, "headlines": 0})[1]
+        lines = {state: telegram_lens._event({"odds": [], "odds_read": state, "news": None, "headlines": 0})
                  for state in ("none", "unread", "unparsed", "near", None)}
-        priced = [s for s, line in lines.items() if "No market priced" in line]
-        self.assertEqual(priced, ["none"], "a state the read did not give says unread, never that no market priced it")
-        self.assertEqual(lines[None], lines["unread"])
-        self.assertEqual(len({lines["unread"], lines["unparsed"], lines["near"], lines["none"]}), 4)
-        self.assertEqual(lines["none"], "<i>No market priced a US strike on Iran tonight.</i>")
+        self.assertEqual(lines["none"], ["<b>THE EVENT</b>", "<i>The headlines were not read tonight.</i>"],
+                         "the API was read and no market is open: no odds line at all (the owner, 2027-01-02, war)")
+        self.assertFalse([1 for line in lines.values() for l in line if "No market priced" in l], "that sentence is never printed")
+        self.assertNotIn("none", telegram_lens.NO_ODDS)
+        lines = {state: lines[state][1] for state in ("unread", "unparsed", "near", None)}
+        self.assertEqual(lines[None], lines["unread"], "a state the read did not give says unread")
+        self.assertEqual(len({lines["unread"], lines["unparsed"], lines["near"]}), 3)
         self.assertEqual(lines["unread"], "<i>US strike odds for Iran could not be loaded tonight.</i>")
         self.assertEqual(lines["unparsed"], "<i>US strike market wording not recognised tonight.</i>")
         self.assertEqual(lines["near"], "<i>No US strike market on Iran ends two or more days ahead.</i>")
@@ -374,6 +376,113 @@ class TheOddsWords(unittest.TestCase):
         two = "\n".join(telegram_lens._event({"odds": [(date(2027, 1, 3), 0.82, 0.88), (date(2027, 1, 15), 0.46, None)],
                                               "odds_read": "ok", "news": None, "headlines": 0}))
         self.assertRegex(two, r"soil by \d+ Dey: 82 in 100 \(was 88\); by \d+ Dey: 46 in 100\n<i>Real-money odds, Polymarket</i>")
+
+
+class TheWarSwitch(unittest.TestCase):
+    """NIGHT in wartime (the owner, 2027-01-02; src/war.py, config lens.war): both modes are held."""
+
+    PEACE = {"SYSTEM_PEACE": "4c3bed42294342e6fdea947c2d6f377328b54075a1747119e4b7051ce7541087",
+             "SUM_UP_PEACE": "ad56af7c34946403e82fdb007cb37e881feb4cc25e2b9b4b6dbcfc95d6ca4172",
+             "READ_HOW_PEACE": "94929c2455bacc425234896240b47f61bd03d7a44ee93553545cfc9aa0c7f3d2",
+             "READ_EXAMPLE_PEACE": "fc7acc9430f8b1605b8120956f042d4c58071a9a8ddbe6f5f3cb2c023789487f"}
+
+    def test_the_switch_is_in_the_config_with_its_note_and_reads_false_when_absent_or_unreadable(self):
+        import hashlib
+        import tempfile
+        import war
+        with open(war.CONFIG, encoding="utf-8") as f:
+            lens = json.load(f)["lens"]
+        self.assertIs(lens["war"], True)
+        self.assertIn("Owner 2027-01-02", lens["war_note"])
+        with tempfile.TemporaryDirectory() as folder:
+            for content, want in (('{"lens": {"send": true}}', False), ('{"lens": {"war": true}}', True), ("not json", False)):
+                path = os.path.join(folder, "c.json")
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(content)
+                saved, war.CONFIG, war._state = war.CONFIG, path, {}
+                try:
+                    self.assertIs(war.on(), want, content)
+                finally:
+                    war.CONFIG, war._state = saved, {}
+            war.CONFIG, war._state = os.path.join(folder, "missing.json"), {}
+            try:
+                self.assertIs(war.on(), False, "a file that cannot be read means off")
+            finally:
+                war.CONFIG, war._state = saved, {}
+        for name, digest in self.PEACE.items():
+            self.assertEqual(hashlib.sha256(getattr(news_lens, name).encode("utf-8")).hexdigest(), digest,
+                             f"{name}: with the switch off every prompt is byte for byte the one of before")
+
+    def test_the_war_prompts_use_the_two_directions_and_only_those_parts_differ(self):
+        import war
+        self.assertEqual(news_lens.SYSTEM, news_lens.SYSTEM_WAR if war.on() else news_lens.SYSTEM_PEACE)
+        self.assertEqual(news_lens.SUM_UP, news_lens.SUM_UP_WAR if war.on() else news_lens.SUM_UP_PEACE)
+        for text in (news_lens.SUM_UP_WAR, news_lens.READ_HOW_WAR, news_lens.READ_EXAMPLE_WAR):
+            self.assertNotIn("toward a strike", " ".join(text.split()).replace("toward a strike on Iran", ""), "no peacetime direction left")
+        flat = " ".join(news_lens.SUM_UP_WAR.split())
+        self.assertIn("sorted toward a longer war with Iran or toward a ceasefire or deal with Iran", flat)
+        self.assertIn("(toward a longer war, toward a ceasefire or deal, or both)", flat)
+        self.assertIn("one step points toward a longer war and one toward a ceasefire or deal.", flat)
+        self.assertIn("(toward a longer war, toward a ceasefire or deal, or both)", " ".join(news_lens.SYSTEM_WAR.split()))
+        # the judges' definitions are the same in both modes
+        cut = lambda s: s[:s.index("Then sum up")]
+        self.assertEqual(cut(news_lens.SYSTEM_WAR), cut(news_lens.SYSTEM_PEACE))
+
+    def test_the_word_checks_accept_a_sentence_in_the_new_directions_in_war_mode(self):
+        from unittest import mock
+        import war
+        lines = ["US and Israel launch strikes on Iran", "Iran fires missiles at a US base"]
+        for sentence in ("US and Israel launch strikes on Iran. Iran fires missiles at a US base. Taken together, one step points toward a longer war.",
+                         "US and Israel launch strikes on Iran. The news leans toward a longer war and not toward a ceasefire or deal.",
+                         "Iran fires missiles at a US base. Longer fighting looks likelier, and no ceasefire is in sight."):
+            with mock.patch.object(war, "on", lambda: True):
+                self.assertIsNone(news_lens._drop_rule(sentence, ["h1", "h2"], lines), sentence)
+        with mock.patch.object(war, "on", lambda: False):
+            self.assertEqual(news_lens._drop_rule("Taken together, one step points toward a strike.", ["h1"], lines[:1]), "first_word",
+                             "peacetime rules are unchanged: 'taken' is only a function word in war mode")
+
+    def test_the_headings_follow_the_switch(self):
+        from unittest import mock
+        import war
+        from alerts import telegram_lens
+        news = {"strike": [("h", "Israel strikes a base")], "deal": [("g", "Oman offers talks")], "read": None}
+        for on, strike, deal in ((True, "Toward a longer war:", "Toward a ceasefire or deal:"), (False, "Toward a strike:", "Toward a deal:")):
+            with mock.patch.object(war, "on", lambda on=on: on):
+                lines = telegram_lens._event({"odds": [], "odds_read": "unread", "news": news, "headlines": 4})
+            self.assertIn(strike, lines)
+            self.assertIn(deal, lines)
+            other = ("Toward a strike:", "Toward a deal:") if on else ("Toward a longer war:", "Toward a ceasefire or deal:")
+            for label in other:
+                self.assertNotIn(label, lines)
+
+    def test_a_record_says_war_only_when_the_switch_is_on(self):
+        from unittest import mock
+        import war
+        with mock.patch.object(war, "on", lambda: True):
+            self.assertEqual(news_lens._marked({"prompt_version": 3}), {"prompt_version": 3, "war": True})
+        with mock.patch.object(war, "on", lambda: False):
+            self.assertEqual(news_lens._marked({"prompt_version": 3}), {"prompt_version": 3})
+        self.assertEqual(news_lens.PROMPT_VERSION, 3, "the number stays")
+
+    def test_an_intensifier_is_taken_off_a_military_noun_in_the_sum_up_input_in_war_mode_only(self):
+        from unittest import mock
+        import war
+        printed = ["US and Israel launch major strikes on Iran", "A massive wave of air strikes hits Tehran", "Iran is serious about talks",
+                   "Trump: a major attack on an Iranian base", "Major Israeli operation begins", "He announced a significant military operation",
+                   "Officials: a serious US strike is near", "a sharp increase in attacks", "Major news: Iran says talks go on"]
+        before = list(printed)
+        with mock.patch.object(war, "on", lambda: True):
+            given = news_lens._sum_input(printed).split("\n")
+        self.assertEqual(printed, before, "the printed lines are never changed")
+        self.assertEqual(given, ["- US and Israel launch strikes on Iran", "- A wave of air strikes hits Tehran", "- Iran is serious about talks",
+                                 "- Trump: an attack on an Iranian base", "- Israeli operation begins", "- He announced a military operation",
+                                 "- Officials: a US strike is near", "- a sharp increase in attacks", "- Major news: Iran says talks go on"])
+        with mock.patch.object(war, "on", lambda: False):
+            self.assertEqual(news_lens._sum_input(printed).split("\n"), ["- " + l for l in printed], "peace mode: the input is as before")
+        # STRONG itself is unchanged: the model's own "major" is still dropped
+        self.assertIsNotNone(news_lens.STRONG.search("US and Israel launch major strikes on Iran."))
+        with mock.patch.object(war, "on", lambda: True):
+            self.assertEqual(news_lens._drop_rule("US and Israel launch major strikes on Iran.", ["h"], printed[:1]), "strong")
 
 
 if __name__ == "__main__":

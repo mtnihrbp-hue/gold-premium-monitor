@@ -138,6 +138,8 @@
   },
   "lens": {
     "send": true,
+    "war": true,
+    "war_note": "Owner 2027-01-02, the US and Israel began striking Iran at about 02:14 Tehran: while true, NIGHT's headline sides read \"Toward a longer war:\" and \"Toward a ceasefire or deal:\" (in place of \"Toward a strike:\" and \"Toward a deal:\"), and the \"In short\" instructions use the same two directions (news_lens READ_HOW, SUM_UP, READ_EXAMPLE). false brings back every text and prompt of before, byte for byte. The judges' definitions are not changed by it. src/war.py.",
     "note": "Live from 2026-11-07 (the owner: \"the news can come live to see whats around and start polishing\"; SP_D_HANDOFF.md 102): two judges, Qwen 3.8 and gpt-oss-120b. Off 2026-11-01 to 11-07 until the owner had reviewed a full message (the owner: \"the LENS need more time from my side\"); merged to main switched off so the rest of sp-de is not held (SP_D_HANDOFF.md 90). The nightly LENS (SP_D_HANDOFF.md 84-86): now against the last close, the ceasefire's real-money odds (Polymarket), the day's headlines toward a strike or a deal picked and translated by the AI model (Groq; approved by the owner 2026-10-31: \"1-approved. 2-go ahead\"), what followed past strikes and deals (src/seed/cases.json), and the read from the numbers. Once per Tehran day from 21:00. false stops it."
   }
 }
