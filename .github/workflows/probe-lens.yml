@@ -18,14 +18,13 @@ jobs:
         timeout-minutes: 40
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           TMP_PROBE_KEY: ${{ secrets.TMP_PROBE_KEY }}
-        run: python research/probe_polish.py
+        run: python research/probe_sum.py
       - uses: actions/upload-artifact@v4
         with:
-          name: probe-polish
+          name: probe-sum
           path: |
-            probe_polish.json
-            probe_polish_reviews.json
-            polish.enc
+            probe_sum.json
+            probe_sum_reviews.json
+            sum.enc
           retention-days: 1
