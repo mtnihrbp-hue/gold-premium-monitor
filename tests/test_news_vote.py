@@ -545,20 +545,20 @@ class TheVote(unittest.TestCase):
         self.assertEqual([c[2]["model"] for c in sums], [GPTOSS])
         self.assertEqual(len([c for c in world.calls if "messages" not in c[2]]), 1, "one call, not a call per headline")
 
-    def test_one_line_alone_gets_the_fixed_sentence_and_the_model_is_not_asked_to_sum_it_up(self):
-        """The master, 2027-01-02: the sum-up of a lone headline repeated it word for word."""
+    def test_one_line_alone_has_no_read_and_the_model_is_not_asked_to_sum_it_up(self):
+        """The master, 2027-01-02: the sum-up of a lone headline repeated it word for word; the line stands alone."""
         world = World({"qwen": reply([1], []), "gptoss": reply([1], []), "decider": reply([1], []), "nemotron": reply([1], [])})
         out = self.run_it(world)
         self.assertEqual(out["rule"], "vote")
-        self.assertEqual(out["read"], news_lens.LONE["strike"])
+        self.assertIsNone(out["read"])
         self.assertEqual([c for c in world.calls if "messages" in c[2] and c[2]["messages"][0]["content"] == news_lens.SUM_UP], [])
         world = World({"qwen": reply([], [3]), "gptoss": reply([], [3]), "decider": reply([], [3]), "nemotron": reply([], [3])})
-        self.assertEqual(self.run_it(world)["read"], news_lens.LONE["deal"])
+        self.assertIsNone(self.run_it(world)["read"])
         # the rule of November (two judges agreeing) goes the same way
         world = World({"qwen": reply([1], []), "gptoss": reply([1], []), "decider": Reply(404, text="gone"),
                        "nemotron": Reply(500, text="down")})
         out = self.run_it(world)
-        self.assertEqual((out["rule"], out["read"]), ("agree", news_lens.LONE["strike"]))
+        self.assertEqual((out["rule"], out["read"]), ("agree", None))
         self.assertEqual([c for c in world.calls if "messages" in c[2] and c[2]["messages"][0]["content"] == news_lens.SUM_UP], [])
 
     def test_the_decider_is_a_fourth_vote_three_are_enough_and_below_three_the_rule_of_november_stands(self):

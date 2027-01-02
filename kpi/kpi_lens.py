@@ -190,7 +190,7 @@ class LensKPI(unittest.TestCase):
         self.assertEqual((both["deal"][0][1], both["models"]), ("Trump: talks go on", list(news_lens.MODELS)))
         self.assertEqual([c["messages"][0]["content"] for c in calls], [news_lens.SYSTEM, news_lens.SYSTEM],
                          "two judges; one line stands alone, so no sum-up is asked for (2027-01-02)")
-        self.assertEqual(both["read"], news_lens.LONE["deal"], "the fixed sentence of a lone line")
+        self.assertIsNone(both["read"], "a lone line stands alone: no read")
         for c in calls[:2]:
             self.assertEqual(c["messages"][1]["content"], "\n".join(f"{i}. {h}" for i, h in enumerate(HEADS, start=1)),
                              "the judges are given the headlines and nothing else: never a price")

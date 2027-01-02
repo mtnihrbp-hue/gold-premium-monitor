@@ -165,17 +165,51 @@ class TheSumUp(unittest.TestCase):
         reply["read"] = "Two lines toward a strike: Russia says talks are at a deadlock."
         self.assertIsNotNone(news_lens.validate(reply, [ULIANOV_1, ULIANOV_2])["read"])
 
-    def test_a_lone_line_gets_the_fixed_sentence_and_no_model_call(self):
-        """The master, 2027-01-02: one headline alone is not summed up by the model (it repeated the headline)."""
-        self.assertEqual(news_lens.LONE, {"strike": "Only one headline stood out tonight, and it leans toward a strike.",
-                                          "deal": "Only one headline stood out tonight, and it leans toward a deal."})
-        self.assertEqual(news_lens._lone({"strike": [("h", "x")], "deal": []}), news_lens.LONE["strike"])
-        self.assertEqual(news_lens._lone({"strike": [], "deal": [("h", "x")]}), news_lens.LONE["deal"])
-        self.assertIsNone(news_lens._lone({"strike": [("h", "x")], "deal": [("g", "y")]}), "one each is two lines")
-        self.assertIsNone(news_lens._lone({"strike": [], "deal": []}))
-        # the judge's own read, when one judge alone answers, is replaced the same way (all three paths)
+    def test_a_lone_line_has_no_read_and_no_model_call(self):
+        """The master, 2027-01-02: one headline alone is not summed up (the sum-up repeated it); it stands alone, with no "In short"."""
+        self.assertFalse(hasattr(news_lens, "LONE"), "the fixed sentence was taken out: both reviewers would print the line alone")
+        self.assertTrue(news_lens._lone({"strike": [("h", "x")], "deal": []}))
+        self.assertTrue(news_lens._lone({"strike": [], "deal": [("h", "x")]}))
+        self.assertFalse(news_lens._lone({"strike": [("h", "x")], "deal": [("g", "y")]}), "one each is two lines")
+        self.assertFalse(news_lens._lone({"strike": [], "deal": []}))
+        # the judge's own read, when one judge alone answers, is dropped the same way
         reply = {"strike": [{"id": 1, "en": "Russia says Iran-US nuclear talks at deadlock"}], "read": "Russia says the talks are at a deadlock."}
-        self.assertEqual(news_lens.validate(reply, [ULIANOV_1])["read"], news_lens.LONE["strike"])
+        self.assertIsNone(news_lens.validate(reply, [ULIANOV_1])["read"])
+
+    def test_the_sum_up_is_given_is_urged_to_where_a_printed_line_says_should(self):
+        lines = ["Joe Kent: Trump should back away from war with Iran", "Aides say he shouldn't go", "Trump: they should not strike",
+                 "Should Iran talk? Trump asks", "Officials: he Should stay"]
+        before = list(lines)
+        given = news_lens._sum_input(lines)
+        self.assertEqual(lines, before, "the printed lines are never changed")
+        self.assertNotIn("should", given.lower().replace("\n- should iran talk", ""), "no 'should' after a word reaches the model")
+        self.assertIn("- Joe Kent: Trump is urged to back away from war with Iran", given)
+        self.assertIn("- Aides say he is urged not to go", given)
+        self.assertIn("- Trump: they is urged not to strike", given)
+        self.assertIn("- Should Iran talk? Trump asks", given, "a line that starts with 'Should' stays as it is")
+        self.assertIn("- Officials: he is urged to stay", given)
+        # a sum-up that still says "should" is dropped, and the checks read the printed lines
+        self.assertIsNone(news_lens._read("Joe Kent says Trump should back away from war with Iran.", ["h"], lines[:1]))
+        self.assertEqual(news_lens._drop_rule("Joe Kent says Trump should back away from war with Iran.", ["h"], lines[:1]), "advice")
+        self.assertIsNotNone(news_lens._read("Joe Kent urges Trump to back away from war with Iran.", ["h"], lines[:1]))
+
+    def test_a_dropped_sum_up_logs_the_rules_name_and_never_the_text(self):
+        import io
+        from contextlib import redirect_stdout
+        lines = ["US cargo planes move to the Middle East"]
+        for text, rule in (("Buy gold now because cargo planes move.", "advice"), ("Tiny.", "length"), ("", "empty"),
+                           ("A major move: US cargo planes go to the Middle East.", "strong"), ("US cargo planes move to the Middle East, says Zed.", "name"),
+                           ("Zed says US cargo planes move to the Middle East.", "first_word"),
+                           ("US cargo planes move to the Middle East and 9 ships follow.", "number")):
+            buffer = io.StringIO()
+            with redirect_stdout(buffer):
+                self.assertIsNone(news_lens._read(text, ["US cargo planes"], lines, log=True))
+            self.assertEqual(buffer.getvalue().strip(), f"LENS NEWS: the sum-up was dropped ({rule})", rule)
+            self.assertNotIn("cargo", buffer.getvalue(), "never any text")
+        buffer = io.StringIO()
+        with redirect_stdout(buffer):
+            self.assertIsNotNone(news_lens._read("US cargo planes move to the Middle East.", ["US cargo planes"], lines, log=True))
+        self.assertEqual(buffer.getvalue(), "", "a sum-up that stands logs nothing")
 
     def test_the_sum_up_never_says_should(self):
         for text in (news_lens.SYSTEM, news_lens.SUM_UP):

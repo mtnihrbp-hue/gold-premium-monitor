@@ -112,16 +112,23 @@ READ_EXAMPLE = """An invented example, for the tone only; its names and facts be
 - Freedonia's navy says it will escort tankers through the strait
 - Ruritania's envoy says the talks restart next week
 {"read": "Freedonia says its navy will escort tankers through the strait. Ruritania's envoy says the talks restart next week. Taken together, one step points toward a strike and one toward a deal."}"""
-# One headline alone (the master, 2027-01-02: the sum-up repeated the only headline word for word): no model call, a fixed sentence.
-# "tonight", as the other lines of the event block say it, whatever hour an /Analyze pull is made at.
-LONE = {"strike": "Only one headline stood out tonight, and it leans toward a strike.",
-        "deal": "Only one headline stood out tonight, and it leans toward a deal."}
-
-
+# One headline alone (the master, 2027-01-02: the sum-up repeated the only headline word for word; both reviewers: print the line alone):
+# no model call and no "In short": the headline stands by itself.
 def _lone(sides):
-    """The fixed sentence when exactly one strike or deal line is printed, else None."""
-    picks = [side for side in ("strike", "deal") for _ in sides.get(side) or ()]
-    return LONE[picks[0]] if len(picks) == 1 else None
+    """True when exactly one strike or deal line is printed."""
+    return sum(len(sides.get(side) or ()) for side in ("strike", "deal")) == 1
+
+
+# The model copies a word from its input, so the input of the sum-up call says "is urged to" where a printed line says "should" (the
+# master, 2027-01-02); the printed line itself is never changed, and the checks below still read the printed lines. A line that starts
+# with "Should" is left as it is and is dropped as before.
+SHOULD_NOT = re.compile(r"(?<=\S)\s+(?:should\s+not|shouldn't|shouldn\u2019t)\b", re.I)
+SHOULD = re.compile(r"(?<=\S)\s+should\b", re.I)
+
+
+def _sum_input(lines):
+    """What the sum-up call is given: the printed lines, a "should" after a word turned into "is urged to"."""
+    return "\n".join("- " + SHOULD.sub(" is urged to", SHOULD_NOT.sub(" is urged not to", en)) for en in lines)
 
 
 GOLD_PICKS = 2           # headlines about gold itself (the owner, 2026-11-04; SP_D_HANDOFF.md section 100)
@@ -225,8 +232,8 @@ def validate(reply, heads):
             used.add(k)
             kept.append((heads[k - 1], html.escape(en, quote=False)))
         out[side] = kept
-    out["read"] = _lone(out) or _read(reply.get("read"), [h for side in ("strike", "deal") for h, _ in out[side]],
-                                      [en for side in ("strike", "deal") for _, en in out[side]])
+    out["read"] = None if _lone(out) else _read(reply.get("read"), [h for side in ("strike", "deal") for h, _ in out[side]],
+                                                [en for side in ("strike", "deal") for _, en in out[side]])
     return out
 
 
@@ -269,19 +276,39 @@ def _first_words_unknown(text, lines):
             if re.sub(r"['’]s$", "", w.lower()).rstrip("-") not in known}
 
 
-def _read(text, picked, lines=None):
-    """The model's sum-up of its picks, or None: none picked, too long, a number the picks do not carry, advice, a line called a
-    strong or major move, and (when the printed `lines` are given) a name the printed lines do not carry: "In short" says
-    only what the printed headlines say (SP_D_HANDOFF.md 130.21)."""
-    text = " ".join(str(text or "").split())
-    if not picked or not 20 <= len(text) <= READ_LIMIT or ADVICE.search(text) or STRONG.search(text):
-        return None
+def _drop_rule(text, picked, lines=None):
+    """The name of the first rule that drops the sum-up `text`, or None: none picked, empty, length, advice, strong, number, name,
+    first_word (and, when the printed `lines` are given, a name or a first word the printed lines do not carry)."""
+    if not picked:
+        return "none_picked"
+    if not text:
+        return "empty"
+    if not 20 <= len(text) <= READ_LIMIT:
+        return "length"
+    if ADVICE.search(text):
+        return "advice"
+    if STRONG.search(text):
+        return "strong"
     if not _numbers(text) <= set().union(*(_numbers(h) for h in picked)):
-        return None
+        return "number"
     if lines is not None and not _names(text, skip_first=True) <= (_names(" ".join(lines)) | SCOPE_NAMES
                                                                   | {w.lower() for l in lines for w in re.findall(r"[A-Za-z]+", ABBREVIATIONS.sub(lambda m: "".join(g for g in m.groups() if g), l))}):
-        return None
+        return "name"
     if lines is not None and _first_words_unknown(text, lines):
+        return "first_word"
+    return None
+
+
+def _read(text, picked, lines=None, log=False):
+    """The model's sum-up of its picks, or None: none picked, too long, a number the picks do not carry, advice, a line called a
+    strong or major move, and (when the printed `lines` are given) a name the printed lines do not carry: "In short" says
+    only what the printed headlines say (SP_D_HANDOFF.md 130.21). With `log`, a dropped sum-up prints one line with the rule's
+    name and never any text (2027-01-02: a silent night could not be explained from the log)."""
+    text = " ".join(str(text or "").split())
+    rule = _drop_rule(text, picked, lines)
+    if rule:
+        if log and picked:
+            print(f"LENS NEWS: the sum-up was dropped ({rule})")
         return None
     return html.escape(text, quote=False)
 
@@ -587,13 +614,13 @@ def _groq_rule(judged, key, post):
         out = agree(groq[MODELS[0]], groq[MODELS[1]])
         lines = [en for side in ("strike", "deal") for _, en in out[side]]
         lone = _lone(out)
-        summed = _ask(post, key, MODELS[1], SUM_UP, "\n".join(f"- {en}" for en in lines), 600) if lines and not lone else None
-        out["read"] = lone or _read((summed or {}).get("read"), [h for side in ("strike", "deal") for h, _ in out[side]], lines)
+        summed = _ask(post, key, MODELS[1], SUM_UP, _sum_input(lines), 600) if lines and not lone else None
+        out["read"] = None if lone else _read((summed or {}).get("read"), [h for side in ("strike", "deal") for h, _ in out[side]], lines, log=True)
         out["models"], out["rule"] = list(MODELS), "agree"
         return out
     model, got = next(iter(groq.items()))
     once = _once(got)
-    return dict(got, **once, read=_lone(once) or got.get("read"), models=[model], rule="single")
+    return dict(got, **once, read=None if _lone(once) else got.get("read"), models=[model], rule="single")
 
 
 def _voted(heads, judged, key, post):
@@ -603,9 +630,9 @@ def _voted(heads, judged, key, post):
     gold = (agree(groq[MODELS[0]], groq[MODELS[1]]) if len(groq) == 2 else next(iter(groq.values())))["gold"]
     lines = [en for side in ("strike", "deal") for _, en in stands[side]]
     lone = _lone(stands)
-    summed = _ask(post, key, MODELS[1], SUM_UP, "\n".join(f"- {en}" for en in lines), 600) if lines and not lone else None
+    summed = _ask(post, key, MODELS[1], SUM_UP, _sum_input(lines), 600) if lines and not lone else None
     out = dict(stands, gold=gold)
-    out["read"] = lone or _read((summed or {}).get("read"), [h for side in ("strike", "deal") for h, _ in stands[side]], lines)
+    out["read"] = None if lone else _read((summed or {}).get("read"), [h for side in ("strike", "deal") for h, _ in stands[side]], lines, log=True)
     out["models"] = [m for m in MODELS + FREE_MODELS + (DECIDER,) if m in judged]
     out["rule"] = "vote"
     out["votes"] = sorted([side, h, who] for (side, h), who in votes.items())      # plain lists: a record can hold it
