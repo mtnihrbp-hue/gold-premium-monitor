@@ -188,12 +188,19 @@ class LensKPI(unittest.TestCase):
         calls.clear()
         both = news_lens.read(HEADS, key="k", post=post(200, good))
         self.assertEqual((both["deal"][0][1], both["models"]), ("Trump: talks go on", list(news_lens.MODELS)))
-        self.assertEqual([c["messages"][0]["content"] for c in calls], [news_lens.SYSTEM, news_lens.SYSTEM, news_lens.SUM_UP],
-                         "two judges, then the sum-up of what stands")
+        self.assertEqual([c["messages"][0]["content"] for c in calls], [news_lens.SYSTEM, news_lens.SYSTEM],
+                         "two judges; one line stands alone, so no sum-up is asked for (2027-01-02)")
+        self.assertEqual(both["read"], news_lens.LONE["deal"], "the fixed sentence of a lone line")
         for c in calls[:2]:
             self.assertEqual(c["messages"][1]["content"], "\n".join(f"{i}. {h}" for i, h in enumerate(HEADS, start=1)),
                              "the judges are given the headlines and nothing else: never a price")
-        self.assertEqual(calls[2]["messages"][1]["content"], "- Trump: talks go on", "the sum-up sees what stands only")
+        two = {"choices": [{"message": {"content": json.dumps({"strike": [], "deal": [{"id": 3, "en": "Trump: talks go on"},
+                                                                                      {"id": 1, "en": "Talks resume in Oman"}]})}}]}
+        calls.clear()
+        news_lens.read(HEADS, key="k", post=post(200, two))
+        self.assertEqual([c["messages"][0]["content"] for c in calls], [news_lens.SYSTEM, news_lens.SYSTEM, news_lens.SUM_UP],
+                         "two judges, then the sum-up of what stands")
+        self.assertEqual(calls[2]["messages"][1]["content"], "- Trump: talks go on\n- Talks resume in Oman", "the sum-up sees what stands only")
 
     def test_05b_two_judges_a_pick_stands_where_both_agree(self):
         """The owner, 2026-11-04: "1-OK" to two judges (SP_D_HANDOFF.md section 101)."""

@@ -159,11 +159,29 @@ class TheSumUp(unittest.TestCase):
         self.assertIsNotNone(self.read("Mixed tonight. Talks at a deadlock beside a veto threat from Trump."))
 
     def test_the_read_of_a_single_judge_is_held_to_its_own_lines(self):
-        reply = {"strike": [{"id": 1, "en": "Russia says Iran-US nuclear talks at deadlock"}],
-                 "read": "One line toward a strike: Lavrov says talks are at a deadlock."}
-        self.assertIsNone(news_lens.validate(reply, [ULIANOV_1])["read"])
-        reply["read"] = "One line toward a strike: Russia says talks are at a deadlock."
-        self.assertIsNotNone(news_lens.validate(reply, [ULIANOV_1])["read"])
+        reply = {"strike": [{"id": 1, "en": "Russia says Iran-US nuclear talks at deadlock"}, {"id": 2, "en": "Russia says the talks stand still"}],
+                 "read": "Two lines toward a strike: Lavrov says talks are at a deadlock."}
+        self.assertIsNone(news_lens.validate(reply, [ULIANOV_1, ULIANOV_2])["read"])
+        reply["read"] = "Two lines toward a strike: Russia says talks are at a deadlock."
+        self.assertIsNotNone(news_lens.validate(reply, [ULIANOV_1, ULIANOV_2])["read"])
+
+    def test_a_lone_line_gets_the_fixed_sentence_and_no_model_call(self):
+        """The master, 2027-01-02: one headline alone is not summed up by the model (it repeated the headline)."""
+        self.assertEqual(news_lens.LONE, {"strike": "Only one headline stood out tonight, and it leans toward a strike.",
+                                          "deal": "Only one headline stood out tonight, and it leans toward a deal."})
+        self.assertEqual(news_lens._lone({"strike": [("h", "x")], "deal": []}), news_lens.LONE["strike"])
+        self.assertEqual(news_lens._lone({"strike": [], "deal": [("h", "x")]}), news_lens.LONE["deal"])
+        self.assertIsNone(news_lens._lone({"strike": [("h", "x")], "deal": [("g", "y")]}), "one each is two lines")
+        self.assertIsNone(news_lens._lone({"strike": [], "deal": []}))
+        # the judge's own read, when one judge alone answers, is replaced the same way (all three paths)
+        reply = {"strike": [{"id": 1, "en": "Russia says Iran-US nuclear talks at deadlock"}], "read": "Russia says the talks are at a deadlock."}
+        self.assertEqual(news_lens.validate(reply, [ULIANOV_1])["read"], news_lens.LONE["strike"])
+
+    def test_the_sum_up_never_says_should(self):
+        for text in (news_lens.SYSTEM, news_lens.SUM_UP):
+            flat = " ".join(text.split())
+            self.assertIn('Never use the word "should"', flat)
+            self.assertIn('"urges", "calls for" or "wants"', flat)
 
 
 class TheShadowKeepsBothKinds(unittest.TestCase):

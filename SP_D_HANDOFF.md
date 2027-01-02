@@ -13102,11 +13102,19 @@ to the main session, not in this file.
   kept lines, prompt 1 (ledger) / prompt 2 / prompt 3 run 1 / prompt 3 run 2 (no "fewer is better"): 12-31 4/3/5/4, 12-27 3/1/1/1,
   12-28 4/4/2/2, 12-25 2/5/4/1, 12-30 1/1/1/2, 12-26 2/0/0/0: 16/14/13/10. The difference is which judges answered (Nemotron answered
   0 to 1 line on some nights, the decider was missing on two, and the same judge's answer moved between runs), not the wording of the
-  prompt; five a side is therefore not shown to raise the count on these nights, and is not shown to lower it either.
+  prompt. The master filled the decider's missing answers of each run with the other run's picks and ran `vote()`: the live prompt
+  at 3 a side keeps 3, 1, 4, 5, 2, 0 = 15 lines (12-31, 12-27, 12-28, 12-25, 12-30, 12-26), prompt 3 at 5 a side keeps 4, 1, 3, 5, 2, 0 =
+  15: prompt 3 keeps as many, and the 3-of-4 agreement (`VOTE_MIN` 3, the owner's decision), not the ceiling, limits the count.
   Sum-ups: of 15 runs of prompt 3's on the new lines (run 2), 3 of 3 passed on 12-27, 12-28, 12-25 and 12-30 and 3 of 3 were dropped
   on 12-31 by the ADVICE rule, because the friend's sentence repeats the printed line's own "should" ("Joe Kent says Trump should back
   away from war"); the old prompt's 18 runs all passed, 8 of them with the stock phrases the owner disliked. A second run (Groq only)
   was cut short (most runs ended in an HTTP error, cause not logged, probably Groq's per-minute token limit; no tone review). What was not measured: stability across
   runs on most nights, Nemotron's and gpt-oss's tone verdicts.
+- **Two fixes to "In short" (the master, 2027-01-02).** The model is told never to write "should" and to report such a line with "urges",
+  "calls for" or "wants" (`READ_HOW`); the ADVICE rule is unchanged and quoted speech does not pass it. When exactly one strike or
+  deal line is printed the model is not called: the sentence is fixed, "Only one headline stood out tonight, and it leans toward a
+  strike." (or "... a deal.") (`news_lens.LONE`, `_lone`: the vote, the two judges' rule, one judge alone, and the judge's own read
+  in `validate`); "tonight" as the other event lines say it, at any hour of a pull. The line "The AI model's reading of these
+  headlines only" stays under it.
 - **The reviewers on the 3-day words** (final text): both answered no to "would the reader take it as a forecast of a rise"; both found
   "usually lands" and "fast weeks" unclear; Nemotron found the second line's warning only implied. No wording changed for that.

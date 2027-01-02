@@ -255,7 +255,7 @@
  "requests": [
   [
    "nvidia/nemotron-3.5-super-vl:free",
-   "f07f41f6ac29f6b39fedc4cfad205c6667e07478f770aa5190279321ddb60e67",
+   "4c3bed42294342e6fdea947c2d6f377328b54075a1747119e4b7051ce7541087",
    "1. ترامپ: حمله به ایران روی میز است\n2. عراقچی: مذاکرات با آمریکا ادامه دارد\n3. قیمت طلا امروز افزایش یافت\n4. نفتکش‌ها در تنگه هرمز هدف قرار گرفتند\n5. آتش‌بس در لبنان تمدید شد\n6. سکه امامی ۳۰ میلیون تومان شد",
    "https://openrouter.ai/api/v1/chat/completions",
    24000,
@@ -263,7 +263,15 @@
   ],
   [
    "openai/gpt-oss-120b",
-   "0f6d6773b36e14ead75920f24255499c99cb318d02c6438bd454dbbfbcb81c0f",
+   "4c3bed42294342e6fdea947c2d6f377328b54075a1747119e4b7051ce7541087",
+   "1. ترامپ: حمله به ایران روی میز است\n2. عراقچی: مذاکرات با آمریکا ادامه دارد\n3. قیمت طلا امروز افزایش یافت\n4. نفتکش‌ها در تنگه هرمز هدف قرار گرفتند\n5. آتش‌بس در لبنان تمدید شد\n6. سکه امامی ۳۰ میلیون تومان شد",
+   "https://api.groq.com/openai/v1/chat/completions",
+   2500,
+   true
+  ],
+  [
+   "openai/gpt-oss-120b",
+   "ad56af7c34946403e82fdb007cb37e881feb4cc25e2b9b4b6dbcfc95d6ca4172",
    "- Trump says a strike on Iran is on the table\n- Araghchi says talks with America go on",
    "https://api.groq.com/openai/v1/chat/completions",
    600,
@@ -271,18 +279,10 @@
   ],
   [
    "openai/gpt-oss-120b",
-   "0f6d6773b36e14ead75920f24255499c99cb318d02c6438bd454dbbfbcb81c0f",
+   "ad56af7c34946403e82fdb007cb37e881feb4cc25e2b9b4b6dbcfc95d6ca4172",
    "- Trump says a strike on Iran is on the table\n- Tankers were hit in the Strait of Hormuz\n- Araghchi says talks with America go on",
    "https://api.groq.com/openai/v1/chat/completions",
    600,
-   true
-  ],
-  [
-   "openai/gpt-oss-120b",
-   "f07f41f6ac29f6b39fedc4cfad205c6667e07478f770aa5190279321ddb60e67",
-   "1. ترامپ: حمله به ایران روی میز است\n2. عراقچی: مذاکرات با آمریکا ادامه دارد\n3. قیمت طلا امروز افزایش یافت\n4. نفتکش‌ها در تنگه هرمز هدف قرار گرفتند\n5. آتش‌بس در لبنان تمدید شد\n6. سکه امامی ۳۰ میلیون تومان شد",
-   "https://api.groq.com/openai/v1/chat/completions",
-   2500,
    true
   ],
   [
@@ -295,7 +295,7 @@
   ],
   [
    "qwen/qwen3.8-27b",
-   "f07f41f6ac29f6b39fedc4cfad205c6667e07478f770aa5190279321ddb60e67",
+   "4c3bed42294342e6fdea947c2d6f377328b54075a1747119e4b7051ce7541087",
    "1. ترامپ: حمله به ایران روی میز است\n2. عراقچی: مذاکرات با آمریکا ادامه دارد\n3. قیمت طلا امروز افزایش یافت\n4. نفتکش‌ها در تنگه هرمز هدف قرار گرفتند\n5. آتش‌بس در لبنان تمدید شد\n6. سکه امامی ۳۰ میلیون تومان شد",
    "https://api.groq.com/openai/v1/chat/completions",
    2500,
