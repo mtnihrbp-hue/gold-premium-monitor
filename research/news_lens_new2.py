@@ -94,28 +94,30 @@ DECIDER_CRITERIA = {
             "under way, mediation, offers, a ceasefire kept, a vote, court, public opposition or ally that limits a war.",
     "neither": f"Commentary with no step either way, prices and markets alone, domestic news, or unsure. {SCOPE_NEITHER}"}
 VOTERS = LINE_ORDER + (DECIDER,)
-PER_SIDE = 5             # a ceiling, never a target (the owner, 2027-01-02: "you can add up to 5 from each side"): a pick still
-                         # needs 3 votes of 4, and the prompt asks for fewer rather than a weaker line
+PER_SIDE = 5             # a ceiling (the owner, 2027-01-02: "you can add up to 5 from each side"): a pick still needs 3 votes of 4,
+                         # which is the filter; the prompt does not ask for fewer (measured 2027-01-02: 13 kept on six nights
+                         # against 14 for prompt 2 while it did, SP_D_HANDOFF.md 130.23)
 READ_CHARS = 280         # the sum-up's length in the prompts; READ_LIMIT below is the bound that drops it
 # How the sum-up is told (the owner, 2027-01-02: "be more human toned"), one text for SYSTEM and SUM_UP. @LINE@ is "headline" in
 # SYSTEM and "line" in SUM_UP. The rules are the same as before: only what the printed lines say.
 READ_HOW = """Tell it as a well-informed friend would tell you the evening's news: two to four short, plain sentences, at most
-@CHARS@ characters in all. Say who did what, in the order of the @LINE@s, and then which way it leans (toward a strike, toward a deal,
-or both). Only what the @LINE@s say: no number, name or claim that is not in them, no advice, nothing about prices or markets, and no
+@CHARS@ characters in all. Say who did what, in the order of the @LINE@s. If the sentences already make the lean clear, stop there; if
+you say which way it leans (toward a strike, toward a deal, or both), say it as one full sentence with a subject and a verb, never as
+a fragment tacked on at the end. Only what the @LINE@s say: no number, name or claim that is not in them, no advice, nothing about prices or markets, and no
 @LINE@ called a strong, major or significant move. Start with the news itself. Never write "the @LINE@s show", "the reports signal",
 "mixed signals", "indicating", "diplomatic outreach", "suggests" or "hints"."""
 READ_HOW = READ_HOW.replace("@CHARS@", str(READ_CHARS))
 READ_EXAMPLE = """An invented example, for the tone only; its names and facts belong to no real night and are never to be used:
 - Freedonia's navy says it will escort tankers through the strait
 - Ruritania's envoy says the talks restart next week
-{"read": "Freedonia says its navy will escort tankers through the strait. Ruritania's envoy says the talks restart next week. One step toward a strike, one toward a deal."}"""
+{"read": "Freedonia says its navy will escort tankers through the strait. Ruritania's envoy says the talks restart next week. Taken together, one step points toward a strike and one toward a deal."}"""
 GOLD_PICKS = 2           # headlines about gold itself (the owner, 2026-11-04; SP_D_HANDOFF.md section 100)
 # The translation rules as tested on 9 Aban, three rounds against the first prompt on one headline list
 # (SP_D_HANDOFF.md section 87): the first dropped "Axios" in 3 of 3 and a threat's "if" in 2 of 3.
 SYSTEM = """You read numbered headlines from Iranian news channels (Persian), from the last day. You never see
 prices. Pick the headlines that point toward @STRIKE@ ("strike"),
-and those that point toward @DEAL@ ("deal"): up to 5 a side, and only those that clearly qualify: fewer is better than a weak
-line, and five is never a target; none on both sides; a side may be empty.
+and those that point toward @DEAL@ ("deal"): up to 5 a side, and only those that clearly qualify; none on both sides; a side may
+be empty.
 Each side, exactly:
 - "strike": a step that makes @STRIKE@ MORE likely: military moves and
   deployments, threats and ultimatums, talks failing or broken off, attacks, sanctions snapping back.

@@ -1,7 +1,9 @@
 """Probe (temporary): up to five headlines a side and the sum-up told as a friend would (news_lens_new2.py) on stored nights of the
 shadow, against the old prompt (news_lens_new.py, version 2). Six nights, at most 2 OpenRouter requests each (no retry), then one
 review request to Nemotron and one on the 3-day words: 14 in all. The log and the plain json hold ids and flags only; every line of text
-leaves encrypted (TMP_PROBE_KEY, a temporary secret): this repository is public. Sends nothing, reads no database."""
+leaves encrypted (TMP_PROBE_KEY, a temporary secret): this repository is public. Sends nothing, reads no database.
+Whatever happens to a night, its `finally` block strips every sum-up's text from the plain rows before they are written, so no text
+can reach probe_polish.json; and if openssl fails the script stops before anything is uploaded (the workflow's upload step follows)."""
 import importlib.util, json, os, re, subprocess, sys, time
 import requests
 sys.stdout.reconfigure(encoding="utf-8")
@@ -108,14 +110,12 @@ if picked:
     secret["tone_nemotron"] = chat("https://openrouter.ai/api/v1/chat/completions", O, "nvidia/nemotron-3.5-super-vl:free", tone_ask + body, max_tokens=12000, reasoning={"max_tokens": 4000})
     reviews["tone"] = {"gptoss": bool(secret["tone_gptoss"]), "nemotron": bool(secret["tone_nemotron"])}
 # the 3-day words: public proposals, not a night's text
-ASK3 = """A nightly phone message about Iranian 18K gold has a block NEXT 3 DAYS. The reader is one private person in Iran, not a native English speaker, who decides alone whether to buy, hold or sell physical gold. Tonight's 18K price is 25.19M toman.
-Proposed lines:
+ASK3 = """A nightly phone message about Iranian 18K gold has a block NEXT 3 DAYS. The reader is one private person in Iran, not a native English speaker, who decides alone whether to buy, hold or sell physical gold. Tonight's 18K price is 25.19M toman. The lines below are the final text.
 Every night:
-In 3 days 18K usually lands between 24.49M (-2.8%) and 26.43M (+4.9%): 8 times in 10 since 2018.
-Added only on some nights, when the market is fast:
-18K is moving faster than usual this week; in weeks like this the range held only 7 times in 10.
-The range is built from the market's own past three-day moves, symmetric in log terms around a slightly upward drift.
-Questions: (1) Would this reader take the lines as a forecast that the price will rise (or fall)? Yes or no, and why in two sentences. (2) Is any word unclear or misleading? (3) Is it clear the second line is a warning about the first? Suggest a better wording only where needed, at most 40 words. Be critical and short, at most 150 words in all."""
+From tonight's 25.19M, 18K usually lands between 24.49M (-2.8%) and 26.43M (+4.9%) in 3 days: 8 times in 10 since 2018.
+Only in fast weeks:
+18K is moving faster than usual this week. In weeks like this it stayed inside this range only 7 times in 10.
+Questions: (1) Would this reader take "From tonight's 25.19M, 18K usually lands between ... and ..." as a forecast that the price will rise (or fall)? Yes or no, and why in two sentences. (2) Is any word unclear or misleading? (3) Is it clear the second line is a warning about the first? Suggest a better wording only where needed, at most 40 words. Be critical and short, at most 150 words in all."""
 print("##### 3-day words, gpt-oss", flush=True); t = chat("https://api.groq.com/openai/v1/chat/completions", G, "openai/gpt-oss-120b", ASK3, max_tokens=3000); print(t, "\n#####", flush=True)
 print("##### 3-day words, nemotron", flush=True); t = chat("https://openrouter.ai/api/v1/chat/completions", O, "nvidia/nemotron-3.5-super-vl:free", ASK3, max_tokens=12000, reasoning={"max_tokens": 4000}); print(t, "\n#####", flush=True)
 json.dump(reviews, open("probe_polish_reviews.json", "w"))
