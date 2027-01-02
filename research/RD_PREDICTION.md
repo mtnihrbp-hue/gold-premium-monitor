@@ -723,3 +723,47 @@ The registration left these open. They were fixed after looking at the inputs' c
   the scored days.
 - **Reported as the main session asked** (2027-01-02), deciding nothing: the widths on those days; S1's sources by period; S2's
   silent days and 18K's move on them; S3's marks alone, year by year.
+
+### 10.12 Results (run once, 2027-01-02, script at 844339f; outputs `data/rd_gp/s1.txt`, `s2.txt`, `s3.txt`)
+
+sha256: s1 eddea3f9…63e772, s2 36a2577a…7b7f29, s3 0ffb111e…7a9675. 2,896 bases, 2,169 scored (737 / 694 / 738).
+
+| Test | P1 / P2 / P3 | Luck | The third mark | Verdict |
+|---|---|---|---|---|
+| S1, intraday volatility | +0.00 / +0.00 / +0.00% | 58% | inside 76.5 / 81.8 / 78.7%: kept | **FAILS** |
+| S2, post counts | +0.00 / +0.00 / +0.00% | 63% | inside 76.5 / 81.8 / 78.7%: kept | **FAILS** |
+| S3, the calendar | -0.64 / +0.46 / +0.29% | 5.0% | Muharram-Safar's sign is against | **FAILS** |
+
+**S1 and S2 are exactly nil for a reason:** in each of the nine years the training days chose b = 0, no scaling. The band is B0's
+on every day, so its widths, coverage and day-older version are B0's too. No pass rests on a change of sources.
+- **Median width by S1's days:** calm 6.68%, normal 6.85%, fast 7.47% of the price, the same for both bands. 18K's median
+  absolute move: 1.60 / 1.73 / 1.94%. B0 already widens with the market, by less than the market does: inside 82.9% on calm
+  days, 77.4% on fast.
+- **By S2's days:** quiet 7.02%, normal 7.04%, busy 6.72%. Quiet days were the ones B0 held least (73.9%), the reverse of what was
+  registered.
+- **S1's sources, days of each period:** P1 gold 735, Tether 0, funds 734 of 737; P2 694, 599, 692 of 694; P3 736, 738, 722 of 738.
+- **S2's silent days** (one channel or more): P1 16, P2 3, P3 21, of which 7 missing outright. 18K after them: P1 75% higher (64% on
+  the other days); P2 3 of 3; P3 48% (60%), with a median absolute move of 0.01%. That last figure is not calm: see below.
+
+**S3's marks alone,** 2015 to 2026-08-03, against the 1,788 unmarked days (56.5% higher, +0.48% in 3 days):
+
+| Mark | Days | Higher | Mean 3-day move | Against unmarked |
+|---|---|---|---|---|
+| Muharram-Safar | 449 | 58.6% | +0.47% | -0.02 points |
+| Esfand | 252 | 59.5% | +0.61% | +0.13 points |
+| the month's end | 519 | 63.8% | +0.91% | +0.42 points |
+
+- **The month's end** was higher more often than the rest of its year in 9 of 12 years, not in 2016, 2020 and 2026. It was one of
+  three marks, its luck alone was not tested, and +0.42 points is under the 0.5% fee. A lead, and not tradable by itself.
+- Year by year: `s3.txt`.
+
+**What the fails would have missed:** S1 and S2, a true gain of 2% more often than not; S3, a season of 10 points or less.
+
+**A defect in the 18K record, found here** (`rd_gp_frozen.py`, `data/rd_gp/frozen.txt`, sha256 a4bc2ce8…185a35). tgju's 18K stood still
+in 2026 for 12 rows (01-10 to 01-22), 13 (02-28 to 03-14, already in SP_D_HANDOFF's war table) and 8 (03-26 to 04-04). The closes
+after them: +3.1%, -15.9%, +2.3%.
+- Every study with P3 counts those rows as calm days.
+- It barely moves the next3 range: inside 83.3% → 83.2% (all), 81.6% → 81.1% (2024-2026). The claim stands.
+- Its effect on the calm volatility and R3 was not measured.
+
+**The count is now 198.** Nothing passed, so nothing goes to the nightly record.
