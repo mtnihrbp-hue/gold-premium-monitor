@@ -702,3 +702,24 @@ coverage was, against 20-day moves and R3; the Iranian channels' counts were not
 Section 9 (N3, N4a, N4b) and RD_DATA_MAP 9.9 set the dollar, and N4b world gold, against 18K on daily closes up to 2026-10-29 and
 2026-11-09. That reaches past 2026-08-03 into T1's first two periods, at a 3-day scale. No 3-hour window was read, and N4b, the
 nearest to c4, was nil. Track E's registration is unchanged; its report must name this.
+
+### 10.11 Choices made while writing the script, before any result (2027-01-02)
+
+The registration left these open. They were fixed after looking at the inputs' coverage only (`rd_gp_tests.py inputs`,
+`data/rd_gp/inputs.txt`); the code was then tried on scrambled outcomes (18K's moves permuted), never on the real ones.
+
+- **17:00 is Tehran's own clock:** UTC+4:30 in summer until 2022, UTC+3:30 otherwise.
+- **S1, a move** joins two consecutive traded bars at most 2 hours apart (world gold) or 3 hours (Tether), so weekends and holes
+  give none. Bars are stamped at their end. Tether's hours are those with volume.
+- **S1, the last valid day** may be up to 4 days old (a weekend); older, the source is absent that day. RV60 includes the last day.
+- **S1, the funds** need 6 five-minute moves in the session; a fund without them is left out of that day's mean.
+- **S1's "a day older":** every input as it stood at 17:00 the day before.
+- **S2, a single silent channel counts as it is** (a count of 0). Only when every channel in use is silent is the day missing. The
+  28 days before are calendar days. Posts held twice are counted once, by their number.
+- **Training** starts at the first calm forecast, 2015. An absent input gives B0's own width (S1 before mid-2016, S2 before 2017).
+- **Luck:** 500 different circular shifts, seed 1. A tie counts against the test.
+- **S3's signs** are read from one fit on every base from 2015 to 2026-08-03.
+- **Calm, normal, fast** (quiet, normal, busy for S2): the lowest fifth, middle three and highest fifth of the test's own input on
+  the scored days.
+- **Reported as the main session asked** (2027-01-02), deciding nothing: the widths on those days; S1's sources by period; S2's
+  silent days and 18K's move on them; S3's marks alone, year by year.
