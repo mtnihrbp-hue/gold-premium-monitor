@@ -1,4 +1,4 @@
-# Temporary (SP-D 130.25): the wartime sum-up prompt, invented headlines. Public text only; no Telegram token, no database, no file kept.
+# Temporary: outside models on a platform-count note, invented figures. Public text only; no Telegram token, no database, no file kept.
 name: probe-lens
 on:
   push:
@@ -15,5 +15,6 @@ jobs:
       - run: pip install requests
       - name: Ask
         env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         run: python research/probe_ask.py
