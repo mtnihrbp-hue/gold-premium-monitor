@@ -693,7 +693,7 @@ coverage was, against 20-day moves and R3; the Iranian channels' counts were not
 ### 10.9 The count
 
 - Registered verdict rules so far: 115 (section 78 of the handoff), E-9 4, E-11 2, E-12 5, Track A 38, Track B 16, Track C 12,
-  section 9 3: **195**. With S1-S3, **198**. The five of E-9 and R11 that gave no result are inside it.
+  section 9 3: **195**. With S1-S3, **198**. The six of E-9 (not run) and R11 (not testable) are inside it.
 - Beside them: about 167 of October's three sections and 72.3's 24 cells. Track E's 18 and L1 wait.
 - **How a pass is read:** as a candidate for the nightly record. It goes into no message before new nights confirm it.
 
