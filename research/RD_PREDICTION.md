@@ -764,6 +764,32 @@ in 2026 for 12 rows (01-10 to 01-22), 13 (02-28 to 03-14, already in SP_D_HANDOF
 after them: +3.1%, -15.9%, +2.3%.
 - Every study with P3 counts those rows as calm days.
 - It barely moves the next3 range: inside 83.3% → 83.2% (all), 81.6% → 81.1% (2024-2026). The claim stands.
-- Its effect on the calm volatility and R3 was not measured.
+- Its effect on the calm volatility and R3: measured in 10.13.
 
 **The count is now 198.** Nothing passed, so nothing goes to the nightly record.
+
+### 10.13 The standstills of 2026 in NIGHT's range and in R3 (measured 2027-01-02)
+
+`rd_fz_frozen_effect.py`, its choices written before any result (64e20ba). It runs main's own code (fa01250) on the inputs of
+forward-ledger (a90d6b6), and gives the latest line back exactly: 2026-12-31, sigma 1.462579%, R3 14.5823%. Outputs
+`data/rd_fz/`: range.txt sha256 d803914c…0d0d44, r3.txt 703f17fe…fd2227, still.txt b241d6e6…5fab17.
+- **Left out:** 33 rows go, the still days and the first move after each stretch. **Joined:** 30 rows go, that move is kept.
+- **R3 was run twice.** The first run did not cut the panel at the registered 2026-10-29 (P3 +16.6% on 807 days as it is, +8.7%
+  left out; kept as `r3_run1_uncut.txt`, fca43bb7…49f04c). The cut was added and the registered +13.3% on 771 days came back.
+
+| | As it is | Left out | Joined |
+|---|---|---|---|
+| Calm sigma, 2026-12-31 | 1.463% | 1.383% | 1.480% |
+| The range's edges | -2.8% / +4.9% | -2.6% / +4.6% | -2.8% / +5.0% |
+| R3's latest reading (the calm series remade) | 13.7% | 12.9% | 13.6% |
+| R3, P3's Brier skill | +13.3% (771 days) | **+4.3%** (738) | +11.6% (741) |
+
+- **R3's pass rests on the March 2026 war.** P1 (+5.4%) and P2 (+4.7%) do not change, so R3 passes +5% in 2 of 3 only through P3.
+  Left out, P3 is under the bar and R3 passes 1 of 3. Joined, it still passes. On the days "left out" keeps, R3 as it is scores
+  +11.0%.
+- **Left out is not the truer figure.** It removes a real fall of 15.9%, which reached the record late. It shows how much hangs on
+  one event.
+- **A new standstill would go unseen.** The forward line is written with a new date each day, and production checks only that date
+  (`main._calm_sigma`). The flat-candle filter needs open = high = low = close, and these candles jitter by 0.01%. With 1 to 13
+  still rows added to today's panel the low edge stays between -2.5% and -3.2%. In January 2026 sigma rose, from 2.0% to 3.9%.
+  Runs of 4 or more still closes since 2018 are these three only (`rd_gp_frozen.py`).
