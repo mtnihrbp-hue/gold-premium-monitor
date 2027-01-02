@@ -13107,14 +13107,19 @@ to the main session, not in this file.
   15: prompt 3 keeps as many, and the 3-of-4 agreement (`VOTE_MIN` 3, the owner's decision), not the ceiling, limits the count.
   Sum-ups: of 15 runs of prompt 3's on the new lines (run 2), 3 of 3 passed on 12-27, 12-28, 12-25 and 12-30 and 3 of 3 were dropped
   on 12-31 by the ADVICE rule, because the friend's sentence repeats the printed line's own "should" ("Joe Kent says Trump should back
-  away from war"); the old prompt's 18 runs all passed, 8 of them with the stock phrases the owner disliked. A second run (Groq only)
-  was cut short (most runs ended in an HTTP error, cause not logged, probably Groq's per-minute token limit; no tone review). What was not measured: stability across
-  runs on most nights, Nemotron's and gpt-oss's tone verdicts.
-- **Two fixes to "In short" (the master, 2027-01-02).** The model is told never to write "should" and to report such a line with "urges",
-  "calls for" or "wants" (`READ_HOW`); the ADVICE rule is unchanged and quoted speech does not pass it. When exactly one strike or
-  deal line is printed the model is not called: the sentence is fixed, "Only one headline stood out tonight, and it leans toward a
-  strike." (or "... a deal.") (`news_lens.LONE`, `_lone`: the vote, the two judges' rule, one judge alone, and the judge's own read
-  in `validate`); "tonight" as the other event lines say it, at any hour of a pull. The line "The AI model's reading of these
-  headlines only" stays under it.
+  away from war"); the old prompt's 18 runs all passed, 8 of them with the stock phrases the owner disliked. A third run (Groq, 15.5 s apart, every call HTTP 200; gpt-oss-120b's daily limit is 100 requests and 15 were left at 09:22
+  Tehran on 2027-01-02, 8,000 tokens a minute) on the lines kept on 12-31, 12-28, 12-25 and 12-30, with the final prompt (no "fewer is
+  better", the lean as a full sentence, "never should"): **12-28 3 of 3 passed, 12-30 3 of 3, 12-31 0 of 3** (dropped by the ADVICE rule
+  all three times: the model copied the printed line's own "Trump should back away from war", the new "never should" did not stop a
+  "should" that is in the line itself), 12-25 is one line, so the fixed sentence and no call. Stock phrases: none in the 6 that passed; the
+  closer is still a stock sentence ("The statements lean toward a strike", "Together they point toward a strike"). The old prompt,
+  once each, passed 3 of 3. Unresolved: a line that itself says "should" silences "In short" that night; the printed line would have to
+  be translated without "should" ("urges"), which is a change of the translation rules and was not made.
+- **The tone reviews of the third run** (the texts stay out of git): gpt-oss: NEW is the more human on 12-28 and 12-30, but its closing
+  "lean toward / point toward a strike" says something the lines do not say and can be read as a forecast; it would drop the closer.
+  Nemotron: NEW better on 12-28 and 12-30 (who said what, plainly), OLD better on 12-31 (NEW invented "both a strike and a deal" and
+  repeated "should"); the closer is stock phrasing and "an unsupported strike lean". **Both reviewers, on the two fixed sentences of a
+  lone line, say the same: the sentence adds a "lean" the line does not state and can be read as a forecast; print the line alone.**
+  This is reported to the master, who ordered the fixed sentence; it is printed as ordered.
 - **The reviewers on the 3-day words** (final text): both answered no to "would the reader take it as a forecast of a rise"; both found
   "usually lands" and "fast weeks" unclear; Nemotron found the second line's warning only implied. No wording changed for that.
