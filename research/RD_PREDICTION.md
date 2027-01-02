@@ -558,3 +558,147 @@ on train, and 87.9 / 83.5 / 81.3 / 84.8 / 71.0% on test.
 - The stated chances barely move, 56-60%.
 - The distance from the world price was not re-tested (b5, failed before).
 - No input known at 21:00 moves the chance of a higher close.
+
+## 10. Untried ways to guess 18K: review and registration (2027-01-02, Step 1; frozen before any run)
+
+**The question** (the owner, through the main session): with all the data held, is there a method not yet applied that
+could guess 18K? No candidate below has been run. Only coverage was counted and the harness's power measured
+(`rd_gp_power.py`, no candidate input; `data/rd_gp/power.txt`).
+
+### 10.1 What was tried
+
+"True dates": whether the verdict was re-run on the corrected dates (RD_DATA_MAP 1-2).
+
+| Study | Horizon | Sample | Verdict | True dates |
+|---|---|---|---|---|
+| 72.3, 12 daily inputs one by one (dollar, Tether, world gold, gap, coin bubble, stock index, rate) | 20, 60 days, against fixed income | 2018-2026 | fails | not re-run |
+| E-1 / E-1b, the calm volatility | 20 days, size | 2015-2026 | **passes** | stands |
+| E-2, E-3, leaving gold on calm (108 variants) | policy | 2018-2026 | fails | not re-run |
+| E-4, slow anchors | 60, 120 days, against fixed income | 2015-2026 | the dollar's acceleration passes at 60 days, small; at 3 days it fails (B1) | not re-run at 60 days |
+| E-5, R3, the risk of a 10% fall | 40 days | 2018-2026 | **passes** on ranking; its probability is miscalibrated | stands (it failed on the old dates) |
+| E-6, E-8, leaving gold on R3 | policy | 2018-2026 | fails | E-8 fails, 0 of 3; E-6 not re-run |
+| E-7, GDELT added to R3 | 40 days | 2018-2026 | fails | not re-run |
+| E-9, labelled news | 40 days | 328 of 600 days labelled when last recorded | not run | - |
+| E-10, the funds in session and NAV | - | waits for 60 sessions; its part (d) became the funds' week | not run | - |
+| E-11, quantile models on 14 inputs | 3, 7 days, range | 2018-2026 | fails against B0 | not re-run |
+| E-12, GARCH, error correction, boosted trees, combination, logistic | 3, 6 days, range and direction | 2018-2026 | fails against B0 and the base rate | stands |
+| Fair-value lag, daily | 1 day | 2014-2026 | not shown (+0.05 / +0.08) | stands; after 3%+ gaps too few days |
+| Fair-value lag, hourly (SP-D 10) | 1 day | 62 days of 2026 | +0.3-0.4% after a 1% move, under the 0.5% fee | not affected |
+| Tether over the weekend | 1 day | 144 weekends | not shown | the old signal fell |
+| The funds' flow, a day ahead | 1, 5, 20 days | 2018-2026 | no lead; the five-day inflow (L1) is judged to 2027-12 | the old lead was the date shift |
+| The funds' premium over NAV (42.5) | 20 days | 2019-2022 | describes only | not re-run |
+| The central bank; keyword events | 3-20 days | 44 episodes; 2023-2026 | not shown | stands |
+| Chart patterns | to 2 months | 20 flags since 2014 | the flag reached its target 15 of 20 against 48 in 100: kept, a target and not a daily call | stands |
+| Order flow H1-H4, the value area (R11) | 1-3 days, a week | 1,978 and 2,210 sessions | fails; R11 not testable | stands |
+| R24, close against 20-day volume POC | 20 days | unseen span | Ayyar replicates (+0.21), Tala weakens | stands |
+| R25, patterns inside the funds' session | the session | unseen span | replicates, and says nothing of 18K | stands |
+| Track B, dollar acceleration, zone, Tether's premium, gap, all | 3 days, a week | 2018-2026 | fails | stands |
+| Track C, momentum, dollar, world gold, catch-up, gap, news | 3 hours | 858 windows | fails; its range held 74% in the last period | not affected |
+| Section 9, the dollar's 3 days, world's unfollowed move, a 5-day speed range | 3 days | 2018-2026 | fails; B0's range holds 8 in 10 | stands |
+
+**What stands is about size, not direction:** the calm volatility, B0's range, R3's ranking.
+
+**Calendar effects, ready-made time-series models and post counts as a signal of size were never tested.** GDELT's world
+coverage was, against 20-day moves and R3; the Iranian channels' counts were not.
+
+### 10.2 The candidates, and why each is in or out
+
+1. **The evening and weekend fair value (exchange Tether x world gold): out.** It cannot be asked honestly on data to
+   2026-08-03.
+   - tgju's 18K stops in the afternoon (11:00-17:00 on the one day whose ticks were read, 2026-12-10). We hold no evening
+     18K price before 2026-08-04.
+   - tgju's next open does not help: since 2024 it is the previous close (median gap 0.01-0.03%).
+   - So a lead could not be told from an old price. WallGold quotes all evening, and a reader at 21:00 pays that price.
+   - Track E asks this same question on prices a reader could trade (c3, c4, on T1 and T2), on 2027-01-15.
+2. **The same after gaps of 3%+: out.** 79 days in all, already looked at, and the same trap.
+3. **A range from intraday volatility: in (S1).**
+4. **Calendar effects: in (S3),** without the weekday and without Nowruz itself. tgju has no Saturday row before 2023-10
+   and about a quarter of the re-dated rows are uncertain by a session, so a weekday test would test the dating. Nowruz
+   comes once a year: nine cases.
+5. **Chronos, TimesFM: out, held in reserve.** They read only 18K's own past, which E-12's GARCH and trees already read.
+   Their training data may hold gold and currency series of our test years, so only the days after each model's training
+   cutoff would be clean. They need a download. Nothing here says they would beat B0.
+6. **The count of news posts: in (S2),** as a signal of size.
+7. Considered and left out: FOMC days (eight a year, and world gold is about a fifth of 18K's short moves, C2c); the melted-gold
+   price (18K is quoted from it, the same day); the gap between Tether exchanges (inside Tether's volatility).
+
+### 10.3 Common rules
+
+- **18K:** production's fetch on true dates (`e8_prod/panel.json`). Every input and every outcome ends by **2026-08-03**.
+  Track E's windows are not touched.
+- **Horizon:** 3 rows ahead, as E-12. Walk-forward by year 2018-2026. P1 2018-2020, P2 2021-2023, P3 2024 to 2026-08-03.
+- **The cut:** inputs stop at 17:00 Tehran on the base day, so nothing in them is newer than 18K's own last price.
+- **Pass mark:** +2% in 2 of 3 periods, and luck under 5% from 500 circular shifts of the input (at least 60 rows).
+- **One configuration each, one run each.**
+
+### 10.4 S1, a range from intraday volatility
+
+- **What it knows that tonight's price does not:** how violently Tether, world gold and the funds traded inside the day. The
+  calm model reads daily closes.
+- **Sources,** each giving one realised variance a day, over the 24 hours to the cut:
+  - world gold: squared 15-minute log moves (`rd_of/xau_15m_hd.json`), 60 or more in the window;
+  - Tether: squared hourly log moves, per exchange, the median of Wallex, Ramzinex and Tabdeal; 18 or more hours that
+    traded; from 2021-04;
+  - the funds: the mean squared 5-minute log move inside the session, up to the cut, mean of Ayyar and Tala (`quote_*.json`).
+- **The input:** v = the mean over the sources present of ½ ln(RV1 / RV60) + ½ ln(RV5 / RV60). RV1, RV5 and RV60 are the means
+  of the last 1, 5 and 60 valid days; 30 valid days are needed; RV1 is floored at 0.05 RV60. No source: B0's own width.
+- **The model:** B0 with σ multiplied by exp(b v). v is standardised on the training days and clipped at ±3. b is one of 0, 0.1,
+  ..., 0.8, chosen with the 10/50/90 percentiles on the training days by pinball loss.
+- **Scored by** the pinball loss against B0. **It must also** keep 75-85% inside in each period.
+- **Reported, not deciding:** the width against B0's; coverage by fifths of v; the same with every input a day older.
+- **The likeliest way it fools us:** a late close. Volatility after 18K's last price would "widen" a range whose move has already
+  happened. The cut is there for that; if the day-older version loses more than half of the gain, a pass is named as such.
+
+### 10.5 S2, the count of news posts as a signal of size
+
+- **What it knows:** how busy the news is, before its meaning is read.
+- **The input:** for each of khabarfouri, betasahm1, bourse24ir and bidarbourse, text posts in the 24 hours to the cut. v = the
+  mean over channels of ln((count + 1) / (median of the 28 days before + 1)), for channels whose median is 10 or more. Al
+  Jazeera is not used: it waits for the news wing. All channels silent: missing, B0's own width.
+- **Model, score, pass mark and coverage:** as S1.
+- **The likeliest way it fools us:** the channels go quiet when the internet is cut, which is when prices move most, and posts
+  deleted since are missing. Silent days are counted and reported.
+
+### 10.6 S3, the calendar and the direction
+
+- **What it knows:** the date. No stale price can enter.
+- **The marks** (0 or 1, on the base day):
+  - Muharram or Safar: fewer weddings, registered **lower**;
+  - Esfand, the month before Nowruz: registered **higher**;
+  - day 26 or later of a Jalali month, when salaries are paid: registered **higher**.
+- **The model:** one logistic on the three marks (L2, C = 1). M0 is the training days' base rate.
+- **Scored by** the Brier skill against M0. **It must also** show the three signs as registered over the whole record.
+- **Dates:** the lunar month is arithmetic, within a day or two of Iran's sighted one.
+- **The likeliest way it fools us:** nine years are nine Muharrams and nine Esfands. One or two violent years can make a season.
+  The result is given year by year.
+
+### 10.7 Size and power, measured before the run
+
+| Test | No effect | Chance of passing if the effect is real |
+|---|---|---|
+| S1, S2 (range) | 0 of 100 pass | a true gain of 2%: 40%; 3.5%: 100% (30 of 30); 5%: 100% |
+| S3 (calendar) | 0 of 60 pass | the three marks moving the chance of a rise by 10 points: 15%; 15 points: 80%; 20 points: 100% |
+
+- **What a fail would have missed:** for S1 and S2, a loss 2% lower or less, more often than not. For S3, seasons worth about
+  10 points or less.
+- The planted S3 effects are independent from day to day; a real season is not, so its power is somewhat overstated.
+
+### 10.8 Could a reader use it at 21:00 on WallGold, after the 0.5% fee?
+
+- **S1, S2:** a range is not a trade, so no fee applies. NOW's price stood a median 0.04% from tgju's close on the record's nights
+  (RD_DATA_MAP 9.9), so the band can be put around tonight's price.
+- **S3:** the marks are known years ahead. Reported beside the verdict: the mean 3-day move on the marked days against the rest.
+  A difference under 0.5% is named true but not tradable.
+
+### 10.9 The count
+
+- Registered verdict rules so far: 115 (section 78 of the handoff), E-9 4, E-11 2, E-12 5, Track A 38, Track B 16, Track C 12,
+  section 9 3: **195**. With S1-S3, **198**. The five of E-9 and R11 that gave no result are inside it.
+- Beside them: about 167 of October's three sections and 72.3's 24 cells. Track E's 18 and L1 wait.
+- **How a pass is read:** as a candidate for the nightly record. It goes into no message before new nights confirm it.
+
+### 10.10 Disclosed for Track E
+
+Section 9 (N3, N4a, N4b) and RD_DATA_MAP 9.9 set the dollar, and N4b world gold, against 18K on daily closes up to 2026-10-29 and
+2026-11-09. That reaches past 2026-08-03 into T1's first two periods, at a 3-day scale. No 3-hour window was read, and N4b, the
+nearest to c4, was nil. Track E's registration is unchanged; its report must name this.
