@@ -793,3 +793,34 @@ forward-ledger (a90d6b6), and gives the latest line back exactly: 2026-12-31, si
   (`main._calm_sigma`). The flat-candle filter needs open = high = low = close, and these candles jitter by 0.01%. With 1 to 13
   still rows added to today's panel the low edge stays between -2.5% and -3.2%. In January 2026 sigma rose, from 2.0% to 3.9%.
   Runs of 4 or more still closes since 2018 are these three only (`rd_gp_frozen.py`).
+
+### 10.14 The calm model's own test without the standstills (measured 2027-01-02)
+
+`rd_fz_calm_test.py`, committed before its one run (2b74155); `data/rd_fz/calm_test.txt`, sha256 34b126ed…2b0a93. As it is, it gives
+back all twelve figures of RD_DATA_MAP.md 2.2. P1 and P2 are the same in every version: H against P +17.6 / +19.0% (E-1) and -4.5 /
++24.3% (E-1b), X against H -11.1 / +24.9% and -4.7 / +28.0%. So X passes its 2 of 3 only through P3.
+
+| P3, squared error lower by | E-1: H vs P | E-1: X vs H | E-1b: H vs P | E-1b: X vs H |
+|---|---|---|---|---|
+| As it is | +21.1% pass | +18.0% pass | +19.7% pass | +20.7% pass |
+| Left out | +21.4% pass | **-6.1% FAIL** | +18.2% pass | **+3.5% FAIL** |
+| Joined | +14.9% pass | **-3.5% FAIL** | +14.8% pass | +9.2% pass |
+| Left out, untouched days only | +22.7% pass | +11.0% pass | +16.3% pass | +20.5% pass |
+
+(Pass or fail is the whole test's, 2 of 3 periods.)
+- **Left out removes the 33 rows only** (chosen before the run). Days whose windows reached them stay scored, the windows closing
+  over the gap. Of E-1b's 791 scored days in P3, 149 are touched: 79 by the 20 days ahead, and 45 / 79 / 128 by the 5, 20 and
+  60-day inputs (one day can be in several). Of E-1's 591: 107.
+- **The fail comes from the touched days that stay.** On the 642 untouched days X beats H by 18 to 21% in every version. So X's
+  advantage is shown in ordinary months, and is not shown around the two shocks of early 2026.
+- **H, the same model on 18K's own volatility alone, passes in every version.** Only the extra inputs' gain is in doubt.
+- **NIGHT does not lean on X beating H.** Its edges need sigma's level to be right. From 2018, 2,240 days, 3 rows on, as it is:
+
+| Sigma from | Inside both edges | Above the low edge (printed 90%) |
+|---|---|---|
+| X, production's | 81.0% | 90.0% |
+| H | 80.2% | 90.1% |
+| P, the last 20 days | 81.7% | 90.8% |
+
+  (81.0% is not 9.1's 83.3%: that one counts 3 trading nights, on the earlier calm file.)
+- R3 takes X as an input, and V3-E1 judges X against H on new days. Neither is changed here.
