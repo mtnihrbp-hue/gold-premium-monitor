@@ -3324,7 +3324,7 @@ class KPICoherence(unittest.TestCase):
             return night._next({"three_day": three_day, "pull": pull, "at": datetime(2026, 11, 10, hour, 5)})
         for hour in (0, 10, 20, 22):
             self.assertEqual(lines(hour, True)[-1], note, hour)
-            self.assertIn("In 3 days 18K usually lands between", lines(hour, True)[-2], "directly under the three-day line")
+            self.assertIn("18K usually lands between", lines(hour, True)[-2], "directly under the three-day line")
         self.assertNotIn(note, lines(21, True))
         self.assertNotIn(note, lines(21, False))
         self.assertNotIn(note, lines(10, True, None), "no rates, no note")

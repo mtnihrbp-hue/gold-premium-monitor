@@ -239,6 +239,15 @@ class TheTone(unittest.TestCase):
         self.assertNotIn("at most 3 a side", news_lens.SYSTEM)
         self.assertEqual((news_lens.PER_SIDE, news_lens.DECIDER_TOP, news_lens.VOTE_MIN), (5, 5, 3))
 
+    def test_five_a_side_is_a_ceiling_the_prompt_does_not_ask_to_undercut_and_the_lean_is_a_sentence(self):
+        self.assertIn("up to 5 a side, and only those that clearly qualify", news_lens.SYSTEM)
+        self.assertNotIn("fewer is better", news_lens.SYSTEM, "measured 2027-01-02: it kept 13 lines on six nights against prompt 2's 14")
+        self.assertNotIn("never a target", news_lens.SYSTEM)
+        for text in (news_lens.SYSTEM, news_lens.SUM_UP):
+            flat = " ".join(text.split())
+            self.assertIn("one full sentence with a subject and a verb", flat)
+            self.assertIn("never as a fragment tacked on at the end", flat)
+
     def test_the_example_is_invented_and_its_facts_cannot_reach_a_night(self):
         self.assertIn("invented", news_lens.SUM_UP)
         self.assertNotIn("invented example", news_lens.SYSTEM, "the example is the sum-up call's alone")

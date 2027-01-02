@@ -177,8 +177,7 @@ class TheWords(unittest.TestCase):
                                          "<b>GOLD FUNDS</b>", "<b>THE EVENT</b>", "<b>THE ROOM</b> (PAPER)", "Decision support")]
         self.assertEqual(order, sorted(order))
         self.assertIn("18K 25.16M (market, tgju): −1.5%", text)
-        self.assertIn("vs tonight's 25.16M", text)
-        self.assertIn("In 3 days 18K usually lands between 24.", text)
+        self.assertIn("From tonight's 25.16M, 18K usually lands between 24.", text)
         self.assertIn("8 times in 10 since 2018.", text)
         self.assertNotIn("to close above", text)
         self.assertIn("Discount 2.1% below world price (was 3.1% below at the close of 18 Aban)", text)
@@ -189,7 +188,7 @@ class TheWords(unittest.TestCase):
     def test_12_a_pull_says_so_and_now(self):
         early = tn.build_nightly_message(view(pull=True, at=datetime(2026, 11, 10, 17, 5)))
         self.assertIn(tn.EARLY.replace("<i>", "").replace("</i>", ""), early)
-        self.assertIn("vs 25.16M now", early)
+        self.assertIn("From 25.16M now, 18K usually lands", early)
         late = tn.build_nightly_message(view(pull=True, at=datetime(2026, 11, 10, 22, 5)))
         self.assertIn("These numbers are from now.", late)
 
@@ -731,8 +730,8 @@ class TheRange(unittest.TestCase):
         v = view()
         v["three_day"] = nightly.three_day_line(c["base"], c["sigma"], None, closes("2026-12-14"))
         text = "\n".join(tn._next(v))
-        self.assertIn("18K is moving faster than usual this week; in weeks like this the range held only 7 times in 10.", text)
-        self.assertIn("In 3 days 18K usually lands between 23.80M (−2.7%) and 25.64M (+4.8%) vs tonight's 24.46M: 8 times in 10 since 2018.", text)
+        self.assertIn("18K is moving faster than usual this week. In weeks like this it stayed inside this range only 7 times in 10.", text)
+        self.assertIn("From tonight's 24.46M, 18K usually lands between 23.80M (−2.7%) and 25.64M (+4.8%) in 3 days: 8 times in 10 since 2018.", text)
         v["three_day"] = nightly.three_day_line(c["base"], c["sigma"], None, closes("2026-12-27")[:4] * 2)
         self.assertNotIn("moving faster", "\n".join(tn._next(v)))
 
@@ -740,11 +739,11 @@ class TheRange(unittest.TestCase):
         c = self.checks["nights"]["2027-01-01"]
         v = view()
         v["three_day"] = nightly.three_day_line(c["base"], c["sigma"], None, nightly.recent_closes(c["closes"], "2027-01-01"))
-        self.assertEqual(tn._next(v)[1], "In 3 days 18K usually lands between 24.49M (−2.8%) and 26.43M (+4.9%) vs tonight's 25.19M: "
+        self.assertEqual(tn._next(v)[1], "From tonight's 25.19M, 18K usually lands between 24.49M (−2.8%) and 26.43M (+4.9%) in 3 days: "
                                          "8 times in 10 since 2018.")
         self.assertEqual(len(tn._next(v)), 2, "the heading and the line: not fast tonight")
         v["pull"], v["at"] = True, datetime(2027, 1, 2, 17, 5)
-        self.assertIn("vs 25.19M now: 8 times in 10", tn._next(v)[1])
+        self.assertIn("From 25.19M now, 18K usually lands between", tn._next(v)[1])
         self.assertEqual(tn._next(v)[-1], "The rates are for the 21:00 close.")
 
     def test_43_a_close_that_is_missing_is_no_speed_never_a_guess(self):

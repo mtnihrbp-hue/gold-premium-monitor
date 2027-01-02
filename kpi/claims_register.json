@@ -15,7 +15,7 @@
     {
       "id": "next3_range",
       "surface": "NIGHT, /Analyze",
-      "printed": "In 3 days 18K usually lands between X (-p%) and Y (+p%) vs tonight's B: 8 times in 10 since 2018.",
+      "printed": "From tonight's B, 18K usually lands between X (-p%) and Y (+p%) in 3 days: 8 times in 10 since 2018.",
       "map_ref": "9.1",
       "verdict": "holds",
       "verdict_note": "the range (floor -1.11 and high +1.89 calm sigmas of three days) held 83.3% of 2,186 bases since 2018 (84.4% on 2018-2023, 81.6% on 2024-2026, 78.8% walk-forward) and 39 of our 49 nights; printed as 8 times in 10 (RD_PREDICTION 9.1, rd-orderflow 7e7ef80)",
@@ -63,7 +63,7 @@
             "usually lands between",
             "times in 10 since 2018"
           ],
-          "sha256": "5af11444a4be844d433f6085c8ad9a49fb3ceac3928a2585d69244853cf022ef"
+          "sha256": "15dd2b5bca693a3b2d12328fe48ddbbf2919c8905d099d8fc0d389c95c1ed888"
         },
         {
           "file": "src/analysis/nightly.py",
@@ -91,18 +91,22 @@
           "value": 80
         }
       ],
-      "frozen_on": "2027-01-01",
+      "frozen_on": "2027-01-02",
       "freeze_log": [
         {
           "on": "2027-01-01",
           "note": "R&D 2027-01-01, rd_dm_next3.py 7e7ef80, HOLDS (SP-D 130.23)"
+        },
+        {
+          "on": "2027-01-02",
+          "note": "Wording only (owner/master 2027-01-02): 'From tonight's B, 18K usually lands ... in 3 days' and 'stayed inside this range'; same figures, same verdict (SP-D 130.23)"
         }
       ]
     },
     {
       "id": "next3_fast",
       "surface": "NIGHT, /Analyze",
-      "printed": "18K is moving faster than usual this week; in weeks like this the range held only 7 times in 10.",
+      "printed": "18K is moving faster than usual this week. In weeks like this it stayed inside this range only 7 times in 10.",
       "map_ref": "9.1",
       "verdict": "no evidence",
       "verdict_note": "a description, not a registered pass: by speed fifth the production range held 74.0% in the fastest fifth of all days, 75.7% in the training years and 71.0% in the test years (seen in both halves); the registered speed-scaled range failed its marks. Printed as 7 times in 10 (RD_PREDICTION 9.1, rd-orderflow 7e7ef80)",
@@ -149,7 +153,7 @@
           "contains": [
             "moving faster than usual this week"
           ],
-          "sha256": "5af11444a4be844d433f6085c8ad9a49fb3ceac3928a2585d69244853cf022ef"
+          "sha256": "15dd2b5bca693a3b2d12328fe48ddbbf2919c8905d099d8fc0d389c95c1ed888"
         },
         {
           "file": "src/analysis/nightly.py",
@@ -190,11 +194,15 @@
           "value": 70
         }
       ],
-      "frozen_on": "2027-01-01",
+      "frozen_on": "2027-01-02",
       "freeze_log": [
         {
           "on": "2027-01-01",
           "note": "R&D 2027-01-01, rd_dm_next3.py 7e7ef80, described in both halves, not a registered pass (SP-D 130.23)"
+        },
+        {
+          "on": "2027-01-02",
+          "note": "Wording only (owner/master 2027-01-02): 'From tonight's B, 18K usually lands ... in 3 days' and 'stayed inside this range'; same figures, same verdict (SP-D 130.23)"
         }
       ]
     },
