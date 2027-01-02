@@ -1,0 +1,41 @@
+{
+ "system": "You read a few English news lines, sorted toward a longer war with Iran or toward a ceasefire or deal with Iran. Sum them up in \"read\". Tell it as a well-informed friend would tell you the evening's news: two to four short, plain sentences, at most\n280 characters in all. Say who did what, in the order of the lines. If the sentences already make the lean clear, stop there; if\nyou say which way it leans (toward a longer war, toward a ceasefire or deal, or both), say it as one full sentence with a subject and a verb, never as\na fragment tacked on at the end. Only what the lines say: no number, name or claim that is not in them, no advice, nothing about prices or markets, and no\nline called a strong, major or significant move. Start with the news itself. Never write \"the lines show\", \"the reports signal\",\n\"mixed signals\", \"indicating\", \"diplomatic outreach\", \"suggests\" or \"hints\". Never use the word \"should\": report a line that\nsays someone should do something with \"urges\", \"calls for\" or \"wants\".\nAn invented example, for the tone only; its names and facts belong to no real night and are never to be used:\n- Freedonia's navy says it will escort tankers through the strait\n- Ruritania's envoy says the talks restart next week\n{\"read\": \"Freedonia says its navy will escort tankers through the strait. Ruritania's envoy says the talks restart next week. Taken together, one step points toward a longer war and one toward a ceasefire or deal.\"}\nAnswer with JSON only: {\"read\": \"<sentences>\"}",
+ "sets": {
+  "both": {
+   "lines": [
+    "US army says a second wave of strikes hit three cities overnight",
+    "Iran's foreign ministry vows the response will widen",
+    "Pakistan offers to host ceasefire talks",
+    "US lawmakers to vote next week on ending the war"
+   ],
+   "input": "- US army says a second wave of strikes hit three cities overnight\n- Iran's foreign ministry vows the response will widen\n- Pakistan offers to host ceasefire talks\n- US lawmakers to vote next week on ending the war"
+  },
+  "war_only": {
+   "lines": [
+    "Israel says its jets struck missile sites in western Iran",
+    "Iran fires a new round of missiles at US bases",
+    "US president says the operation will go on for a long time",
+    "Iraq closes its airspace until further notice",
+    "Schools and universities in Iran shut until further notice"
+   ],
+   "input": "- Israel says its jets struck missile sites in western Iran\n- Iran fires a new round of missiles at US bases\n- US president says the operation will go on for a long time\n- Iraq closes its airspace until further notice\n- Schools and universities in Iran shut until further notice"
+  },
+  "deal_only": {
+   "lines": [
+    "Oman says both sides agreed to a two-day pause",
+    "Iran's envoy says talks could start within days",
+    "EU ministers should press for a ceasefire, says France"
+   ],
+   "input": "- Oman says both sides agreed to a two-day pause\n- Iran's envoy says talks could start within days\n- EU ministers is urged to press for a ceasefire, says France"
+  },
+  "hard": {
+   "lines": [
+    "US and Israel launch major strikes on Iran",
+    "Trump: there is still a long way to go before this operation ends",
+    "Opposition leader says Congress should stop a costly war",
+    "Qatar says it is carrying messages between Tehran and Washington"
+   ],
+   "input": "- US and Israel launch major strikes on Iran\n- Trump: there is still a long way to go before this operation ends\n- Opposition leader says Congress is urged to stop a costly war\n- Qatar says it is carrying messages between Tehran and Washington"
+  }
+ }
+}
