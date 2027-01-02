@@ -868,3 +868,43 @@ left out (10.13's 33 rows). **S passes when, in both versions:**
 **11.4 A news-based switch (no run).** Answered in the results, from the episodes' dates and the channels' depth.
 
 **The count is 199 with this rule.**
+
+### 11.5 Results (run once, 2027-01-02, registration and script at 744bd1e; `data/rd_sw/switch.txt`, sha256 7e38d571…9b7441b)
+
+The code was tried on shuffled outcomes after the commit and before the run. **S FAILS, in both versions.**
+
+| S's squared error against | P1 | P2 | P3 as it is | P3 left out |
+|---|---|---|---|---|
+| X (mark: +5% in 2 of 3) | +3.8% | -23.9% | -20.0% | -2.3% |
+| H (mark: never worse) | -0.7% | +10.8% | +4.8% | +1.3% |
+
+- P1 and P2 are the same in both versions. Luck 52% and 40% (mark: under 5%): the switch picks the days no better than chance.
+- **The idea runs the wrong way.** X beats H by more on shock days than on the others: +31.6% against +23.6% in P2, +23.4% against
+  +15.1% in P3 as it is. Left out, P3 shows no difference (+3.6% and +3.5%). In P1 X is worse on both (-4.9%, -3.8%).
+- **The switch is not a rare-event switch.** It is on for 65% of the scored days (70 / 59 / 69%). The cut is a fifth of ordinary days
+  and the 20-row tail joins them. A rarer shock was not tested, and testing one now would be a second try on the same days.
+
+**Episodes:** 32 from 2018, as it is. The switch helped in 10 and hurt in 22. Net: X's error is lower by 48.4 (gains 31.2, losses 79.7).
+Two episodes hold 86% of the gains: 2026-04-29 to 09-19 (17.5) and 2017-12-31 to 2018-10-31 (9.3). Left out: 31 episodes, 11 helped, and
+the same two hold 66%.
+
+**What no switch can see:**
+- **10.14's touched days, left out** (116 days, X's error higher than H's by 16.8 in all): touched only by the days ahead +2.7 (16%, 21
+  days), only by the inputs +8.8 (52%, 66 days), by both +5.3 (32%, 29 days). So about a sixth of that loss falls purely before the
+  shock. The switch was on for 60 of the 116.
+- **In general X does not lose before a shock:** on the 437 days whose outcome reached into a new episode X's error was lower than H's
+  by 36.0.
+
+**The reader's range,** 3 rows on, from 2018, as it is:
+
+| | Inside, X → S | Above the low edge | Median width |
+|---|---|---|---|
+| All 2,240 days | 81.0% → 81.4% | 90.0% → 90.2% | 7.52% → 8.06% |
+| The 1,447 shock days | 80.1% → 80.7% | 89.4% → 89.6% | 7.48% → 8.30% |
+
+A wider range for almost the same hits.
+
+**A news-based switch** could not be tested fairly on the past: a language model already knows how 2018 to 2026 went, our general-news
+channel starts in 2018-06 and fell silent in both shutdowns of 2026, and what gain there was sits in two episodes. It could only be
+judged forward, on a rule frozen first, and at about four episodes a year (by this switch's loose count; true shocks are rarer) that takes
+years.
