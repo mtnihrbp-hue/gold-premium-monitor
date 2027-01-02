@@ -824,3 +824,47 @@ back all twelve figures of RD_DATA_MAP.md 2.2. P1 and P2 are the same in every v
 
   (81.0% is not 9.1's 83.3%: that one counts 3 trading nights, on the earlier calm file.)
 - R3 takes X as an input, and V3-E1 judges X against H on new days. Neither is changed here.
+
+## 11. S, a switch between X and H: registration (2027-01-02, written before any run)
+
+The owner's idea: X, the calm model with its extra inputs, in ordinary times; H, 18K's own volatility, in a shock. Measurement only: X
+stays in production whatever comes out. One configuration, one run (`rd_sw_switch.py`).
+
+**Not blind.** The period figures of X against H are known (10.14): -4.7% in P1, +28.0% in P2, +20.7% in P3. So is the fact that
+X lost on P3's touched days, which is where the idea comes from. The speed cut was drawn from 2018-2023, on another target. P1 and
+P2 were not looked at by shock, so they weigh more: see mark 3.
+
+**11.1 The switch.** Known at the day's close, arithmetic only.
+- **Speed** = max(rv5, 0.2 σ) / σ. rv5 is the root mean square of 18K's last 5 daily log moves, σ = exp(X), X made walk-forward. **Fast
+  day:** speed of 1.635198 or more (section 9, N2, unchanged).
+- **How long:** a day is in shock when any of its last 20 rows, itself included, was a fast day. So a shock ends 20 rows after the
+  last fast day.
+- **Why 20, by argument:** the idea is that the extra inputs mislead while the shock is inside them. Four of the seven (the
+  dollar's and Tether's volatility, GVZ's change, the coin premium's move) look back 20 rows, so the shock has left those four after
+  20, and the forecast itself is for 20 rows. Two are levels (GVZ, VIX) and have no window. One looks back 60 (the efficiency ratio);
+  60 would keep the switch on for most of a year after two shocks. No other length is tried.
+- **A weakness seen before the run:** the cut is the top fifth of 2018-2023's days, not a rare event. With a 20-row tail the switch may
+  be on for much of the time. Its share of days is reported. It is not tuned.
+- **S** = H on a shock day, X on every other.
+
+**11.2 The comparison.** E-1b's target, periods and panel (to 2026-10-29), the days that have P, H and X. Two versions: as it is, and
+left out (10.13's 33 rows). **S passes when, in both versions:**
+1. its squared error is 5% or more below X's in 2 of 3 periods;
+2. it is not above H's in any period;
+3. added: it is not above X's in P1 or in P2, so the seen period cannot carry a pass over a loss in the others;
+4. added: luck is under 5%. The switch's own on/off series is shifted in a circle over the scored days, 500 times (seed 1, shifts
+   of more than 60 days), and the share of shifts whose pooled gain over X is as large is the luck. It asks whether the switch picks the
+   right days, not whether H is good on any days.
+
+**11.3 Reported, deciding nothing.**
+- **Episodes:** an episode is an unbroken run of shock days in the panel. For each: its dates, its scored days, and X's squared error less
+  H's, summed (positive: the switch helped). The share of the gain that the best one and the best two hold.
+- **Before and after:** over each period, the sum of X's squared error less H's on (a) the 21 rows before an episode's first day,
+  whose outcome reaches into it and which no switch can see, (b) the shock days, (c) the rest. And for 10.14's touched days, left
+  out, by their own classes: touched ahead only, by the inputs only, by both.
+- **The reader's range:** edges -1.11 / +1.89 x sigma x the root of 3, 3 rows on, sigma from S and from X: the share inside, the share above
+  the low edge and the median width, on all days and on shock days, from 2018.
+
+**11.4 A news-based switch (no run).** Answered in the results, from the episodes' dates and the channels' depth.
+
+**The count is 199 with this rule.**
