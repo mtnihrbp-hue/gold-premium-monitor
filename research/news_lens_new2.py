@@ -105,12 +105,25 @@ READ_HOW = """Tell it as a well-informed friend would tell you the evening's new
 you say which way it leans (toward a strike, toward a deal, or both), say it as one full sentence with a subject and a verb, never as
 a fragment tacked on at the end. Only what the @LINE@s say: no number, name or claim that is not in them, no advice, nothing about prices or markets, and no
 @LINE@ called a strong, major or significant move. Start with the news itself. Never write "the @LINE@s show", "the reports signal",
-"mixed signals", "indicating", "diplomatic outreach", "suggests" or "hints"."""
+"mixed signals", "indicating", "diplomatic outreach", "suggests" or "hints". Never use the word "should": report a @LINE@ that
+says someone should do something with "urges", "calls for" or "wants"."""
 READ_HOW = READ_HOW.replace("@CHARS@", str(READ_CHARS))
 READ_EXAMPLE = """An invented example, for the tone only; its names and facts belong to no real night and are never to be used:
 - Freedonia's navy says it will escort tankers through the strait
 - Ruritania's envoy says the talks restart next week
 {"read": "Freedonia says its navy will escort tankers through the strait. Ruritania's envoy says the talks restart next week. Taken together, one step points toward a strike and one toward a deal."}"""
+# One headline alone (the master, 2027-01-02: the sum-up repeated the only headline word for word): no model call, a fixed sentence.
+# "tonight", as the other lines of the event block say it, whatever hour an /Analyze pull is made at.
+LONE = {"strike": "Only one headline stood out tonight, and it leans toward a strike.",
+        "deal": "Only one headline stood out tonight, and it leans toward a deal."}
+
+
+def _lone(sides):
+    """The fixed sentence when exactly one strike or deal line is printed, else None."""
+    picks = [side for side in ("strike", "deal") for _ in sides.get(side) or ()]
+    return LONE[picks[0]] if len(picks) == 1 else None
+
+
 GOLD_PICKS = 2           # headlines about gold itself (the owner, 2026-11-04; SP_D_HANDOFF.md section 100)
 # The translation rules as tested on 9 Aban, three rounds against the first prompt on one headline list
 # (SP_D_HANDOFF.md section 87): the first dropped "Axios" in 3 of 3 and a threat's "if" in 2 of 3.
@@ -212,8 +225,8 @@ def validate(reply, heads):
             used.add(k)
             kept.append((heads[k - 1], html.escape(en, quote=False)))
         out[side] = kept
-    out["read"] = _read(reply.get("read"), [h for side in ("strike", "deal") for h, _ in out[side]],
-                        [en for side in ("strike", "deal") for _, en in out[side]])
+    out["read"] = _lone(out) or _read(reply.get("read"), [h for side in ("strike", "deal") for h, _ in out[side]],
+                                      [en for side in ("strike", "deal") for _, en in out[side]])
     return out
 
 
@@ -573,12 +586,14 @@ def _groq_rule(judged, key, post):
     if len(groq) == 2:
         out = agree(groq[MODELS[0]], groq[MODELS[1]])
         lines = [en for side in ("strike", "deal") for _, en in out[side]]
-        summed = _ask(post, key, MODELS[1], SUM_UP, "\n".join(f"- {en}" for en in lines), 600) if lines else None
-        out["read"] = _read((summed or {}).get("read"), [h for side in ("strike", "deal") for h, _ in out[side]], lines)
+        lone = _lone(out)
+        summed = _ask(post, key, MODELS[1], SUM_UP, "\n".join(f"- {en}" for en in lines), 600) if lines and not lone else None
+        out["read"] = lone or _read((summed or {}).get("read"), [h for side in ("strike", "deal") for h, _ in out[side]], lines)
         out["models"], out["rule"] = list(MODELS), "agree"
         return out
     model, got = next(iter(groq.items()))
-    return dict(got, **_once(got), models=[model], rule="single")
+    once = _once(got)
+    return dict(got, **once, read=_lone(once) or got.get("read"), models=[model], rule="single")
 
 
 def _voted(heads, judged, key, post):
@@ -587,9 +602,10 @@ def _voted(heads, judged, key, post):
     groq = {m: judged[m] for m in MODELS if m in judged}       # gold is the two on Groq's, as ever
     gold = (agree(groq[MODELS[0]], groq[MODELS[1]]) if len(groq) == 2 else next(iter(groq.values())))["gold"]
     lines = [en for side in ("strike", "deal") for _, en in stands[side]]
-    summed = _ask(post, key, MODELS[1], SUM_UP, "\n".join(f"- {en}" for en in lines), 600) if lines else None
+    lone = _lone(stands)
+    summed = _ask(post, key, MODELS[1], SUM_UP, "\n".join(f"- {en}" for en in lines), 600) if lines and not lone else None
     out = dict(stands, gold=gold)
-    out["read"] = _read((summed or {}).get("read"), [h for side in ("strike", "deal") for h, _ in stands[side]], lines)
+    out["read"] = lone or _read((summed or {}).get("read"), [h for side in ("strike", "deal") for h, _ in stands[side]], lines)
     out["models"] = [m for m in MODELS + FREE_MODELS + (DECIDER,) if m in judged]
     out["rule"] = "vote"
     out["votes"] = sorted([side, h, who] for (side, h), who in votes.items())      # plain lists: a record can hold it
