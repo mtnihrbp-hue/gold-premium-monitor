@@ -103,6 +103,7 @@ def main():
         stored = eng.load_calm(); eng.fill_from_ledger(stored)
         r = eng.risk_today(rows, stored); out(f"AS IS, the engine's own calm file: R3 {r['R3']:.4%}, M0 {r['M0']:.4%}")
         prod = json.load(open(os.path.join(D, "rd_dm", "panel_prod.json"), encoding="utf-8"))["rows"]
+        prod = [r for r in prod if r["date"] <= "2026-10-29"]      # the registered cut; the first run lacked it (+16.6%, 807 days)
         macro = json.load(open(os.path.join(D, "macro.json"), encoding="utf-8"))
         res = {}
         for how in ("AS IS", "LEFT OUT", "JOINED"):
