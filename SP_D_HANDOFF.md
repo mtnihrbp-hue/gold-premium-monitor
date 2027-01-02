@@ -13074,16 +13074,18 @@ to the main session, not in this file.
 ### 130.23 The polish: five a side, the friendlier sum-up, the range (branch sp-e-event-polish; the merge is not approved)
 
 - **Up to five headlines a side** (`news_lens.PER_SIDE` 5, the decider's `DECIDER_TOP` 5; the owner: "you can add up to 5 from each
-  side"): a ceiling, never a target. A pick still needs 3 votes of 4, the prompt asks for fewer rather than a weaker line, one story
-  still prints once. The longest NIGHT it can make (5 + 5 lines of 90 characters, 2 gold lines, a 300-character sum-up) is about
+  side"): a ceiling. A pick still needs 3 votes of 4, which is the filter; one story still prints once. The prompt first asked for
+  "fewer rather than a weaker line"; measured against prompt 2's kept lines on six stored nights it kept 13 (then 10 on a second
+  run) against 14, so that sentence was taken out before the rerun (the counts depend mostly on which judges answered: see below). The longest NIGHT it can make (5 + 5 lines of 90 characters, 2 gold lines, a 300-character sum-up) is about
   3,100 characters, inside Telegram's limit and NIGHT's own 4,000 (`tests/test_news_scope.py` TheLongestNight).
 - **"In short" told as a friend would** (`news_lens.READ_HOW`, one text for SYSTEM and SUM_UP; up to 280 characters; an invented
   example in SUM_UP only). The rules are the old ones, and one is tighter: a sentence's first word must be a word of the printed
   lines, a name of the scope or a function word, because the friend's sentences begin with the name and the example's "Freedonia"
   passed the old rule, which left a sentence's first word out. `PROMPT_VERSION` 3.
-- **NEXT 3 DAYS** (R&D, RD_PREDICTION 9.1, rd-orderflow `7e7ef80`, output sha256 `af340919...`): "In 3 days 18K usually lands between
-  <floor> (<pct>) and <high> (<pct>) vs tonight's <base>: 8 times in 10 since 2018." and, only when the market is fast, "18K is
-  moving faster than usual this week; in weeks like this the range held only 7 times in 10." Speed = max(rv5, 0.2 sigma) / sigma,
+- **NEXT 3 DAYS** (R&D, RD_PREDICTION 9.1, rd-orderflow `7e7ef80`, output sha256 `af340919...`): "From tonight's <base>, 18K usually lands
+  between <floor> (<pct>) and <high> (<pct>) in 3 days: 8 times in 10 since 2018." (in an /Analyze pull "From <base> now, ..."; the
+  pull's "The rates are for the 21:00 close." line stays) and, only when the market is fast, "18K is moving faster than usual this
+  week. In weeks like this it stayed inside this range only 7 times in 10." (the master's words, 2027-01-02) Speed = max(rv5, 0.2 sigma) / sigma,
   rv5 the root mean square of five daily log returns of 18K (tgju's last five closes to yesterday, tonight's NOW over yesterday's
   close); fast from 1.635198. A close missing means no speed, no fast line and `speed` null in the row: never guessed
   (`nightly.recent_closes`, `nightly.speed`). Reproduced: tonight 0.66, 12-27 0.58, 12-14 1.66 with edges 23.80M and 25.64M.
@@ -13093,3 +13095,18 @@ to the main session, not in this file.
 - **Claims:** `three_day_chances` retired (its floor's words are no longer printed); `next3_range` holds (83.3% of 2,186 since 2018,
   81.6% on 2024-2026, 39 of our 49 nights); `next3_fast` is recorded as a description seen in both halves (75.7% and 71.0%), not a
   registered pass.
+- **The sum-up's lean** is one full sentence with a subject and a verb, or left out when the sentences already make it clear (the
+  master, 2027-01-02: "Both strike and deal." was a tacked-on fragment). A pronoun may open a sentence ("He adds ...": measured, the
+  first-word rule had dropped it); the ADVICE rule is unchanged.
+- **Measured, stored nights 12-25 to 12-31 (six with lines), replayed through the probe; the texts stay out of git:**
+  kept lines, prompt 1 (ledger) / prompt 2 / prompt 3 run 1 / prompt 3 run 2 (no "fewer is better"): 12-31 4/3/5/4, 12-27 3/1/1/1,
+  12-28 4/4/2/2, 12-25 2/5/4/1, 12-30 1/1/1/2, 12-26 2/0/0/0: 16/14/13/10. The difference is which judges answered (Nemotron answered
+  0 to 1 line on some nights, the decider was missing on two, and the same judge's answer moved between runs), not the wording of the
+  prompt; five a side is therefore not shown to raise the count on these nights, and is not shown to lower it either.
+  Sum-ups: of 15 runs of prompt 3's on the new lines (run 2), 3 of 3 passed on 12-27, 12-28, 12-25 and 12-30 and 3 of 3 were dropped
+  on 12-31 by the ADVICE rule, because the friend's sentence repeats the printed line's own "should" ("Joe Kent says Trump should back
+  away from war"); the old prompt's 18 runs all passed, 8 of them with the stock phrases the owner disliked. A second run (Groq only)
+  was cut short (most runs ended in an HTTP error, cause not logged, probably Groq's per-minute token limit; no tone review). What was not measured: stability across
+  runs on most nights, Nemotron's and gpt-oss's tone verdicts.
+- **The reviewers on the 3-day words** (final text): both answered no to "would the reader take it as a forecast of a rise"; both found
+  "usually lands" and "fast weeks" unclear; Nemotron found the second line's warning only implied. No wording changed for that.
